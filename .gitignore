@@ -73,3 +73,10 @@ yarn-error.log
 !.yarn/releases
 !.yarn/sdks
 !.yarn/versions
+
+# Agent artifacts and local agent configuration (see AGENTS.md)
+/.agent-artifacts/
+/.claude/skills/
+/.agents/skills/
+/.claude/settings.local.json
+/CLAUDE.local.md
