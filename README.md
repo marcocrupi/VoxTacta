@@ -19,7 +19,10 @@ cards, offline text-to-speech and optional backup via Files / Google Drive.
 ## Prerequisites
 
 - macOS with Xcode and an iOS Simulator runtime
-- Node.js `^22.13.0`, `^24.3.0` or `>= 26` (required by React Native 0.88.2) and npm
+- Node.js `^22.13.0 || ^24.3.0 || >= 26.0.0` and npm. This is the `engines`
+  range in `package.json`, set by React Native 0.88.2. Development and CI use
+  the exact version in [`.nvmrc`](.nvmrc) with its bundled npm (with nvm:
+  `nvm install`, then `nvm use`).
 - Ruby 3.2 or later with Bundler (`Gemfile.lock` is locked to Bundler 4.0.8).
   The macOS system Ruby 2.6 is not sufficient; use, for example, Homebrew Ruby
   or rbenv.
@@ -58,6 +61,10 @@ npm run lint
 npm run typecheck
 npm test
 ```
+
+GitHub Actions runs these checks on pull requests and pushes to `main`. Test
+conventions, native mocks and what Jest cannot verify are described in
+[docs/TESTING.md](docs/TESTING.md).
 
 ## License
 
