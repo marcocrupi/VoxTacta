@@ -36,7 +36,7 @@ npm run typecheck                    # TypeScript, strict
 npm test                             # whole Jest suite
 npm test -- --ci                     # as in CI: a missing snapshot fails
 npm test -- __tests__/App.test.tsx   # one file
-npm test -- -t 'starter screen'      # tests whose name matches
+npm test -- -t 'row-major order'     # tests whose name matches
 ```
 
 ## Layout and configuration
@@ -144,7 +144,24 @@ Jest runs JavaScript only. Native modules are replaced by mocks:
   waits for native inset metrics that never arrive in Jest and renders
   nothing. The mock uses a 320×640 frame with zero insets. Its
   `useSafeAreaInsets` returns zero insets even without a provider, so Jest
-  cannot catch a missing `SafeAreaProvider`.
+  cannot catch a missing `SafeAreaProvider`. To test non-zero insets, give the
+  provider `initialMetrics` (see `src/ui/__tests__/Screen.test.tsx`).
+- The preset replaces `useColorScheme` with a `jest.fn` that returns
+  `'light'`. A test that needs another appearance sets
+  `jest.mocked(useColorScheme).mockReturnValue('dark')` (or `null`, which the
+  real hook returns when no appearance is available) and restores `'light'`
+  after each test.
+- Jest has no layout engine: `onLayout` never fires by itself. Components that
+  lay out from measurements, such as the card grid, are tested by reporting a
+  size with `await fireEvent.layout(element, { width, height })`. This tests
+  the logic, not real text layout. RNTL v14 ignores events on an element that
+  is no longer mounted, so a late event from a replaced element cannot be
+  simulated this way.
+- A new Dynamic Type size reaches `useWindowDimensions` as new window
+  metrics. A test simulates it inside `await act(...)` with
+  `DeviceEventEmitter.emit('didUpdateDimensions', { window, screen })`,
+  where `window.fontScale` is changed, and restores the original metrics
+  afterwards (see `src/ui/__tests__/CardGrid.test.tsx`).
 
 Rules for new mocks:
 
@@ -171,10 +188,10 @@ Before relying on it:
 3. Restore the exact production bytes (compare checksums or check
    `git diff --exit-code -- <file>`) and confirm the test passes.
 
-Example: the App test was checked by removing `<AppContent />` from
-`App.tsx` (failure: `Unable to find an element with text: Welcome to React
-Native`) and by rendering it twice (failure: `Found multiple elements with
-text`). Keep RED evidence under `.agent-artifacts/`, as described in
+Example: the App test was checked by rendering the React Native starter
+screen instead of the app (failure: `Unable to find an element with testID:
+demo-screen`) and by rendering the app twice (failure: `Found multiple
+elements`). Keep RED evidence under `.agent-artifacts/`, as described in
 AGENTS.md, not in the repository.
 
 ## Regression tests

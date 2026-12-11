@@ -1,0 +1,183 @@
+# Roadmap
+
+The ordered milestones to the MVP, the open decisions each one needs, and the
+evidence that accepts it. Product scope and decisions are in
+[PRODUCT.md](PRODUCT.md); verification identifiers (V-…) are defined in
+[INVARIANTS.md](INVARIANTS.md#required-verification).
+
+**Status:** the following are Approved (PO 00D.1): a Design System Foundation
+before M1, physical iPad evidence for native speech and assistive behavior, and
+rigorous recovery qualification for persistence. PO DSF approved the order in
+which open decisions are needed (DSF: D14; M1: D9, D13 and the follow-ups of
+D6, D7 and D17; M2: D4 and D5) and Switch Control in the physical gate of M1.
+Milestone contents and the other gates are Recommended. Each milestone starts
+only with its own PO task contract, which can refine its scope and gates. The
+DSF is implemented and awaits the PO's visual approval.
+
+## Rules for every milestone
+
+- The commit gates in [AGENTS.md](../AGENTS.md) apply to every milestone and
+  are not repeated below.
+- Physical iPad evidence records the device model and the iPadOS version.
+- The open decisions listed for a milestone are resolved by the PO before the
+  milestone is accepted. Its task contract may require them before work
+  starts.
+- A milestone leaves the app usable and keeps every earlier verification
+  passing.
+- An independent review is recommended for M1, M2 and M4 (native code and data
+  safety). It runs only when the PO authorizes it.
+
+## Sequence
+
+| Milestone                     | Depends on                     | Open decisions to resolve                                 |
+| ----------------------------- | ------------------------------ | --------------------------------------------------------- |
+| DSF: Design System Foundation | PO approval of these documents | D14 (approved; revised by PO DSF.1)                       |
+| M1: Communication slice       | DSF                            | D9, D13; follow-ups of D6, D7 and D17 that M1 needs       |
+| M2: Persistence               | M1                             | D4, D5, D18; D10 starter content; D11 recovery experience |
+| M3: Editing                   | M2                             | D3 navigation, D8; follow-ups of D1, D2, D6 and D11       |
+| M4: Images                    | M3                             | D15; D18 image limits                                     |
+| M5: Settings                  | M2; placed after M4            | D12                                                       |
+| M6: Qualification             | M1 to M5                       | Assistive technology and device matrix                    |
+
+After M6 the MVP is complete. Backup and restore (D16) follow the MVP, after a
+dedicated exploration phase. Open questions not listed in this table are not
+needed for the MVP and stay open.
+
+## DSF: Design System Foundation
+
+Goal: shared visual and interaction foundations, so that features do not invent
+their own styles.
+
+**Status:** implemented on 2026-12-11 and refined the same day by DSF.1
+(fit-to-screen grids, adaptive card typography, removal of the starter
+dependency), uncommitted; PO visual approval pending. See
+[DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
+
+Scope, as delivered under the PO DSF and PO DSF.1 contracts:
+
+- `ui` tokens: color roles for both appearances with pressed and selected
+  states, typography, spacing, radii and layout floors (D14). A speaking state
+  waits for D9 (M1); focus relies on the system focus indicator, to be checked
+  in M6.
+- Pure grid geometry: cell frames for any grid from 1 × 1 to 6 × 6 that fill
+  the given area, with fixed positions (D1), reporting when cells are below
+  the recommended size. The grid never scrolls and every cell stays inside
+  the area, however small (D14).
+- Pure label sizing: labels sized from their cells, with a common size per
+  group of equivalent cards and outliers that shrink on their own (D14,
+  PO DSF.1).
+- The primitives the PO listed: screen, text, button, communication card and
+  the grid with fixed coordinates and adaptive labels.
+- `@react-native/new-app-screen` removed from the dependencies (PO DSF.1).
+- The starter screen replaced by a temporary demonstration grid with synthetic
+  Italian content (`src/app/demo/`).
+- The tokens' rationale and measured contrast recorded in DESIGN_SYSTEM.md.
+
+Acceptance:
+
+- V-UI1 to V-UI3 in Jest, with causal RED for geometry and components.
+- V-UI4 on the simulator: portrait, landscape, light and dark, larger and the
+  largest accessibility text sizes, and a narrow app window resized through
+  the iPadOS window handle; screenshots under `.agent-artifacts/`.
+- The AGENTS.md commit gates; native configuration unchanged; no dependency
+  change other than the removal of `@react-native/new-app-screen`.
+- PO visual approval. No physical iPad evidence is required.
+
+## M1: Communication slice
+
+Goal: a person taps a card and hears its label.
+
+Scope:
+
+- Replace the DSF demonstration screen and remove `src/app/demo/`.
+- Communication screen with a development grid defined in code, built on the
+  `ui` grid. It is not stored, and it is not the D10 starter content.
+- i18n catalog for the strings that M1 shows (D13).
+- VoxSpeech, `Speaker` and the speech controller with the D6 policy; audio
+  behavior per D7.
+
+Acceptance:
+
+- V-S1. Component tests: one activation makes one speech request; each card has
+  the button role and its label as accessible name.
+- Physical iPad: V-P1; a card activated with VoiceOver and with Switch Control
+  speaks its label; the offline Italian voice used on the test device is
+  recorded.
+- `PrivacyInfo.xcprivacy` declares every required-reason API that the new
+  native code uses.
+
+## M2: Persistence
+
+Goal: the library survives relaunches, failures and crashes, and the first
+launch gives the starter grid.
+
+Scope: the library types, validation and the operations M2 needs; the library
+store; `LibraryFiles` and the VoxStorage document functions; a storage
+location included in device backups (D19); load states and the recovery
+screen; schema v1; the starter grid (D10), which replaces the M1 development
+grid.
+
+Acceptance:
+
+- V-D1 and V-R1 to V-R7.
+- V-N1 and V-N2 on the simulator; V-N1, V-N3 and V-N4 on a physical iPad.
+- The termination injection method for V-N2 is authorized in the M2 task
+  contract and absent from Release builds.
+
+## M3: Editing
+
+Goal: the user creates, changes, moves and deletes grids and cards.
+
+Scope: the editor; entering and leaving editing (D8); resizing grids (D2) and
+moving cards (D1) without silent removals; confirmed deletions and reported
+save failures (D11). M3 makes the starter grid editable, completing D10.
+
+Acceptance:
+
+- V-D2. Component tests: deletions happen only after confirmation, and save
+  failures are shown as failures. V-R tests still pass.
+- Physical iPad: VoiceOver and Switch Control reach and operate the editing
+  controls and confirmation dialogs; communication behaves as in M1.
+
+## M4: Images
+
+Goal: cards show local images.
+
+Scope: VoxStorage image import (picker, orientation, resizing, re-encoding,
+metadata per D15); display; placeholder for a missing image; image collection.
+
+Acceptance:
+
+- V-R6, V-R9 and V-R10.
+- Physical iPad: HEIC and large photos; cancelled picker; an image is
+  collected only after neither document references it; metadata removed if D15
+  requires it; no photo library permission request when the system picker is
+  used (Unverified until then).
+- `PrivacyInfo.xcprivacy` declares every required-reason API that the new
+  native code uses.
+
+## M5: Settings
+
+Goal: the settings approved under D12 and D14.
+
+Scope: the settings screen; settings stored in the library document. If schema
+v1 is frozen by then, the change needs a new version and a migration.
+
+Acceptance: Jest for the settings logic; V-R8 if the schema changes; physical
+iPad speech with each voice option that D12 approves.
+
+## M6: Qualification
+
+Goal: evidence that the MVP works on real devices with assistive technology.
+No new features; defects go to corrective tasks.
+
+Scope: the PO confirms the assistive technology and device matrix. Recommended
+matrix: VoiceOver, Switch Control, Voice Control, Full Keyboard Access, larger
+text, increased contrast and reduce motion; every orientation that D14
+supports; the smallest and the largest supported iPad screens.
+
+Acceptance:
+
+- Physical iPad with a Release build: the confirmed matrix, then V-P1, V-N3
+  and V-N4 again.
+- PO acceptance of the MVP.

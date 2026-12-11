@@ -4,9 +4,21 @@ VoxTacta is a free, open-source AAC (augmentative and alternative communication)
 app for tablets. It runs entirely on the device: no backend, no accounts, no
 analytics, no ads and no remote runtime dependencies.
 
-**Status:** project bootstrap. The app currently shows the React Native starter
-screen; no AAC features exist yet. Planned: custom communication grids, image
-cards, offline text-to-speech and optional backup via Files / Google Drive.
+**Status:** design system foundation. The app shows a temporary demonstration
+grid built on the design system; cards do not speak and nothing is stored or
+edited yet. Planned: custom communication grids, image cards, offline
+text-to-speech and, after the MVP, optional backup via Files / Google Drive.
+
+## Documentation
+
+- [Product](docs/PRODUCT.md): MVP scope and the register of product decisions
+- [Architecture](docs/ARCHITECTURE.md) and its [decision records](docs/adr/)
+- [Data model and persistence](docs/DATA_MODEL.md)
+- [Invariants](docs/INVARIANTS.md) and the verification they require
+- [Roadmap](docs/ROADMAP.md): milestones and acceptance gates
+- [Design system](docs/DESIGN_SYSTEM.md): tokens, grid geometry and shared
+  components
+- [Testing](docs/TESTING.md)
 
 ## Stack
 

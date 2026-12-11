@@ -1,0 +1,244 @@
+# Invariants
+
+Properties that must always hold, their authority, and the evidence each needs.
+Mechanisms are in [DATA_MODEL.md](DATA_MODEL.md) and
+[ARCHITECTURE.md](ARCHITECTURE.md); product behavior is in
+[PRODUCT.md](PRODUCT.md). Only the presentation invariants (UI) are
+implemented, by the DSF. An invariant is a requirement, not a guarantee, until
+its verification has passed in the milestone that [ROADMAP.md](ROADMAP.md)
+assigns it to.
+
+Each invariant names its source. A PO 00D.1, PO DSF, decision (Dn) or
+AGENTS.md source makes it Approved. "Derived from" makes it Recommended: it is needed to satisfy
+its source and changes only if the source still holds without it.
+
+## Data integrity (DI)
+
+- **DI-1:** grid, card and image identifiers are unique within their kind,
+  never change and are never reused. _Source: PO 00D.1 (stable image
+  identifiers); derived from D6 and P-4 for grids and cards._
+- **DI-2:** a grid has a whole number of rows and of columns, each from 1 to 6.
+  _Source: D2._
+- **DI-3:** every card has a row and a column inside its grid, and no two cards
+  of a grid share a cell. Empty cells have no entries. _Source: D1._
+- **DI-4:** a card changes cell only through an explicit move by the user.
+  Orientation, window size and other edits of the grid never move cards.
+  _Source: D1._
+- **DI-5:** no operation removes cards silently, including making a grid
+  smaller. _Source: D11; AGENTS.md (no silent data loss)._
+- **DI-6:** every image reference in a document points to an image entry of the
+  same document. _Derived from P-11 and P-12._
+- **DI-7:** a document is validated in full before it is written or published.
+  _Derived from P-3 and P-5._
+- **DI-8:** each optional field defines what absence and `null` mean before it
+  is introduced, and reading never confuses them. _Source: AGENTS.md._
+- **DI-9:** validation enforces the technical data limits of D18; no limit
+  exists for commercial reasons. _Source: D18._
+
+## Persistence (P)
+
+- **P-1:** the data on the device is the only authority. Device backups (D19)
+  restore it; they are not a second source. _Source: PO 00D.1; D19._
+- **P-2:** every document carries its schema version. The version changes only
+  through explicit migrations; a newer version is never modified or
+  downgraded. _Source: PO 00D.1._
+- **P-3:** writes are atomic: each document file holds either its previous or
+  its new complete content, never a mix or a fragment. _Source: PO 00D.1._
+- **P-4:** changes are serialized: one at a time, in request order, each
+  applied to the latest durable document. _Source: PO 00D.1._
+- **P-5:** the durable state is published only after its write has succeeded.
+  After a failure it is unchanged and the failure is reported, never shown as
+  a success. _Source: PO 00D.1; D11._
+- **P-6:** an unknown write outcome is not a confirmed failure. Until the
+  durable state has been read again and reconciled, nothing is published, the
+  change is reported neither as saved nor as failed, and no further change
+  runs. This holds at every commit step, including the first-launch commit.
+  _Source: PO DSF; derived from P-4 and P-5._
+- **P-7:** a previous valid document is kept for recovery: once a commit has
+  replaced a document, a valid recovery document exists, and VoxTacta only ever
+  replaces it with a valid document. _Source: PO 00D.1._
+- **P-8:** missing, unreadable, corrupt and unsupported-version data are
+  distinct states with distinct handling; none is treated as another. An
+  unknown state (a failed read or listing, an unknown outcome) is never
+  treated as absence. _Source: PO 00D.1; PO DSF (UNKNOWN is not ABSENT)._
+- **P-9:** existing data is never replaced by an empty library or by the
+  starter grid. The starter grid is written only when neither the current nor
+  the recovery document exists and the image store is known to hold no image
+  asset. Missing documents next to existing assets, or an image store that
+  cannot be listed, are an anomalous state: the assets are preserved and
+  nothing is initialized automatically. _Source: PO 00D.1; D10; PO DSF._
+- **P-10:** image assets are immutable: once written under an identifier, the
+  file never changes. _Source: PO 00D.1._
+- **P-11:** an image file is complete before any document that references it is
+  committed. _Derived from P-3 and P-10._
+- **P-12:** image collection never deletes an asset referenced by the current
+  or the recovery document. _Source: PO 00D.1._
+- **P-13:** image collection never runs after a failed, uncertain or anomalous
+  load (including missing documents next to existing assets), while a change
+  is being committed or reconciled, or while an imported asset waits for its
+  commit. _Source: PO 00D.1 (failed or uncertain load); PO DSF (anomalous
+  load); derived from P-11 for the rest._
+- **P-14:** a missing or unreadable image file never causes an automatic change
+  to a document. _Derived from P-9; AGENTS.md (no silent data loss)._
+
+## Presentation (UI)
+
+The presentation decision is D14 in [PRODUCT.md](PRODUCT.md); the mechanisms
+are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
+
+- **UI-1:** a card's place on screen follows only its row and column.
+  Resizing, rotation, appearance and text size never move, hide or reorder a
+  card; empty cells keep their place. Laying a grid out never changes its
+  configuration. _Source: D1; D14._
+- **UI-2:** every cell of a grid is visible inside the available content area:
+  the cells and gaps fill the area exactly, no cell extends beyond it or
+  overlaps another, and the grid never scrolls. _Source: D14 (PO DSF.1)._
+- **UI-3:** cell dimensions follow the area, for every grid from 1 × 1 to
+  6 × 6. 72 × 72 pt is recommended, not enforced; every current iPad at full
+  screen gives at least that for all 36 grid sizes. Gaps keep the requested
+  spacing (at least 8 pt) while the cells are at least as large as the gap;
+  in a smaller area gaps and cells shrink equally, never below a positive
+  size. _Source: D14 (PO DSF.1); derived from UI-2 for areas smaller than
+  the gaps._
+- **UI-4:** card labels keep their full text and accessible name and are
+  never truncated. Down to the technical minimum size they are never broken
+  inside a word and never overflow their card; only a cell too small for the
+  label even at that size (a few points) can break or clip it. Their size
+  comes from the cell (larger cells, larger labels) with Dynamic Type on top;
+  equivalent cards share a common size at which most of their labels fit,
+  and a label that does not fit shrinks on its own. _Source: D14 (PO
+  DSF.1)._
+- **UI-5:** each card is one accessibility element with the button role and
+  its label as name, read in row-major order. Images, empty cells and
+  measurement layers are hidden from assistive technology. _Source:
+  AGENTS.md (semantic accessibility); D14._
+- **UI-6:** every text and background pair in both appearances reaches at
+  least 4.5:1; card and control boundaries reach at least 3:1. _Source: D14
+  (text); derived from D14 for boundaries._
+- **UI-7:** the appearance follows the system by default, and nothing animates
+  without checking Reduce Motion. _Source: D14._
+
+## Speech (S)
+
+The speech behavior is D6 and D7 in [PRODUCT.md](PRODUCT.md). These invariants
+make it precise enough to test.
+
+- **S-1:** speech starts only in response to a user's activation. _Source:
+  AGENTS.md (no unintended speech); D6._
+- **S-2:** a card's speech is in progress from the accepted activation until
+  the utterance settles: finished, cancelled or failed. The D6 rule that
+  ignores a repeated activation applies only during this time. _Derived from
+  D6._
+- **S-3:** at most one utterance is in progress at any time. _Source: D6._
+- **S-4:** the settlement of a replaced or cancelled utterance never changes the
+  state of the current one. _Derived from D6._
+
+## Required verification
+
+Evidence needed before the milestone in [ROADMAP.md](ROADMAP.md) that
+introduces the behavior can be accepted. Jest proves JavaScript logic only
+([TESTING.md](TESTING.md#what-jest-cannot-prove)); native and device evidence
+are separate requirements.
+
+### Domain and store, in Jest
+
+- **V-D1:** validation accepts valid documents and rejects each violation:
+  duplicate identifiers, dimensions outside 1 to 6, cards outside the grid or
+  sharing a cell, references to missing images, data over the D18 limits,
+  unknown or newer versions, and an absent field where only a value or `null`
+  is allowed. _Covers DI-1 to DI-3, DI-6, DI-8, DI-9, P-2._
+- **V-D2:** operations: only an explicit move changes a card's cell; making a
+  grid smaller never drops cards silently; every result passes validation.
+  _Covers DI-4, DI-5, DI-7._
+- **V-R1:** load matrix: every combination of `MISSING`, `UNREADABLE`,
+  `CORRUPT` (not JSON), `CORRUPT` (invalid content), `UNSUPPORTED_VERSION` and
+  `VALID` for the current and the recovery file, and for two missing files
+  each image store state (`EMPTY`, `ASSETS`, `UNKNOWN`), gives the library
+  state and the permissions in
+  [DATA_MODEL.md](DATA_MODEL.md#library-states); no asset is deleted in any
+  anomalous state. _Covers P-2, P-8, P-9, P-13._
+- **V-R2:** a write failure injected at each commit step leaves the published
+  state unchanged, reports the failure, keeps a valid recovery document and
+  lets the next commit succeed. _Covers P-3, P-5, P-7._
+- **V-R3:** an unknown outcome at each commit step, and of the first-launch
+  commit, publishes nothing, is reported neither as saved nor as failed, holds
+  later changes, and publishes what the reconciling read finds, for both the
+  old and the new document; a failed reconciling read leads to
+  `RECOVERY_REQUIRED`. _Covers P-6._
+- **V-R4:** concurrent change requests apply in order, each to the previous
+  result; a delayed settlement cannot publish out of order. _Covers P-4._
+- **V-R5:** termination simulated at each commit step: a new store over the
+  same fake storage loads the outcome given in the crash consistency table of
+  [DATA_MODEL.md](DATA_MODEL.md#crash-consistency). _Covers P-3, P-7._
+- **V-R6:** image collection keeps every asset referenced by either document,
+  does not run in any state that forbids it or while an import waits for its
+  commit, and deletes only files with VoxTacta names. _Covers P-12, P-13._
+- **V-R7:** the starter grid is written only when both files are `MISSING`
+  and the image store is `EMPTY`; with `ASSETS` or `UNKNOWN` nothing is
+  written or collected; a failed first commit is reported and nothing is
+  published. _Covers P-5, P-8, P-9._
+- **V-R8:** from the first schema change: each migration step is pure and
+  tested, the chain's result validates, and the first commit keeps the
+  pre-migration file as the recovery document. _Covers P-2, P-7._
+- **V-R9:** a missing or unreadable image file shows a placeholder and leaves
+  the document unchanged. _Covers P-14._
+- **V-R10:** replacing a card's image creates an asset with a new identifier
+  and never writes to an existing asset file; a commit references an imported
+  asset only after its import has completed; termination during an import
+  leaves at most an unreferenced file. _Covers P-10, P-11._
+
+### Presentation
+
+- **V-UI1 (Jest):** the geometry for all 36 dimension pairs in full-screen
+  portrait and landscape areas of the smallest, a mid-size and the largest
+  current iPad, multitasking windows, an undersized area and an area smaller
+  than its gaps: finite values, row-major frames at their coordinates, the
+  area shared exactly, the requested gap or equal gaps and cells, positive
+  cells inside the area, the recommended size at full screen and its report
+  below it, identical order across areas, an unchanged input, and rejection
+  of invalid input. _Covers UI-1 to UI-3._
+- **V-UI2 (Jest):** label sizing: base sizes that grow with the cell, between
+  their bounds; the common size of a group and its outliers; shrinking steps
+  and the technical minimum. Components: card role, full name and pressed
+  colors; decorative image and hidden empty cells and probes; row-major
+  reading order; no card outside its area after resizing; larger labels in
+  larger cells; label fitting by width and by height, in any order of the
+  measurements, per card and per group of equivalent cards, restarting for a
+  new area or text size; an unchanged grid configuration; selection state;
+  appearance changes. _Covers UI-1, UI-2, UI-4, UI-5, UI-7._
+- **V-UI3 (Jest):** the contrast of every text, boundary and state pair in both
+  appearances. _Covers UI-6._
+- **V-UI4 (simulator, then physical iPad in M6):** portrait, landscape, light
+  and dark appearances, larger and the largest accessibility text sizes, and
+  a narrow window, with screenshots kept under `.agent-artifacts/`;
+  VoiceOver, Switch Control and Reduce Motion on a physical iPad. _Covers
+  UI-1 to UI-7._
+
+### Speech, in Jest
+
+- **V-S1:** with a fake `Speaker` whose settlement the test controls: the same
+  card while in progress is ignored; a different card interrupts and is
+  spoken; the same card after settlement is spoken again; an interruption
+  cancels without replay; a failure shows no success; a late settlement of a
+  replaced utterance is ignored; fast sequences such as A, B, A behave as D6
+  says. _Covers D6, S-1 to S-4._
+
+### Native and physical iPad
+
+- **V-N1:** VoxStorage reports "does not exist", "cannot be read" and other
+  errors as distinct results. Simulator, plus a physical iPad for data
+  protection. _Covers P-8._
+- **V-N2:** termination injected between the native commit steps leaves the
+  files as in the crash consistency table. The injection method is authorized
+  in the M2 task contract and is absent from Release builds. _Covers P-3,
+  P-7._
+- **V-N3:** physical iPad: force quit during repeated saves, then relaunch, and
+  device restart. The library loads `READY` with the last acknowledged
+  document or the one being saved. Attempts are bounded and logged. _Covers
+  P-3, P-5._
+- **V-N4:** physical iPad: data survives relaunch and device restart. _Covers
+  P-1._
+- **V-P1:** physical iPad audio: audible in silent mode; follows the system
+  volume; another app's music is ducked and comes back; an interruption (call,
+  Siri, alarm) cancels speech without replay; works offline (airplane mode);
+  behavior with VoiceOver on is recorded. _Covers D6, D7._

@@ -1,0 +1,248 @@
+# Design system
+
+The visual and interaction foundations shared by every VoxTacta screen: tokens,
+grid geometry and the shared components in `src/ui/`. The presentation
+decision it implements is D14 in [PRODUCT.md](PRODUCT.md#d14-presentation);
+the properties it must keep are UI-1 to UI-7 in
+[INVARIANTS.md](INVARIANTS.md#presentation-ui). Status labels are defined in
+[PRODUCT.md](PRODUCT.md#status-labels).
+
+**Status:** implemented by the Design System Foundation (DSF) on 2026-12-11
+and refined by DSF.1 the same day (fit-to-screen grids, adaptive card
+typography). The rules below follow D14 (Approved, PO DSF, revised by PO
+DSF.1). Visual approval by the PO is pending. Values marked Recommended can be
+refined by an authorized task that keeps D14 and the invariants.
+
+## Principles
+
+- The communication grid gets the screen. Application chrome is kept to what
+  the current screen needs.
+- Every cell of a grid is always visible inside the available area: the grid
+  never scrolls, and cells take the size the area allows (D14).
+- Larger cells get larger labels; a label that cannot fit at the size of its
+  neighbors shrinks on its own, never truncated.
+- Accessibility is not traded for appearance: native semantics, Dynamic Type,
+  measured contrast, no motion.
+- Semantic tokens only: components never use raw colors or sizes.
+- React Native `StyleSheet` and native accessibility props; no UI framework
+  and no new dependency.
+
+## Color (Recommended values)
+
+Two palettes, light and dark, chosen from the system appearance with
+`useColorScheme`. When the system reports no appearance, the light palette is
+used. The brand teal is `#176B70`; the dark palette uses a lighter teal of the
+same hue so that it keeps its contrast on dark surfaces.
+
+Application colors and card colors are separate groups. Card colors are the
+default style of communication cards; if per-card colors are ever approved,
+they replace only the card group and must keep the label contrast below.
+
+| Role                  | Use                                     | Light     | Dark      |
+| --------------------- | --------------------------------------- | --------- | --------- |
+| `app.background`      | Screen background                       | `#F3F6F6` | `#0F1A1B` |
+| `app.textPrimary`     | Screen text                             | `#102A2B` | `#E6F0F0` |
+| `app.textSecondary`   | Secondary screen text                   | `#3F5859` | `#A3B9B9` |
+| `app.accent`          | Control label and border; selected fill | `#176B70` | `#5BC0C3` |
+| `app.onAccent`        | Text on an accent fill                  | `#FFFFFF` | `#0B2224` |
+| `app.accentPressed`   | Pressed control fill                    | `#DCEDED` | `#17393B` |
+| `app.accentStrong`    | Pressed selected control fill           | `#12585C` | `#4AA7AA` |
+| `card.surface`        | Card fill                               | `#FFFFFF` | `#1B2829` |
+| `card.label`          | Card label                              | `#102A2B` | `#F1F7F7` |
+| `card.border`         | Card outline                            | `#6F8A8B` | `#6B8A8B` |
+| `card.pressedSurface` | Pressed card fill                       | `#D7ECEC` | `#1F4547` |
+| `card.pressedBorder`  | Pressed card outline                    | `#176B70` | `#5BC0C3` |
+| `card.emptyBorder`    | Dashed outline of an empty cell         | `#A9BDBD` | `#3A5051` |
+
+### Measured contrast
+
+Computed with the WCAG 2.x relative luminance formula, as a measurement and
+not as a compliance claim. Targets: at least 4.5:1 for every text pair (D14)
+and, as an engineering choice, at least 3:1 for the boundaries of controls and
+cards. The empty-cell outline is decorative: an empty cell has no action.
+`src/ui/__tests__/tokens.test.ts` recomputes these ratios and fails when a pair
+falls below its target.
+
+| Pair (foreground on background)                     | Light   | Dark    |
+| --------------------------------------------------- | ------- | ------- |
+| `app.textPrimary` on `app.background`               | 13.92:1 | 15.28:1 |
+| `app.textSecondary` on `app.background`             | 7.02:1  | 8.61:1  |
+| `app.accent` on `app.background` (button label)     | 5.73:1  | 8.25:1  |
+| `app.accent` on `app.accentPressed`                 | 5.15:1  | 5.80:1  |
+| `app.onAccent` on `app.accent` (selected button)    | 6.23:1  | 7.70:1  |
+| `app.onAccent` on `app.accentStrong`                | 8.15:1  | 5.83:1  |
+| `card.label` on `card.surface`                      | 15.13:1 | 14.03:1 |
+| `card.label` on `card.pressedSurface`               | 12.32:1 | 9.69:1  |
+| `card.border` on `app.background` (boundary)        | 3.40:1  | 4.76:1  |
+| `card.border` on `card.surface` (boundary)          | 3.69:1  | 4.08:1  |
+| `card.pressedBorder` on `app.background` (boundary) | 5.73:1  | 8.25:1  |
+| `app.accent` on `app.background` (button boundary)  | 5.73:1  | 8.25:1  |
+| `card.emptyBorder` on `app.background` (decorative) | 1.81:1  | 2.07:1  |
+
+Images inside cards are not measured: their content is the user's. The pressed
+state is shown by a change of fill and outline, not by color alone in text.
+
+## Typography
+
+The Apple system font. Screen text uses the sizes of the matching iOS text
+styles at the default text size and follows Dynamic Type along its style's
+ramp (`dynamicTypeRamp`); no text disables font scaling.
+
+| Token       | Size / line height | Weight | Dynamic Type ramp |
+| ----------- | ------------------ | ------ | ----------------- |
+| `title`     | 28 / 34            | 700    | `title1`          |
+| `body`      | 17 / 22            | 400    | `body`            |
+| `caption`   | 15 / 20            | 400    | `subheadline`     |
+| `button`    | 17 / 22            | 600    | `headline`        |
+| `cardLabel` | 22 / 28            | 600    | `title2`          |
+
+Card labels keep the weight, the line height proportion (28 / 22) and the
+ramp of `cardLabel`, but take their size from their cells: see
+[Card labels](#card-labels). Screen text is never shrunk to fit.
+
+## Spacing, radii and layout (Recommended values)
+
+- Spacing on a 4-point grid: 4, 8, 12, 16, 24, 32.
+- Radii: 12 for controls, 16 for cards and empty cells.
+- Grid gap: 12 pt requested (D14 target: 8 pt); only an area too small for it
+  makes it smaller (see [Grid geometry](#grid-geometry)).
+- Screen margin: 16 pt inside the safe area.
+- Controls: at least 44 × 44 pt (Apple's recommendation); application buttons
+  are at least 48 pt high.
+- Cards: 2 pt border and 8 pt padding. On an image card the picture keeps at
+  least half of the inner height (`imageMinShare`), and the label sits below
+  it after an 8 pt gap.
+
+## Grid geometry
+
+`src/ui/gridGeometry.ts` is pure TypeScript: it imports nothing from React,
+React Native or native code.
+
+- **Input:** rows and columns (integers from 1 to 6, D2), the measured content
+  area (after safe areas, margins and screen controls) and the requested gap
+  (at least the 8 pt target). Anything else is rejected with a `RangeError`,
+  never laid out. The input is never changed.
+- **Cells:** the cells and gaps fill the area exactly. Cell width is
+  `(width − gap × (columns − 1)) / columns`, cell height likewise with the
+  rows. Every cell lies inside the area: nothing scrolls, nothing overlaps.
+- **Gaps:** each axis keeps the requested gap while that leaves cells at least
+  as large as the gap. In a smaller area, for example six rows in 60 pt, gap
+  and cell become equal (`length / (2 × count − 1)`), so the cells stay
+  inside the area with a positive size. Both rules agree at the threshold, so
+  resizing changes sizes continuously. The 8 pt target therefore holds
+  whenever the cells are at least 8 pt.
+- **Coordinates:** each cell's frame follows only its `(row, column)`:
+  `x = column × (cellWidth + columnGap)` and
+  `y = row × (cellHeight + rowGap)`. Frames are returned in row-major order.
+  Resizing, rotating or changing the text size never moves, hides or reorders
+  a cell; empty cells keep their place.
+- **Recommended size:** cells take the size the area allows. The geometry
+  reports the axes on which cells are below the recommended 72 pt
+  (`belowRecommended`), but never enforces it. On every current iPad at full
+  screen, in both orientations, all 36 grid sizes reach it; narrow
+  multitasking windows give smaller cells (D14).
+
+## Card labels
+
+`src/ui/labelSizing.ts` holds the rules as pure functions;
+`CardGrid` measures the labels and applies them. Sizes are font sizes at the
+default text size: Dynamic Type scales the rendered text on top of them, and
+the measurements include it. The values below are Recommended
+(`cardLabelSizing` in `src/ui/tokens.ts`).
+
+1. **Base size from the cell.** Every label of a grid starts from one base
+   size that depends only on the cell: the largest size at which a word of
+   about nine characters (5 ems) fits the label width, two and a half lines
+   fit a text card, and one line fits below the picture of an image card.
+   It is never smaller than the card label text style (22 pt) and never
+   larger than 96 pt. On iPad (A16) at full screen in landscape this gives
+   about 71 pt for a 2 × 3 grid, 32 pt for 4 × 6 and 26 pt for 6 × 6.
+2. **Dynamic Type on top.** The rendered size is the base size scaled along
+   the `title2` ramp. A larger text size therefore gives larger labels
+   wherever the cell has room for them.
+3. **A common size per group of equivalent cards.** Text cards form one
+   group and image cards another. A group shares the largest size at which at
+   least 80 % of its labels fit (at least one card). One unusually long label
+   therefore does not shrink the others, while a size that most labels need,
+   for example at a large text size, is shared by the whole group.
+4. **Outliers shrink on their own.** A label that does not fit at the common
+   size gets the largest size at which it fits: smaller than its neighbors,
+   but whole.
+5. **Measuring.** Two invisible probes per card measure its label at the size
+   the card shows: one lays out each word on its own line (the widest word),
+   one lays out the label at the label width (the wrapped height). A widest
+   word wider than the label area shrinks that card's size in proportion. A
+   label taller than its area (half the inner height less the gap on an image
+   card) shrinks it by the square root of the ratio; such a height counts
+   only once the card's words are known to fit at the same size, because a
+   broken word inflates the height. Every step shrinks by at least 2 %. The
+   probes are created again for every size, so each measurement belongs to
+   the size it reports, and they measure again until the label fits.
+6. **Termination.** Sizes never grow within one fit, so the fit cannot
+   oscillate. A new area, new cards or a new text size start a new fit from
+   the base size with new probes. A technical minimum of 1 pt prevents a zero
+   font size; it is not a readability claim.
+
+Labels are never truncated and keep their full text and accessible name at
+every size. They wrap between words over as many lines as fit. Down to the
+technical minimum they are never broken inside a word and never overflow
+their card; only a cell too small for the label even at 1 pt (a few points)
+can break or clip it.
+
+The probes live in one layer beside the cards, outside every card button:
+absolutely positioned, fully transparent, ignoring touches and hidden from
+assistive technology. They are never inside a card: a measurement inside a
+card was exposed by iOS as an unnamed element next to it.
+
+## Components
+
+| Component           | Purpose and semantics                                                                                                                                                                                                                                                                                               |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Screen`            | Full-screen container: theme background, safe-area insets plus the screen margin.                                                                                                                                                                                                                                   |
+| `AppText`           | Screen text in a typography variant and tone, with its Dynamic Type ramp.                                                                                                                                                                                                                                           |
+| `Button`            | Application control: role `button`, optional `accessibilityLabel` and hint, `selected` state exposed only when given; minimum 48 × 44 pt.                                                                                                                                                                           |
+| `CommunicationCard` | One button named by its label. A text-only card centers its label; an image card shows a decorative local image above the label (hidden from assistive technology, `resizeMode="contain"`, ignores Smart Invert). Pressed state: fill and outline.                                                                  |
+| `CardGrid`          | A grid of fixed coordinates filling its measured area, with label sizing from the cells. Cards are read in row-major order; empty cells are visible dashed outlines hidden from assistive technology. Invalid cards (outside the grid, on an occupied cell, repeated key) are rejected with an error, never hidden. |
+
+`ui` takes plain values and imports no VoxTacta feature module
+([ARCHITECTURE.md](ARCHITECTURE.md#dependency-direction-approved)).
+
+## Motion
+
+There is no animation. Pressed states are immediate changes of fill and
+outline, and nothing moves on its own, so Reduce Motion is respected by
+construction (D14). A future animation must check Reduce Motion before it
+runs.
+
+## Demonstration screen (temporary)
+
+`src/app/demo/` replaces the React Native starter screen until M1. It shows a
+synthetic Italian demonstration grid in three formats (2 × 3, 4 × 6, 6 × 6)
+with text-only cards, image cards and empty cells, chosen with three compact
+buttons whose visible text is the format and whose accessible name is the full
+description. There is no title or description: the grid takes the screen. The
+cards do not speak, and nothing is imported, edited or stored. Its data and
+images are first-party synthetic fixtures, separate from future production
+data; M1 removes the screen.
+
+## Limits and evidence
+
+- Jest has no layout engine. It proves the geometry, the sizing rules, the
+  props and the fitting logic with simulated measurements, not the real text
+  layout. The layout was inspected on the iOS simulator (iPad (A16),
+  iOS 27.0); that is not a physical-device result.
+- A narrow app window (about 375 pt wide, resized through the iPadOS
+  window handle) was also inspected on the simulator. Not verified yet:
+  VoiceOver, Switch Control, Voice Control and Full Keyboard Access on a
+  device; Bold Text, Increase Contrast and Smart Invert; other window sizes
+  and multitasking on a physical iPad. ROADMAP.md assigns them to M1 and M6.
+- **Readability is not guaranteed in every cell.** To keep every label whole
+  and inside its cell, the grid shrinks it as far as needed, with no minimum
+  readable size. A very long word in a small cell, many lines in a flat cell,
+  or any label in a cell of a few points (a 6 × 6 grid in a narrow window)
+  can therefore become too small to read. D14 makes grid creators
+  responsible for suitable dimensions; a minimum readable size and what to
+  do below it are open PO decisions (D14).
+- Word widths are not exactly proportional to size (the system font changes
+  its spacing with size), so no size is extrapolated: the probes measure
+  every label at the size its card shows, which is why fitting iterates.
