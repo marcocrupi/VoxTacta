@@ -3,7 +3,8 @@
  *
  * Not product data: it is not stored, not the D10 starter grid and not read
  * by any feature. The pictograms in ./images were drawn for this
- * demonstration. M1 replaces this module.
+ * demonstration. PO M1 keeps this module until a later milestone replaces it
+ * (docs/ROADMAP.md).
  *
  * @format
  */

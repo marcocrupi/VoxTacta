@@ -4,10 +4,11 @@ VoxTacta is a free, open-source AAC (augmentative and alternative communication)
 app for tablets. It runs entirely on the device: no backend, no accounts, no
 analytics, no ads and no remote runtime dependencies.
 
-**Status:** design system foundation. The app shows a temporary demonstration
-grid built on the design system; cards do not speak and nothing is stored or
-edited yet. Planned: custom communication grids, image cards, offline
-text-to-speech and, after the MVP, optional backup via Files / Google Drive.
+**Status:** communication core (milestone M1 with its M1.1 hardening,
+awaiting a focused re-review and physical iPad qualification). The app shows a temporary demonstration grid whose cards
+speak their labels offline with an Italian system voice; nothing is stored or
+edited yet. Planned: custom communication grids, image cards and, after the
+MVP, optional backup via Files / Google Drive.
 
 ## Documentation
 
@@ -74,8 +75,19 @@ npm run typecheck
 npm test
 ```
 
-GitHub Actions runs these checks on pull requests and pushes to `main`. Test
-conventions, native mocks and what Jest cannot verify are described in
+GitHub Actions runs these checks on pull requests and pushes to `main`.
+
+Native unit tests (XCTest) run locally on an iPad simulator, not in GitHub
+Actions. Replace `iPad (A16)` with the name of an iPad simulator installed on
+your machine (`xcrun simctl list devices`), or use `id=<UDID>`:
+
+```sh
+xcodebuild test -workspace ios/VoxTacta.xcworkspace -scheme VoxTacta \
+  -configuration Debug -destination 'platform=iOS Simulator,name=iPad (A16)' \
+  -only-testing:VoxTactaTests
+```
+
+Test conventions, native mocks and what Jest cannot verify are described in
 [docs/TESTING.md](docs/TESTING.md).
 
 ## License

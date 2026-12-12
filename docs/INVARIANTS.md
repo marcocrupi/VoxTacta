@@ -3,12 +3,12 @@
 Properties that must always hold, their authority, and the evidence each needs.
 Mechanisms are in [DATA_MODEL.md](DATA_MODEL.md) and
 [ARCHITECTURE.md](ARCHITECTURE.md); product behavior is in
-[PRODUCT.md](PRODUCT.md). Only the presentation invariants (UI) are
-implemented, by the DSF. An invariant is a requirement, not a guarantee, until
+[PRODUCT.md](PRODUCT.md). The presentation invariants (UI) are implemented by
+the DSF and the speech invariants (S) by M1. An invariant is a requirement, not a guarantee, until
 its verification has passed in the milestone that [ROADMAP.md](ROADMAP.md)
 assigns it to.
 
-Each invariant names its source. A PO 00D.1, PO DSF, decision (Dn) or
+Each invariant names its source. A PO 00D.1, PO DSF, PO M1, decision (Dn) or
 AGENTS.md source makes it Approved. "Derived from" makes it Recommended: it is needed to satisfy
 its source and changes only if the source still holds without it.
 
@@ -123,15 +123,37 @@ are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 The speech behavior is D6 and D7 in [PRODUCT.md](PRODUCT.md). These invariants
 make it precise enough to test.
 
-- **S-1:** speech starts only in response to a user's activation. _Source:
-  AGENTS.md (no unintended speech); D6._
+- **S-1:** speech starts only in response to a user's activation: a completed
+  press, a VoiceOver double tap or a Switch Control selection. Touch-down,
+  focus, a long press held without release or an empty cell never starts it.
+  _Source: AGENTS.md (no unintended speech); D6; D9 (PO M1)._
 - **S-2:** a card's speech is in progress from the accepted activation until
   the utterance settles: finished, cancelled or failed. The D6 rule that
-  ignores a repeated activation applies only during this time. _Derived from
-  D6._
-- **S-3:** at most one utterance is in progress at any time. _Source: D6._
-- **S-4:** the settlement of a replaced or cancelled utterance never changes the
-  state of the current one. _Derived from D6._
+  ignores a repeated activation applies only during this time, while the
+  request is pending or speaking. Every request settles, also when the device
+  never reports its end (start timeout, watchdog, ceiling), and only the
+  device's report of its end settles it as finished. _Derived from D6; PO M1,
+  PO M1.1._
+- **S-3:** at most one utterance is in progress at any time, and at most one
+  is queued on the device: no backlog. _Source: D6._
+- **S-4:** the settlement, start or failure of a replaced or cancelled
+  utterance never changes the state of the current one. _Derived from D6._
+- **S-5:** a card is shown as speaking only between the device's start event
+  and the settlement of its request, never on the mere acceptance of the
+  request; the feedback never changes the cell's geometry. _Source: D9 (PO
+  M1)._
+- **S-6:** cancelled speech is never resumed or replayed: neither after an
+  interruption, a system pause or the background, nor when the app returns.
+  _Source: D6 (PO M1)._
+- **S-7:** the app holds the audio session only while speech is pending or in
+  progress, plus a short release delay; every terminal path releases it, and
+  no release ever cuts a newer request. A deactivation that the system
+  reports does not count as a release. Across module instances (a JavaScript
+  reload), an invalidated module never retries its release, and an engine
+  deactivates the session only if no newer engine activated it since. A
+  release is retried a bounded number of times, and none is reported as done
+  without the session call succeeding. _Source: D7 (PO M1); PO M1.1 for the
+  timing values and the cleanup rules._
 
 ## Required verification
 
@@ -217,11 +239,49 @@ are separate requirements.
 ### Speech, in Jest
 
 - **V-S1:** with a fake `Speaker` whose settlement the test controls: the same
-  card while in progress is ignored; a different card interrupts and is
-  spoken; the same card after settlement is spoken again; an interruption
-  cancels without replay; a failure shows no success; a late settlement of a
-  replaced utterance is ignored; fast sequences such as A, B, A behave as D6
-  says. _Covers D6, S-1 to S-4._
+  card while pending or speaking is ignored; a different card interrupts and
+  is spoken; two cards with the same label are distinct; the same card after
+  settlement is spoken again; an interruption, the background or the
+  disposal of the screen cancels without replay; a failure shows no success
+  and an accessible Italian message; a late settlement, start or failure of a
+  replaced utterance is ignored; fast sequences such as A, B, A and A, B, C
+  behave as D6 says; a request settled synchronously still settles; the
+  native adapter's event parsing, including the watchdog failures
+  (`completionUnconfirmed`, `speechTimeout`), after which the card is free to
+  speak again. _Covers D6, S-1 to S-6._
+- **V-S2:** components: activation on release only, never on touch-down,
+  focus or other accessibility events; empty cells never speak; speaking
+  colors from the start event to the settlement with unchanged geometry,
+  label size and name; card labels carry the Italian accessibility language;
+  a watchdog failure ends the speaking colors, shows the generic message and
+  lets the card speak again; the composition root speaks through the native
+  adapter. _Covers S-1, S-2, S-5; D9, D13._
+
+### Speech, native
+
+- **V-S3 (XCTest, `VoxTactaTests`):** the VoxSpeech engine against fakes of
+  the synthesizer, the audio session and time: ordering of activation, speech
+  and events; one utterance queued; stale callbacks ignored by utterance
+  identity; exactly one terminal event per request; no voice, vanished voice,
+  activation failure, failed replacement, invalid request; start timeout;
+  interruption, system pause, background, media reset and invalidation;
+  release delay, retries bounded and never under newer speech; the watchdog
+  (a dropped or paused utterance after the grace, the ceiling, long speech
+  below it, quiet readings within the grace, stale readings and timers, late
+  callbacks, reactivation); late or repeated system deactivations; engines of
+  successive module instances on one session (no retry after invalidation,
+  no release of a session a newer engine activated); the cause of each event
+  and every release outcome in the log; the voice rule; the event payloads of
+  the JavaScript contract. Fakes are not audio evidence. _Covers S-2 to S-4,
+  S-6, S-7._
+- **V-S4 (simulator):** Codegen output and module registration; real
+  JavaScript and native round trips: request, start and terminal events,
+  repetition after completion, a repeated touch ignored, rapid A, B, C with
+  no backlog, an accessibility activation, an empty cell, the speaking
+  feedback, the background and a JavaScript reload, with the native log of
+  each, where every event names its cause and the watchdog never ends normal
+  speech. The simulator cannot show interruptions or ducking, nor provoke a
+  missing callback. _Covers S-1 to S-7 as far as a simulator can._
 
 ### Native and physical iPad
 
@@ -241,4 +301,10 @@ are separate requirements.
 - **V-P1:** physical iPad audio: audible in silent mode; follows the system
   volume; another app's music is ducked and comes back; an interruption (call,
   Siri, alarm) cancels speech without replay; works offline (airplane mode);
-  behavior with VoiceOver on is recorded. _Covers D6, D7._
+  rapid touches leave no backlog; VoiceOver focus never speaks and a double
+  tap does, and VoiceOver reads the labels in Italian; Switch Control
+  activates a card; the error without an Italian voice; after every end of
+  speech the card returns to rest and other audio returns; the mechanism
+  that ended each interruption is recorded. Procedure:
+  [TESTING.md](TESTING.md#physical-ipad-qualification-m1). _Covers D6, D7,
+  D9, S-1 to S-7._

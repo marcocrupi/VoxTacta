@@ -1,7 +1,8 @@
 # Testing
 
-How VoxTacta's JavaScript tests work today: toolchain, commands, conventions and
-the limits of what Jest can prove. Project-wide rules for test-first changes,
+How VoxTacta's tests work today: the JavaScript tests (toolchain, commands,
+conventions and the limits of what Jest can prove), the native unit tests, and
+the physical iPad qualification procedure of M1. Project-wide rules for test-first changes,
 gates and reports are in [AGENTS.md](../AGENTS.md); this document does not
 repeat them.
 
@@ -37,6 +38,15 @@ npm test                             # whole Jest suite
 npm test -- --ci                     # as in CI: a missing snapshot fails
 npm test -- __tests__/App.test.tsx   # one file
 npm test -- -t 'row-major order'     # tests whose name matches
+```
+
+Native unit tests (XCTest, iPad simulator; use the name or id of an installed
+iPad simulator):
+
+```sh
+xcodebuild test -workspace ios/VoxTacta.xcworkspace -scheme VoxTacta \
+  -configuration Debug -destination 'platform=iOS Simulator,name=iPad (A16)' \
+  -only-testing:VoxTactaTests
 ```
 
 ## Layout and configuration
@@ -127,6 +137,14 @@ npm test -- -t 'row-major order'     # tests whose name matches
   only for updates started outside RNTL, such as resolving a mocked promise.
 - Wait for an observable result with `findBy*` or `waitFor`. Never put an
   action inside a `waitFor` callback, and include a real assertion in it.
+- Touch-down, release and cancellation of a card cannot be tested with
+  `fireEvent(card, 'pressIn')`: the host element of a `Pressable` has only
+  responder handlers, so that call reaches nothing and an assertion that
+  nothing happened passes without testing anything. Fire the responder events
+  (`responderGrant`, `responderRelease`, `responderTerminate`) with a touch
+  event, and wait for the pressed colors with `waitFor`, since `Pressable`
+  keeps them at least 130 ms (see
+  `src/ui/__tests__/CommunicationCard.test.tsx`).
 - For timing-dependent behavior, enable fake timers in the test that needs
   them and restore real timers afterwards (`jest.useRealTimers()`). When the
   behavior depends on an async dependency, control when it resolves or
@@ -163,6 +181,17 @@ Jest runs JavaScript only. Native modules are replaced by mocks:
   where `window.fontScale` is changed, and restores the original metrics
   afterwards (see `src/ui/__tests__/CardGrid.test.tsx`).
 
+- VoxSpeech is not in the Jest native module registry, so
+  `NativeVoxSpeech` is `null` in Jest. Tests do not mock it: they give the
+  composition root a `FakeSpeaker` (`src/speech/testing/FakeSpeaker.ts`)
+  through `<App speaker={...} />`, or test the native adapter with a fake
+  module object (`src/speech/__tests__/nativeSpeaker.test.ts`). `FakeSpeaker`
+  keeps the `Speaker` contract: a new request settles the previous one as
+  `replaced`, events arrive only when the test calls `deliver()`, in order,
+  and each request settles once. The registered app (`App.tsx` without a
+  speaker) runs against the real adapter, which reports the missing module as
+  an asynchronous `moduleUnavailable` failure.
+
 Rules for new mocks:
 
 - Mock only at a native boundary or an OS service, never VoxTacta code or the
@@ -194,6 +223,135 @@ demo-screen`) and by rendering the app twice (failure: `Found multiple
 elements`). Keep RED evidence under `.agent-artifacts/`, as described in
 AGENTS.md, not in the repository.
 
+## Native unit tests (XCTest)
+
+The `VoxTactaTests` target (`ios/VoxTactaTests/`) is a unit-test bundle
+without a host app and without Pods. It compiles
+`ios/VoxTacta/Native/VoxSpeech/VoxSpeechEngine.swift`, which uses Foundation
+only, together with the tests, and drives the engine through fakes of the
+synthesizer, the audio session and time that record every call in one
+ordered journal; several engines can share one fake session, as the
+engines of successive module instances share the process's audio session.
+The engine's diagnostic log is captured too. The shared scheme runs it as its
+test action. These tests prove ordering, request identity, settlement, the
+watchdog, the cause of each event and audio session ownership; they do not
+prove what AVFoundation or the device does. The fake synthesizer reports
+the state that the iOS 27 simulator showed (speaking after a request, idle
+after a stop) unless a test sets it.
+
+Run them as the README shows, with `-destination` naming an iPad simulator
+installed on the machine (for example `id=<simulator UDID>` from
+`xcrun simctl list devices`).
+
+## Physical iPad qualification (M1)
+
+The M1 physical gate (V-P1, [INVARIANTS.md](INVARIANTS.md#native-and-physical-ipad)),
+to run on a physical iPad with a build of the reviewed candidate. It is not
+part of the implementation task. Record the iPad model, the iPadOS version,
+the build (configuration and commit), the Italian voice used (the
+`speaking … with <voice identifier>` line of the log) and, for every step,
+PASS, FAIL, NOT_RUN or INCONCLUSIVE with the evidence. Capture the log with
+Console on a Mac (device selected, filter subsystem
+`it.marcocrupi.voxtacta`, category `VoxSpeech`: request ids, events and their
+causes, never the spoken text; each event line reads
+`event <type> <request id> <reason or error> via <cause>`, with the causes
+listed in [ARCHITECTURE.md](ARCHITECTURE.md#voxspeech-implemented-in-m1)) and
+a screen recording with sound where useful. Use only the synthetic
+demonstration cards. Run the procedures on iPadOS 27 and, if such an iPad is
+available, on iPadOS 26 or earlier: only there does the app observe
+`interruptionNotification` (procedure 4).
+
+The simulator cannot provoke a speech whose end the device never reports, so
+the watchdog's end of speech is proven by the native unit tests only; on the
+device, record any `via watchdog.…` line seen during these procedures.
+
+1. **Offline:** airplane mode on, Wi-Fi and Bluetooth off; launch the app and
+   tap three cards. Each is spoken in Italian. Repeat after downloading an
+   Italian voice after the first launch. After restarting the iPad, with an
+   enhanced or premium Italian voice selected if one is available, record
+   the time between the `speak` line and the `event started` line of the
+   first card (the start timeout is 5 seconds).
+2. **Silent mode and volume:** with silent mode on (Control Center), a card is
+   audible. At three volume levels set with the hardware buttons, the speech
+   follows the system volume; at zero it is silent and the card still shows
+   speaking and returns to rest.
+3. **Ducking and release:** play music in another app, then tap a card: the
+   music is lowered during the speech and returns to its volume about 0.3 s
+   after it ends. Tap several cards in a row: the music stays lowered and
+   returns once, after the last one. Repeat with headphones. During
+   procedures 4 to 6 and 10, keep the music playing: after every end of
+   speech (finish, replacement, interruption, background, error) it returns
+   to its volume within about 0.3 s, or once the interruption is over.
+4. **Interruptions:** during a long card ("Ho bisogno di una pausa"), start
+   Siri; receive a FaceTime call (from a second device); let a timer end. In
+   each case the speech stops, the card returns to rest, and nothing is
+   spoken again when the interruption ends or the app returns. FAIL if the
+   card stays speaking, if the music stays lowered after the interruption is
+   over, or if anything is spoken again. For each case, record from the log
+   which mechanism ended the request; they are different evidence:
+   - the system notification: `audio session inactive, source 2` then
+     `event cancelled <id> interrupted via session.inactive.system` (or
+     `session.inactive.unknown`) on iPadOS 27;
+     `audio session interruption began` then
+     `… via session.interruption.began` before iPadOS 27;
+   - the synthesizer alone:
+     `event cancelled <id> interrupted via synthesizer.didPause` or
+     `event cancelled <id> system via synthesizer.didCancel`, with no
+     notification before it;
+   - the watchdog alone:
+     `event cancelled <id> interrupted via watchdog.paused` or
+     `event failed <id> completionUnconfirmed via watchdog.idle`, about 2 to 3
+     seconds after the interruption began;
+   - the app leaving the screen:
+     `event cancelled <id> background via app.background`;
+   - a notification that arrives after the request ended:
+     `audio session deactivated by the system (…)` without an event; record
+     it too.
+5. **Background and lock:** during a long card, go to the Home Screen; repeat
+   with the lock button. The speech stops (`cancelled … background`) and is
+   not replayed on return.
+6. **Rapid touches:** tap three different cards as fast as possible, then
+   tap one card twice quickly. Only the last different card is spoken to
+   its end; no earlier card is heard afterwards (no backlog); the double tap
+   speaks the card once. After a card finishes, tapping it again speaks it
+   again.
+7. **Activation:** touch a card and hold without releasing: nothing is spoken
+   until the release. Drag the finger off the card and release: nothing is
+   spoken. Touch an empty cell: nothing is spoken.
+8. **VoiceOver:** move the focus over cards (swipe and touch exploration):
+   VoiceOver reads the names and VoxTacta speaks nothing. Double tap: the card
+   is spoken with the Italian voice and shows speaking. Record how VoiceOver's
+   speech and VoxTacta's coexist (overlap, ducking). Set the iPad's language
+   to one other than Italian (for example English) and repeat the focus
+   moves: VoiceOver reads the card names with an Italian voice
+   (`accessibilityLanguage`); record what it does with the format buttons and
+   the error notice, whose language is not set.
+9. **Switch Control:** with item scanning, select a card: it is spoken once.
+   Scanning over cards speaks nothing. With the error notice of procedure 10
+   shown, record whether the scanning stops on it and how many steps it adds
+   before the grid.
+10. **No Italian voice:** if the device allows removing every Italian voice
+    (Settings › Accessibility › Spoken Content › Voices), remove them and tap a
+    card: the Italian message about the missing voice appears above the grid
+    and is announced, no other language is used, and nothing suggests
+    success. Record, with a screenshot, how much the grid shrinks while the
+    message is shown (see the speech error notice in
+    [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md#speech-error-notice)). Restore the
+    voices afterwards. If no Italian voice can be removed, record NOT_RUN.
+11. **Speaking feedback:** the speaking colors appear only while the card is
+    heard and the grid does not move, on text-only and image cards, in the
+    light and dark appearances. After every end of speech in procedures 3 to
+    6 the card returns to rest; a card that stays speaking after its speech
+    is over is a FAIL.
+12. **DSF late measurement:** after launch, after rotating and after
+    changing the text size in Control Center, every label ends whole inside
+    its card, with no visible jump of the grid (the label sizing measures
+    labels after layout, which Jest cannot show).
+13. **Voice:** record the voice in the log (`speaking … with <identifier>`)
+    and the Italian voice selected in Settings › Accessibility › Spoken
+    Content › Voices. The M1 rule (D12) does not claim that they match;
+    record whether they do.
+
 ## Regression tests
 
 For every bug fix, add a test that fails on the buggy code and passes on the
@@ -208,7 +366,8 @@ Passing Jest tests do not verify:
 - VoiceOver, Switch Control, Voice Control, Full Keyboard Access, focus order
   or Dynamic Type on a device. RNTL checks the accessibility props that
   JavaScript sets, not how iPadOS uses them;
-- speech output, audio sessions or interruptions;
+- speech output, audio sessions or interruptions (the native unit tests prove
+  the engine's logic with fakes, not audio);
 - data persistence across app restarts, file system behavior or OS file
   providers;
 - Release builds, Hermes bytecode or behavior on a physical iPad.

@@ -57,6 +57,10 @@ const textPairs: ReadonlyArray<[string, (theme: Theme) => [string, string]]> = [
     'card label on a pressed card',
     t => [t.colors.card.label, t.colors.card.pressedSurface],
   ],
+  [
+    'card label on a speaking card',
+    t => [t.colors.card.speakingLabel, t.colors.card.speakingSurface],
+  ],
 ];
 
 // Boundaries that locate a control or a card against what surrounds it.
@@ -78,6 +82,19 @@ const boundaryPairs: ReadonlyArray<
   [
     'button border against the screen background',
     t => [t.colors.app.accent, t.colors.app.background],
+  ],
+  [
+    'speaking card border against the screen background',
+    t => [t.colors.card.speakingBorder, t.colors.app.background],
+  ],
+  // The speaking state must stand out from a resting card, not only by hue.
+  [
+    'speaking card surface against a resting card surface',
+    t => [t.colors.card.speakingSurface, t.colors.card.surface],
+  ],
+  [
+    'notice border against the screen background',
+    t => [t.colors.app.notice, t.colors.app.background],
   ],
 ];
 

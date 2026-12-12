@@ -541,6 +541,44 @@ test('pressing a card reports its key', async () => {
   expect(onCardPress).toHaveBeenCalledWith('c-mela');
 });
 
+test('shows the speaking card by its key, changing no frame, label size or name', async () => {
+  const viewport = { width: 1000, height: 600 };
+  const grid = (speakingCardKey: string | null) => (
+    <CardGrid
+      rows={ROWS}
+      columns={COLUMNS}
+      cards={cards}
+      speakingCardKey={speakingCardKey}
+      testID={GRID}
+    />
+  );
+  const { rerender } = await render(grid(null));
+  await measureGrid(viewport.width, viewport.height);
+  const sizes = new Map(cards.map(card => [card.key, labelSizeOf(card.label)]));
+  const surface = (label: string) =>
+    StyleSheet.flatten(screen.getByRole('button', { name: label }).props.style)
+      .backgroundColor;
+  const resting = surface('Mela');
+
+  await rerender(grid('c-mela'));
+
+  const speaking = surface('Mela');
+  expect(speaking).not.toBe(resting);
+  for (const card of cards) {
+    const button = screen.getByRole('button', { name: card.label });
+    expect(button).toHaveStyle(frameOf(viewport, card.row, card.column));
+    expect(labelSizeOf(card.label)).toBe(sizes.get(card.key));
+    if (card.key !== 'c-mela') {
+      expect(surface(card.label)).toBe(resting);
+    }
+  }
+  expect(emptyCells()).toHaveLength(ROWS * COLUMNS - cards.length);
+
+  await rerender(grid('no-such-card'));
+
+  expect(surface('Mela')).toBe(resting);
+});
+
 describe('cards that cannot be laid out are rejected, never hidden', () => {
   beforeEach(() => {
     // React reports the render error on the console as well.

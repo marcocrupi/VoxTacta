@@ -9,8 +9,9 @@ ownership, boundaries and native modules. Status labels are defined in
 **Status:** the principles, the modules, the dependency rules, the two native
 modules and the shared grid in `ui` are Approved (PO 00D.1, D17, PO DSF).
 Sections marked Recommended are proposals for the milestone that implements
-them. Only `ui` and a temporary demonstration in `app` exist so far (DSF,
-[DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)).
+them. Implemented so far: `ui` (DSF, [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)), and
+from M1 `speech`, `communicate`, `i18n`, the composition root in `app` with the
+temporary demonstration grid, and the VoxSpeech native module (PO M1).
 
 ## Principles (Approved)
 
@@ -104,12 +105,22 @@ including asynchronous settlement and failures, as
 [TESTING.md](TESTING.md#native-boundaries-and-mocks) requires. Tests give the
 fakes to the composition root's providers instead of mocking VoxTacta modules.
 
-Recommended shapes, fixed by the milestone that implements them:
+Shapes, fixed by the milestone that implements them:
 
-- **`Speaker`:** speaks a text with options and settles when the utterance
-  finishes, is cancelled or fails; stops the current utterance; reports system
-  interruptions. The D6 policy sits above `Speaker`, in the speech controller,
-  so Jest tests run the real policy against the fake.
+- **`Speaker`** (implemented in M1, `src/speech/Speaker.ts`):
+  `speak({ id, text, language })`, `cancel(id)` and `subscribe(listener)`.
+  Every request settles with exactly one terminal event, asynchronously:
+  `finished`, `cancelled` with a reason (`replaced`, `stopped`, `interrupted`,
+  `background`, `system`) or `failed` with an error (`voiceUnavailable`,
+  `audioSessionFailed`, `startTimeout`, `completionUnconfirmed`,
+  `speechTimeout`, `invalidRequest`, `moduleUnavailable`, and
+  `synthesizerFailed` for an unknown native error). `started` is reported
+  only when the device starts speaking. A new request first settles the one in
+  progress as `replaced`; at most one utterance is queued. The D6 policy sits
+  above `Speaker`, in the speech controller (`speechController.ts`), so Jest
+  tests run the real policy against the fake (`testing/FakeSpeaker.ts`). The
+  controller names requests with ids unique in the JavaScript runtime and
+  ignores every event that is not about its current request (S-4).
 - **`LibraryFiles`:** reads the current and the recovery document with results
   that tell missing from unreadable files; commits a document atomically
   together with its recovery document; imports an image as an immutable asset;
@@ -128,23 +139,129 @@ Both are app-level Turbo Native Modules generated with Codegen, written in
 Swift with the minimal Objective-C++ that Codegen and interoperability require
 ([ADR-0004](adr/0004-first-party-native-modules.md)).
 
+### VoxSpeech (implemented in M1)
+
+- **Codegen:** `codegenConfig` in `package.json` (library `VoxTactaSpec`,
+  sources in `src/speech`, module `VoxSpeech` with class `VoxSpeech`). The
+  specification is `src/speech/NativeVoxSpeech.ts`:
+  `speak(requestId, text, language)`, `stop(requestId)` and the event emitter
+  `onSpeechEvent` (`{ requestId, type, reason?, error? }`). Its header comment
+  is the native
+  contract. `pod install` regenerates the Codegen output, which is not
+  versioned.
+- **Files** (`ios/VoxTacta/Native/VoxSpeech/`): `VoxSpeech.mm`, the
+  Objective-C++ TurboModule that only forwards calls and events;
+  `VoxSpeechSystem.swift`, the AVFoundation adapters, the serial speech queue,
+  the system notifications and the `VoxSpeechNative` facade;
+  `VoxSpeechEngine.swift`, the state machine in Foundation only, behind
+  protocols for the synthesizer, the audio session and time, so that the
+  `VoxTactaTests` unit tests run it unchanged.
+- **Ordering:** every call returns at once and runs in order on one serial
+  queue; synthesizer callbacks and system notifications are moved to that
+  queue. Events reach JavaScript in the order the engine emits them. Callbacks
+  are matched to the current request by utterance identity, so a late
+  callback of a replaced utterance changes nothing.
+- **Voice** (D12 M1 rule, PO M1.1): `VoxSpeechVoiceSelection` in the engine
+  file takes the voice that `AVSpeechSynthesisVoice(language:)` proposes for
+  `it-IT` if it is eligible, otherwise the eligible listed voice of exactly
+  `it-IT` with the highest quality, ties broken by identifier. Eligible: the
+  language is exactly the requested one (case and `_` or `-` aside) and, from
+  iPadOS 17, the voice traits mark neither a Personal Voice nor a novelty
+  voice. No other language or region and no remote voice. Which voice the
+  system proposes, and whether a listed voice is fully on the device, are
+  Unverified (D12). The utterance does not take VoiceOver's voice or rate
+  (`prefersAssistiveTechnologySettings` is false).
+- **Lifecycle:** the facade is created by the module's first request, because
+  React Native also instantiates the module class as its provider; that
+  instance never speaks. When the module is invalidated (JavaScript reload),
+  speech stops, no further event is sent, every scheduled action (release,
+  retry, start timeout, watchdog) does nothing, and the audio session is
+  released with a single attempt that is never retried (PO M1.1): a retry
+  could run after a newer module activated the session.
+- **Timing (Approved by PO M1.1 for M1):** a request whose start is not
+  reported within 5 seconds fails with `startTimeout`; the audio session is
+  released 0.3 seconds after the last request ends, so quick successive cards
+  do not duck and restore other audio each time; a failed release is retried
+  after 1 second, at most 3 times per idle period, never while a newer request
+  is in progress and never after invalidation; a request still speaking 120
+  seconds after its start is stopped (to be revisited with D18 in M2).
+- **Watchdog (PO M1.1):** from its start until it settles, a request is
+  watched by reading the synthesizer's state (`isPaused`, then `isSpeaking`)
+  every second (Recommended). Speaking: nothing happens, whatever the length
+  below the ceiling. Paused or not speaking at every reading of a 2-second
+  grace (Recommended) with no callback: the request settles as cancelled
+  (`interrupted`) if paused, like a pause callback, otherwise as failed
+  (`completionUnconfirmed`); still speaking at the ceiling: it is stopped and
+  fails (`speechTimeout`). The grace covers a callback still on its way: on
+  the iOS 27 simulator the end of the state and the finish callback came a
+  few milliseconds apart, in either order, and a paused synthesizer also
+  reported `isSpeaking`. The watchdog never reports `finished`, never resumes
+  and never replays; the session is then released as after any end. Before
+  its start a request is watched by the start timeout only.
+- **Audio session ownership:** the process has one `AVAudioSession`, shared by
+  the engine of an invalidated module and the engine of its replacement.
+  `VoxSpeechSessionOwnership` records which engine activated it last; an
+  engine deactivates it only if no other engine activated it since, and the
+  check and the session call run under one lock. An engine considers that it
+  holds the session until its own release succeeds or another engine takes
+  the session over; a deactivation that the system reports does not count
+  ([Speech audio](#speech-audio)).
+- **Logs:** subsystem `it.marcocrupi.voxtacta`, category `VoxSpeech`: request
+  ids, events, voice identifiers, error domains and codes, never the spoken
+  text. Each event names its cause, as in
+  `event cancelled s1-r3 interrupted via session.inactive.system`. Causes:
+  `request.replaced`, `request.stop`, `request.invalid`, `voice.missing`, `voice.unavailable`,
+  `session.activation`, `start.timeout`, `synthesizer.didFinish`,
+  `synthesizer.didCancel`, `synthesizer.didPause`, `session.inactive.system`,
+  `session.inactive.unknown`, `session.interruption.began`,
+  `session.mediaServicesReset`, `app.background`, `watchdog.idle`,
+  `watchdog.paused`, `watchdog.ceiling` and `module.invalidate`. The raw
+  notifications (`audio session inactive, source …`,
+  `audio session interruption began`) and every release outcome (`released`,
+  `attempt n failed: <domain> <code>`, `abandoned`,
+  `skipped: a newer engine activated it`, `not retried after invalidation`)
+  are logged too; a release is never logged as done without the session call
+  succeeding.
+
 ### Speech audio
 
-The behavior is approved in D6 and D7. The configuration below is Recommended
-and Unverified; M1 confirms it on a physical iPad:
+The behavior is approved in D6 and D7. M1 implements the configuration below;
+its audible behavior is Unverified until the physical iPad qualification
+([TESTING.md](TESTING.md#physical-ipad-qualification-m1)):
 
-- audio session category _playback_, so speech is audible in silent mode, with
-  mode _spoken audio_ and the option to duck other audio;
-- activate the session before speaking; after the utterance settles,
-  deactivate it and notify other apps, so that ducked audio returns to its
-  volume;
-- handle interruptions on both API paths: `AVAudioSessionInterruptionNotification`
-  for iPadOS 15.1 to 26, and the `DidBecomeInactive` and
-  `ResumptionRecommendation` notifications on iPadOS 27 and later. The iOS 27.0
-  SDK headers deprecate the first from iOS 27 and make the others available
-  only from iOS 27 (checked 2026-12-11). An interruption settles the current
-  utterance as cancelled (D6);
-- no background audio mode (D7).
+- audio session category _playback_, so speech is audible in silent mode and
+  follows the system volume, with mode _spoken audio_ and the option to duck
+  other audio; the synthesizer uses the app's session;
+- activate the session before speaking; after the last request settles,
+  deactivate it with the option that notifies other apps, so that ducked audio
+  returns to its volume. From iOS 8 to iOS 25 a deactivation while audio I/O
+  is still running reports `isBusy` but deactivates the session; it is
+  treated as released;
+- interruptions, with an availability check: on iPadOS 27 and later the
+  `didBecomeInactiveNotification` whose deactivation context comes from the
+  system; before, `interruptionNotification` with type _began_. The iOS 27.0
+  SDK headers deprecate the second from iOS 27 and make the first available
+  only from iOS 27 (checked 2026-12-11). PO M1.1 keeps this selection: the
+  deprecated notification is not observed on iPadOS 27 without physical
+  evidence and a separate PO approval. An interruption, and a pause of the
+  utterance by the system, settles the current request as cancelled
+  (`interrupted`); its end resumes nothing (D6). If no notification arrives,
+  the synthesizer's pause or cancel callback, or else the watchdog, ends the
+  request; the log names which mechanism did
+  ([TESTING.md](TESTING.md#physical-ipad-qualification-m1), procedure 4).
+  A media services reset settles it as cancelled (`system`) and recreates the
+  synthesizer. The app moving to the background
+  (`UIApplication.didEnterBackgroundNotification`) settles it as cancelled
+  (`background`) and releases the session at once;
+- a deactivation that the system reports (an interruption or a media services
+  reset) is an observation, not the release of the session that the app
+  holds: its notification may be late or repeated, and the app may have
+  activated the session again since (PO M1.1). The app therefore still
+  releases the session after the release delay, with the same bounded
+  retries; deactivating a session that is already inactive changes nothing.
+  The release never runs while a newer request is in progress;
+- no background audio mode (D7) and no microphone, so no usage description
+  and no privacy manifest entry is needed for speech.
 
 ## Runtime flows (Recommended)
 
@@ -160,6 +277,14 @@ and Unverified; M1 confirms it on a physical iPad:
   then publishes on success or reports the failure
   ([DATA_MODEL.md](DATA_MODEL.md#commit-protocol)).
 
+## Interface strings
+
+The Italian interface strings are a typed catalog in `src/i18n`
+(`strings.ts` defines the keys, `it.ts` the Italian values, `index.ts` exports
+`t(key)` and `interfaceLanguage`). A string that depends on values is a
+function in the catalog. Adding a language adds a catalog with the same type;
+no library is needed (ADR-0002, D13). Card labels never pass through it.
+
 ## Source layout (Recommended)
 
 Each directory is created by the milestone that first needs it.
@@ -167,16 +292,19 @@ Each directory is created by the milestone that first needs it.
 ```text
 App.tsx                re-exports the app root; index.js is unchanged
 src/app/               composition root and screen selection
-src/app/demo/          DSF demonstration screen and fixtures; temporary, removed by M1
+src/app/demo/          demonstration screen and synthetic fixtures; kept by PO M1
+                       until a later milestone replaces them
 src/library/           types, validation, operations, migrations, starter content,
                        store, LibraryFiles and the VoxStorage Codegen specification
-src/speech/            speech controller, Speaker and the VoxSpeech Codegen specification
-src/communicate/
+src/speech/            speech controller, Speaker, its native adapter, the
+                       VoxSpeech Codegen specification and the Jest fake
+src/communicate/       communication screen
 src/editor/
 src/settings/
 src/ui/                tokens, grid geometry, label sizing, shared components
 src/i18n/              string catalog and lookup
 ios/VoxTacta/Native/   VoxSpeech and VoxStorage (Swift, Objective-C++ glue)
+ios/VoxTactaTests/     native unit tests (XCTest)
 ```
 
 Tests sit in a `__tests__/` directory next to the code they test

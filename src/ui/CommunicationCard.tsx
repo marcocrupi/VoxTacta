@@ -21,6 +21,11 @@ import { cardMetrics, radius, typography } from './tokens';
 export type CommunicationCardProps = {
   /** Shown on the card and used as its accessible name. */
   label: string;
+  /**
+   * BCP 47 language of the label, so that VoiceOver reads it in that
+   * language whatever the device language (accessibilityLanguage).
+   */
+  labelLanguage?: string;
   /** A local image, shown above the label. Decorative for VoiceOver. */
   image?: ImageSourcePropType;
   onPress?: () => void;
@@ -32,6 +37,11 @@ export type CommunicationCardProps = {
    * labelSizing); the card label text style by default.
    */
   labelSize?: number;
+  /**
+   * The card's speech is playing. Shown by colors only: the geometry, the
+   * label and the accessible name do not change.
+   */
+  speaking?: boolean;
 };
 
 /**
@@ -53,52 +63,86 @@ function labelTextStyle(size: number) {
  * label wraps between words over as many lines as it needs and is never
  * truncated. The grid sets its size from the cell, measured with the probes
  * below (D14); Dynamic Type applies on top.
+ *
+ * The card activates on a completed press only (onPress, on release), never
+ * on touch-down, focus or a long press of its own. While pressed it shows the
+ * pressed colors, also when it is speaking; otherwise a speaking card shows
+ * the speaking colors.
  */
 export function CommunicationCard({
   label,
+  labelLanguage,
   image,
   onPress,
   style,
   labelSize = typography.cardLabel.fontSize,
+  speaking = false,
 }: CommunicationCardProps) {
   const { colors } = useTheme();
+  const cardColors = (pressed: boolean) => {
+    if (pressed) {
+      return {
+        surface: colors.card.pressedSurface,
+        border: colors.card.pressedBorder,
+        label: colors.card.label,
+      };
+    }
+    if (speaking) {
+      return {
+        surface: colors.card.speakingSurface,
+        border: colors.card.speakingBorder,
+        label: colors.card.speakingLabel,
+      };
+    }
+    return {
+      surface: colors.card.surface,
+      border: colors.card.border,
+      label: colors.card.label,
+    };
+  };
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityLanguage={labelLanguage}
       onPress={onPress}
       style={({ pressed }) => [
         styles.card,
         image ? styles.withImage : styles.textOnly,
         {
-          backgroundColor: pressed
-            ? colors.card.pressedSurface
-            : colors.card.surface,
-          borderColor: pressed ? colors.card.pressedBorder : colors.card.border,
+          backgroundColor: cardColors(pressed).surface,
+          borderColor: cardColors(pressed).border,
         },
         style,
       ]}
     >
-      {image ? (
-        <View style={styles.imageArea}>
-          <Image
-            testID="communication-card-image"
-            source={image}
-            resizeMode="contain"
-            style={styles.image}
-            accessible={false}
-            accessibilityElementsHidden
-            accessibilityIgnoresInvertColors
-          />
-        </View>
-      ) : null}
-      <Text
-        dynamicTypeRamp={typography.cardLabel.dynamicTypeRamp}
-        style={[labelTextStyle(labelSize), { color: colors.card.label }]}
-      >
-        {label}
-      </Text>
+      {({ pressed }) => (
+        <>
+          {image ? (
+            <View style={styles.imageArea}>
+              <Image
+                testID="communication-card-image"
+                source={image}
+                resizeMode="contain"
+                style={styles.image}
+                accessible={false}
+                accessibilityElementsHidden
+                accessibilityIgnoresInvertColors
+              />
+            </View>
+          ) : null}
+          <Text
+            dynamicTypeRamp={typography.cardLabel.dynamicTypeRamp}
+            style={[
+              labelTextStyle(labelSize),
+              { color: cardColors(pressed).label },
+            ]}
+          >
+            {label}
+          </Text>
+        </>
+      )}
     </Pressable>
   );
 }

@@ -7,8 +7,9 @@ data, invariants and delivery order are in [ARCHITECTURE.md](ARCHITECTURE.md),
 [DATA_MODEL.md](DATA_MODEL.md), [INVARIANTS.md](INVARIANTS.md) and
 [ROADMAP.md](ROADMAP.md).
 
-Only the Design System Foundation is implemented: the app shows a temporary
-demonstration grid ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)). Speech, persistence
+Implemented: the Design System Foundation and the M1 communication core. The
+app shows a temporary demonstration grid ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md))
+whose cards speak their labels offline in Italian (D5 to D7, D9). Persistence
 and editing do not exist yet.
 
 ## Status labels
@@ -42,6 +43,20 @@ Authorities cited:
   earlier scrolling and cell-growth rules and the DSF amendment's points to
   confirm, and authorized the removal of the starter dependency
   `@react-native/new-app-screen`.
+- **PO M1**: the PO's M1 Communication Core task contract of 2026-12-11. It
+  approved the remaining M1 decisions on spoken text, speech concurrency,
+  audio, activation and feedback and the interface language, recorded below
+  (D5, D6, D7, D9, D13), and authorized the VoxSpeech module and its native
+  configuration (D17). It keeps the demonstration grid and its synthetic
+  fixtures in M1 ([ROADMAP.md](ROADMAP.md#m1-communication-slice)).
+- **PO M1.1**: the PO's M1.1 speech lifecycle hardening task contract of
+  2026-12-12, which followed the independent M1 review. It approved the end of
+  started speech whose end the device does not report (D6), the M1 timing
+  values ([ARCHITECTURE.md](ARCHITECTURE.md#voxspeech-implemented-in-m1)), the
+  M1 voice rule (D12) and the Italian native localization and the Italian
+  language of card labels for VoiceOver (D13). It kept the M1 error messages,
+  speaking colors and error notice (D9), D12's customization for M5 and D5's
+  open part for M2.
 
 Recommendations attached to open decisions come from the Phase 00D exploration.
 They are not approved.
@@ -64,7 +79,7 @@ Its scope is the planned feature list of AGENTS.md without backup, which PO
 | ------------------------------------------------------------------- | ----------------- | ----------------------- |
 | Multiple customizable grids with fixed cell positions               | D1, D2, D3        | AGENTS.md, PO 00D.1/DSF |
 | Letter, word and phrase cards with local images                     | D4, D15 (details) | AGENTS.md               |
-| Offline speech of the selected card's label, in Italian             | D5, D6, D7        | AGENTS.md, PO 00D.1     |
+| Offline speech of the selected card's label, in Italian             | D5, D6, D7, D9    | AGENTS.md, PO 00D.1, M1 |
 | An editable Italian starter grid at first launch                    | D10               | PO 00D.1                |
 | Local persistence with recovery                                     | D11, D18, D19     | PO 00D.1                |
 | Confirmed destructive deletions; truthful reporting of failed saves | D11               | PO 00D.1                |
@@ -76,6 +91,7 @@ Its scope is the planned feature list of AGENTS.md without backup, which PO
 - Manual backup and restore come after the MVP (D16).
 - Speech while the app is in the background is not required (D7).
 - There is no speech queue (D6).
+- There is no stop control in M1 (D6), and no in-app hold or dwell delay (D9).
 - There is no VoxTacta cloud synchronization, account or authentication
   (AGENTS.md, D19).
 - Android and smartphones are out of scope (AGENTS.md).
@@ -83,33 +99,33 @@ Its scope is the planned feature list of AGENTS.md without backup, which PO
 ### Not decided
 
 Everything marked Open below, for example moving between grids, links from
-cards to other grids, grid pages, in-app activation delays, spoken text that
-differs from the label and Personal Voice. None of it is implemented unless the
+cards to other grids, grid pages, spoken text that differs from the label, a
+choice of voice and Personal Voice. None of it is implemented unless the
 PO approves it.
 
 ## Decision register
 
-| ID  | Topic                                     | Status                                   |
-| --- | ----------------------------------------- | ---------------------------------------- |
-| D1  | Cell layout                               | Approved                                 |
-| D2  | Grid dimensions                           | Approved                                 |
-| D3  | Moving between grids                      | Partly approved                          |
-| D4  | Card kinds                                | Open                                     |
-| D5  | Spoken text                               | Open                                     |
-| D6  | Speech concurrency                        | Approved                                 |
-| D7  | Audio                                     | Approved                                 |
-| D8  | Entering editing                          | Open                                     |
-| D9  | Activation and feedback                   | Open                                     |
-| D10 | First-launch content                      | Approved                                 |
-| D11 | Deletions and save failures               | Approved                                 |
-| D12 | Voice                                     | Open                                     |
-| D13 | Interface language                        | Open                                     |
-| D14 | Presentation                              | Approved (revised by PO DSF.1)           |
-| D15 | Images                                    | Open                                     |
-| D16 | Backup and restore                        | Partly approved                          |
-| D17 | Native code and integration configuration | Approved for future implementation tasks |
-| D18 | Data limits                               | Partly approved                          |
-| D19 | Device backups and cloud                  | Approved                                 |
+| ID  | Topic                                     | Status                         |
+| --- | ----------------------------------------- | ------------------------------ |
+| D1  | Cell layout                               | Approved                       |
+| D2  | Grid dimensions                           | Approved                       |
+| D3  | Moving between grids                      | Partly approved                |
+| D4  | Card kinds                                | Open                           |
+| D5  | Spoken text                               | Partly approved (PO M1)        |
+| D6  | Speech concurrency                        | Approved (PO M1, PO M1.1)      |
+| D7  | Audio                                     | Approved (completed by PO M1)  |
+| D8  | Entering editing                          | Open                           |
+| D9  | Activation and feedback                   | Approved (PO M1, PO M1.1)      |
+| D10 | First-launch content                      | Approved                       |
+| D11 | Deletions and save failures               | Approved                       |
+| D12 | Voice                                     | Open; M1 rule by PO M1.1       |
+| D13 | Interface language                        | Approved (PO M1, PO M1.1)      |
+| D14 | Presentation                              | Approved (revised by PO DSF.1) |
+| D15 | Images                                    | Open                           |
+| D16 | Backup and restore                        | Partly approved                |
+| D17 | Native code and integration configuration | Approved; VoxSpeech done in M1 |
+| D18 | Data limits                               | Partly approved                |
+| D19 | Device backups and cloud                  | Approved                       |
 
 Approved decisions can still have open follow-up questions, listed with each
 decision. A follow-up is open until the PO decides it. Open decisions and
@@ -151,42 +167,65 @@ follow-ups have no authority yet: only the PO can decide them.
 
 ### D5: Spoken text
 
-- **Status:** Open, within AGENTS.md: the app speaks the selected card's label.
-- **Open:** whether a card may have spoken text that differs from its visible
-  label.
+- **Status:** Partly approved. **Authority:** AGENTS.md, PO M1.
+- **Contract:** the app speaks the card's original label, exactly as shown,
+  with an offline Italian voice.
+- **Open:** whether a later version lets a card have spoken text that differs
+  from its visible label, to be decided for M2 (PO M1.1). M1 speaks the
+  original label.
 - **Recommendation:** speak exactly the label; no separate field.
 
 ### D6: Speech concurrency
 
-- **Status:** Approved. **Authority:** PO 00D.1.
+- **Status:** Approved. **Authority:** PO 00D.1, completed by PO M1 and PO
+  M1.1.
 - **Contract:**
-  - The latest distinct selection wins. There is no speech queue.
-  - Activating the card that is speaking again is ignored.
+  - The latest distinct selection wins. There is no speech queue and no
+    accumulated backlog.
+  - Activating again the card whose speech is pending or speaking is ignored
+    (PO M1: pending included).
   - Activating a different card interrupts the current speech and speaks the
     new card.
   - Once speech has completed, the same card can be spoken again.
-  - A system interruption cancels speech, which is not replayed automatically.
+  - A system interruption, the app moving to the background or the disposal of
+    the communication screen cancels speech, which is never replayed
+    automatically (PO M1).
   - An error never produces feedback that suggests success.
   - "The same card" means the same card identity: two cards with the same
     label are different cards (PO DSF).
-- **Open:** a visible stop control; whether entering editing stops speech; how
-  the speaking card is indicated (D9).
+  - There is no stop control in M1 (PO M1).
+  - Speech that started always ends, also when the device does not report its
+    end (PO M1.1): the app ends it when the device is seen paused, or no
+    longer speaking it, for a short grace, or when it still speaks it 120
+    seconds after its start (an emergency ceiling for M1 labels, to be
+    revisited with D18 in M2). Such an end is never reported as completed
+    and never replayed; the audio is released and the card can be activated
+    again. A pause ends as an interruption; any other such end shows the
+    generic error message.
+- **Open:** a stop control after M1; whether entering editing stops speech.
 - Technical definitions: [INVARIANTS.md](INVARIANTS.md#speech-s).
 
 ### D7: Audio
 
-- **Status:** Approved. **Authority:** PO 00D.1.
-- **Contract:** speech uses an offline Italian voice. It is audible when the
-  device is in silent mode and follows the system volume. Other audio is
-  ducked temporarily where appropriate. System interruptions are respected.
-  Speech in the background is not required. Coexistence with VoiceOver and the
-  actual audio behavior must be verified on a physical iPad.
-- **Open:** what "where appropriate" covers (when to duck, mix or neither); what
-  happens when the device has no offline Italian voice (an error, never false
-  success, per D6); how VoiceOver and VoxTacta speech coexist, to be
-  established on a device.
-- Recommended audio configuration (Unverified):
-  [ARCHITECTURE.md](ARCHITECTURE.md#speech-audio).
+- **Status:** Approved. **Authority:** PO 00D.1, completed by PO M1.
+- **Contract:**
+  - Speech uses an offline Italian voice. It is audible when the device is in
+    silent mode and follows the system volume.
+  - Other audio is ducked temporarily while VoxTacta speaks; afterwards the
+    app releases its audio resources so the other audio returns (PO M1).
+  - System interruptions are respected. Speech in the background is not
+    required.
+  - Without a suitable local Italian voice, the app shows a comprehensible
+    Italian error. There is no automatic fallback to another language or to a
+    remote voice (PO M1).
+  - VoiceOver focus alone never makes VoxTacta speak; an explicit accessible
+    activation (VoiceOver double tap, Switch Control) activates the card like
+    a touch (PO M1).
+  - The actual audio behavior and the coexistence with VoiceOver are verified
+    on a physical iPad (M1 qualification,
+    [TESTING.md](TESTING.md#physical-ipad-qualification-m1)).
+- **Open:** none for M1.
+- Audio configuration: [ARCHITECTURE.md](ARCHITECTURE.md#speech-audio).
 
 ### D8: Entering editing
 
@@ -197,11 +236,19 @@ follow-ups have no authority yet: only the PO can decide them.
 
 ### D9: Activation and feedback
 
-- **Status:** Open.
-- **Open:** when a card activates; whether VoxTacta adds its own hold or dwell
-  delay; how the speaking card is shown.
-- **Recommendation:** activate on release. Users who need it use iPadOS Touch
-  Accommodations (hold duration, ignore repeat); no in-app delay.
+- **Status:** Approved. **Authority:** PO M1, PO M1.1.
+- **Contract:**
+  - A card activates on a completed press (on release), never on touch-down.
+    There is no long-press action and no dwell activation.
+  - Pressed and speaking feedback never change the cell's geometry.
+  - The speaking feedback follows the speech the device reports (its start
+    and end), never the mere acceptance of a request.
+  - M1 keeps its speaking colors, its three error messages and its error
+    notice, which can make the grid smaller while it is shown (PO M1.1;
+    [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md#speech-error-notice)).
+- **Open:** none for M1.
+- **Recommendation:** users who need a hold duration or to ignore repeated
+  touches use iPadOS Touch Accommodations; no in-app delay.
 
 ### D10: First-launch content
 
@@ -228,17 +275,35 @@ follow-ups have no authority yet: only the PO can decide them.
 
 ### D12: Voice
 
-- **Status:** Open.
+- **Status:** Open; the M1 rule is approved. **Authority:** PO M1.1 for the
+  M1 rule.
 - **Open:** the system's default Italian voice or a choice; one voice or one
-  per grid; speech rate. Personal Voice (iPadOS 17 and later) is not approved.
+  per grid; speech rate. Customization belongs to M5 (PO M1.1). Personal
+  Voice (iPadOS 17 and later) is not approved.
+- **M1 rule (PO M1.1):** the voice that the system proposes for `it-IT`, if it
+  is eligible; otherwise an installed eligible voice of `it-IT`, chosen
+  deterministically (the highest quality, then the identifier). Eligible: its
+  language is exactly `it-IT`, and, where iPadOS reports voice traits, it is
+  neither a Personal Voice nor a novelty voice. No voice of another language
+  or region and no remote voice. Default rate.
+- **Unverified:** the iOS 27.0 SDK documents that the proposed voice is an
+  enhanced voice when one is available, otherwise a default one; it does not
+  say that it is the voice chosen in Spoken Content, nor that a listed voice
+  is fully on the device. The physical qualification records the voice used
+  and tests it offline ([TESTING.md](TESTING.md#physical-ipad-qualification-m1)).
 
 ### D13: Interface language
 
-- **Status:** Open.
-- **Open:** Italian only, or the device language with Italian as the only
-  catalog. Card labels are user content and are never translated. Declaring
-  the Italian localization in the iOS project depends on this decision and
-  needs authorization (D17).
+- **Status:** Approved. **Authority:** PO M1; PO M1.1 for the native
+  localization and the language of card labels.
+- **Contract:** the interface is Italian. Its strings are in a
+  translation-ready catalog without additional libraries
+  ([ARCHITECTURE.md](ARCHITECTURE.md#interface-strings)). Card labels are user
+  content and are never translated. The iOS project declares Italian as its
+  development region and only localization (PO M1.1). Card labels are
+  Italian: VoiceOver reads them in Italian whatever the device language
+  (`accessibilityLanguage` `it-IT`, PO M1.1).
+- **Open:** whether and when other interface languages are added.
 
 ### D14: Presentation
 
@@ -312,17 +377,18 @@ follow-ups have no authority yet: only the PO can decide them.
 
 ### D17: Native code and integration configuration
 
-- **Status:** Approved for future implementation tasks, not for documentation
-  tasks. **Authority:** PO 00D.1.
+- **Status:** Approved for implementation tasks, not for documentation tasks.
+  **Authority:** PO 00D.1; PO M1 for VoxSpeech and the iOS configuration.
 - **Contract:** the first-party native modules VoxSpeech and VoxStorage
   ([ADR-0004](adr/0004-first-party-native-modules.md)) and the integration
   configuration they require, such as the Codegen configuration and their
   membership in the native project.
-- **Open:** not covered by this approval, and to be authorized by the task that
-  needs them: declaring the Italian localization in the iOS project (D13);
-  removing the template's empty `NSLocationWhenInUseUsageDescription`. The
-  starter dependency `@react-native/new-app-screen` was removed under PO
-  DSF.1.
+- **Done:** VoxSpeech, its Codegen configuration and its membership in the
+  native project, the Italian localization of the iOS project (D13) and the
+  removal of the template's empty `NSLocationWhenInUseUsageDescription` (no
+  location API is used) under PO M1; the removal of the starter dependency
+  `@react-native/new-app-screen` under PO DSF.1.
+- **Open:** VoxStorage, to be done by the milestone that needs it (M2).
 
 ### D18: Data limits
 
@@ -330,7 +396,8 @@ follow-ups have no authority yet: only the PO can decide them.
   **Authority:** PO 00D.1.
 - **Contract:** reasonable technical limits only; no commercial restrictions.
 - **Open:** the exact limits: label and grid name length, number of grids,
-  image pixel size and file size, total storage.
+  image pixel size and file size, total storage. The 120-second ceiling of
+  speech (D6, PO M1.1) is revisited with the label length in M2.
 
 ### D19: Device backups and cloud
 

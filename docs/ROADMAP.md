@@ -12,7 +12,9 @@ which open decisions are needed (DSF: D14; M1: D9, D13 and the follow-ups of
 D6, D7 and D17; M2: D4 and D5) and Switch Control in the physical gate of M1.
 Milestone contents and the other gates are Recommended. Each milestone starts
 only with its own PO task contract, which can refine its scope and gates. The
-DSF is implemented and awaits the PO's visual approval.
+DSF is implemented and visually approved by the PO. M1 is implemented under
+the PO M1 contract and awaits its independent review and its physical iPad
+qualification.
 
 ## Rules for every milestone
 
@@ -32,7 +34,7 @@ DSF is implemented and awaits the PO's visual approval.
 | Milestone                     | Depends on                     | Open decisions to resolve                                 |
 | ----------------------------- | ------------------------------ | --------------------------------------------------------- |
 | DSF: Design System Foundation | PO approval of these documents | D14 (approved; revised by PO DSF.1)                       |
-| M1: Communication slice       | DSF                            | D9, D13; follow-ups of D6, D7 and D17 that M1 needs       |
+| M1: Communication slice       | DSF                            | D9, D13; follow-ups of D6, D7, D17 (all decided, PO M1)   |
 | M2: Persistence               | M1                             | D4, D5, D18; D10 starter content; D11 recovery experience |
 | M3: Editing                   | M2                             | D3 navigation, D8; follow-ups of D1, D2, D6 and D11       |
 | M4: Images                    | M3                             | D15; D18 image limits                                     |
@@ -50,15 +52,15 @@ their own styles.
 
 **Status:** implemented on 2026-12-11 and refined the same day by DSF.1
 (fit-to-screen grids, adaptive card typography, removal of the starter
-dependency), uncommitted; PO visual approval pending. See
+dependency); visually approved by the PO. See
 [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 
 Scope, as delivered under the PO DSF and PO DSF.1 contracts:
 
 - `ui` tokens: color roles for both appearances with pressed and selected
-  states, typography, spacing, radii and layout floors (D14). A speaking state
-  waits for D9 (M1); focus relies on the system focus indicator, to be checked
-  in M6.
+  states, typography, spacing, radii and layout floors (D14). M1 added the
+  speaking state (D9); focus relies on the system focus indicator, to be
+  checked in M6.
 - Pure grid geometry: cell frames for any grid from 1 × 1 to 6 × 6 that fill
   the given area, with fixed positions (D1), reporting when cells are below
   the recommended size. The grid never scrolls and every cell stays inside
@@ -87,24 +89,41 @@ Acceptance:
 
 Goal: a person taps a card and hears its label.
 
-Scope:
+**Status:** implemented on 2026-12-11 under the PO M1 contract and reviewed
+independently (approved with notes); hardened on 2026-12-12 under the PO M1.1
+contract (the end of speech whose end the device does not report, the
+cleanup after system deactivations and across module instances, diagnostics,
+the voice rule and the Italian language of card labels for VoiceOver).
+Uncommitted; a focused re-review of M1.1 and the physical iPad qualification
+are pending.
 
-- Replace the DSF demonstration screen and remove `src/app/demo/`.
-- Communication screen with a development grid defined in code, built on the
-  `ui` grid. It is not stored, and it is not the D10 starter content.
+Scope, as approved by the PO M1 contract:
+
+- Communication screen built on the `ui` grid. The demonstration grid, its
+  synthetic fixtures and its temporary layout controls stay (PO M1 replaced
+  the earlier plan to remove `src/app/demo/`); the composition root connects
+  them to real speech. Nothing is stored, and it is not the D10 starter
+  content.
 - i18n catalog for the strings that M1 shows (D13).
 - VoxSpeech, `Speaker` and the speech controller with the D6 policy; audio
-  behavior per D7.
+  behavior per D7; activation and feedback per D9.
+- Italian native localization; removal of the unused empty
+  `NSLocationWhenInUseUsageDescription` (D17).
 
 Acceptance:
 
-- V-S1. Component tests: one activation makes one speech request; each card has
-  the button role and its label as accessible name.
-- Physical iPad: V-P1; a card activated with VoiceOver and with Switch Control
-  speaks its label; the offline Italian voice used on the test device is
-  recorded.
+- V-S1, V-S2 in Jest and V-S3 in XCTest, with causal RED, including the
+  M1.1 cases; V-S4 on the simulator. Component tests: one activation makes one speech request; each
+  card has the button role and its label as accessible name; the DSF anchors
+  (geometry, typography, appearance, contrast, accessibility) still pass.
+- An independent review of the candidate (done for M1; a focused re-review
+  of the M1.1 corrections is a later gate).
+- Physical iPad (a later M1 gate): V-P1; a card activated with VoiceOver and
+  with Switch Control speaks its label; the offline Italian voice used on the
+  test device is recorded; the DSF late-measurement behavior. Procedure:
+  [TESTING.md](TESTING.md#physical-ipad-qualification-m1).
 - `PrivacyInfo.xcprivacy` declares every required-reason API that the new
-  native code uses.
+  native code uses. VoxSpeech uses none: no change was needed.
 
 ## M2: Persistence
 

@@ -9,9 +9,10 @@ the properties it must keep are UI-1 to UI-7 in
 
 **Status:** implemented by the Design System Foundation (DSF) on 2026-12-11
 and refined by DSF.1 the same day (fit-to-screen grids, adaptive card
-typography). The rules below follow D14 (Approved, PO DSF, revised by PO
-DSF.1). Visual approval by the PO is pending. Values marked Recommended can be
-refined by an authorized task that keeps D14 and the invariants.
+typography), and visually approved by the PO. M1 added the speaking state and
+the notice (D9, PO M1). The rules below follow D14 (Approved, PO DSF, revised
+by PO DSF.1). Values marked Recommended can be refined by an authorized task
+that keeps D14 and the invariants.
 
 ## Principles
 
@@ -38,21 +39,25 @@ Application colors and card colors are separate groups. Card colors are the
 default style of communication cards; if per-card colors are ever approved,
 they replace only the card group and must keep the label contrast below.
 
-| Role                  | Use                                     | Light     | Dark      |
-| --------------------- | --------------------------------------- | --------- | --------- |
-| `app.background`      | Screen background                       | `#F3F6F6` | `#0F1A1B` |
-| `app.textPrimary`     | Screen text                             | `#102A2B` | `#E6F0F0` |
-| `app.textSecondary`   | Secondary screen text                   | `#3F5859` | `#A3B9B9` |
-| `app.accent`          | Control label and border; selected fill | `#176B70` | `#5BC0C3` |
-| `app.onAccent`        | Text on an accent fill                  | `#FFFFFF` | `#0B2224` |
-| `app.accentPressed`   | Pressed control fill                    | `#DCEDED` | `#17393B` |
-| `app.accentStrong`    | Pressed selected control fill           | `#12585C` | `#4AA7AA` |
-| `card.surface`        | Card fill                               | `#FFFFFF` | `#1B2829` |
-| `card.label`          | Card label                              | `#102A2B` | `#F1F7F7` |
-| `card.border`         | Card outline                            | `#6F8A8B` | `#6B8A8B` |
-| `card.pressedSurface` | Pressed card fill                       | `#D7ECEC` | `#1F4547` |
-| `card.pressedBorder`  | Pressed card outline                    | `#176B70` | `#5BC0C3` |
-| `card.emptyBorder`    | Dashed outline of an empty cell         | `#A9BDBD` | `#3A5051` |
+| Role                   | Use                                     | Light     | Dark      |
+| ---------------------- | --------------------------------------- | --------- | --------- |
+| `app.background`       | Screen background                       | `#F3F6F6` | `#0F1A1B` |
+| `app.textPrimary`      | Screen text                             | `#102A2B` | `#E6F0F0` |
+| `app.textSecondary`    | Secondary screen text                   | `#3F5859` | `#A3B9B9` |
+| `app.accent`           | Control label and border; selected fill | `#176B70` | `#5BC0C3` |
+| `app.onAccent`         | Text on an accent fill                  | `#FFFFFF` | `#0B2224` |
+| `app.accentPressed`    | Pressed control fill                    | `#DCEDED` | `#17393B` |
+| `app.accentStrong`     | Pressed selected control fill           | `#12585C` | `#4AA7AA` |
+| `app.notice`           | Outline of a notice (a speech error)    | `#B3261E` | `#F2B8B5` |
+| `card.surface`         | Card fill                               | `#FFFFFF` | `#1B2829` |
+| `card.label`           | Card label                              | `#102A2B` | `#F1F7F7` |
+| `card.border`          | Card outline                            | `#6F8A8B` | `#6B8A8B` |
+| `card.pressedSurface`  | Pressed card fill                       | `#D7ECEC` | `#1F4547` |
+| `card.pressedBorder`   | Pressed card outline                    | `#176B70` | `#5BC0C3` |
+| `card.speakingSurface` | Fill of the card being spoken           | `#176B70` | `#5BC0C3` |
+| `card.speakingBorder`  | Outline of the card being spoken        | `#12585C` | `#8ED6D8` |
+| `card.speakingLabel`   | Label of the card being spoken          | `#FFFFFF` | `#0B2224` |
+| `card.emptyBorder`     | Dashed outline of an empty cell         | `#A9BDBD` | `#3A5051` |
 
 ### Measured contrast
 
@@ -63,24 +68,43 @@ cards. The empty-cell outline is decorative: an empty cell has no action.
 `src/ui/__tests__/tokens.test.ts` recomputes these ratios and fails when a pair
 falls below its target.
 
-| Pair (foreground on background)                     | Light   | Dark    |
-| --------------------------------------------------- | ------- | ------- |
-| `app.textPrimary` on `app.background`               | 13.92:1 | 15.28:1 |
-| `app.textSecondary` on `app.background`             | 7.02:1  | 8.61:1  |
-| `app.accent` on `app.background` (button label)     | 5.73:1  | 8.25:1  |
-| `app.accent` on `app.accentPressed`                 | 5.15:1  | 5.80:1  |
-| `app.onAccent` on `app.accent` (selected button)    | 6.23:1  | 7.70:1  |
-| `app.onAccent` on `app.accentStrong`                | 8.15:1  | 5.83:1  |
-| `card.label` on `card.surface`                      | 15.13:1 | 14.03:1 |
-| `card.label` on `card.pressedSurface`               | 12.32:1 | 9.69:1  |
-| `card.border` on `app.background` (boundary)        | 3.40:1  | 4.76:1  |
-| `card.border` on `card.surface` (boundary)          | 3.69:1  | 4.08:1  |
-| `card.pressedBorder` on `app.background` (boundary) | 5.73:1  | 8.25:1  |
-| `app.accent` on `app.background` (button boundary)  | 5.73:1  | 8.25:1  |
-| `card.emptyBorder` on `app.background` (decorative) | 1.81:1  | 2.07:1  |
+| Pair (foreground on background)                      | Light   | Dark    |
+| ---------------------------------------------------- | ------- | ------- |
+| `app.textPrimary` on `app.background`                | 13.92:1 | 15.28:1 |
+| `app.textSecondary` on `app.background`              | 7.02:1  | 8.61:1  |
+| `app.accent` on `app.background` (button label)      | 5.73:1  | 8.25:1  |
+| `app.accent` on `app.accentPressed`                  | 5.15:1  | 5.80:1  |
+| `app.onAccent` on `app.accent` (selected button)     | 6.23:1  | 7.70:1  |
+| `app.onAccent` on `app.accentStrong`                 | 8.15:1  | 5.83:1  |
+| `card.label` on `card.surface`                       | 15.13:1 | 14.03:1 |
+| `card.label` on `card.pressedSurface`                | 12.32:1 | 9.69:1  |
+| `card.border` on `app.background` (boundary)         | 3.40:1  | 4.76:1  |
+| `card.border` on `card.surface` (boundary)           | 3.69:1  | 4.08:1  |
+| `card.pressedBorder` on `app.background` (boundary)  | 5.73:1  | 8.25:1  |
+| `card.speakingLabel` on `card.speakingSurface`       | 6.23:1  | 7.70:1  |
+| `card.speakingBorder` on `app.background` (boundary) | 7.50:1  | 10.78:1 |
+| `card.speakingSurface` on `card.surface` (state)     | 6.23:1  | 7.07:1  |
+| `app.notice` on `app.background` (boundary)          | 6.01:1  | 10.39:1 |
+| `app.accent` on `app.background` (button boundary)   | 5.73:1  | 8.25:1  |
+| `card.emptyBorder` on `app.background` (decorative)  | 1.81:1  | 2.07:1  |
 
 Images inside cards are not measured: their content is the user's. The pressed
-state is shown by a change of fill and outline, not by color alone in text.
+and speaking states are shown by a change of fill, outline and label color,
+not by color alone in text: the speaking fill is a dark teal (light
+appearance) or a light teal (dark appearance), far from the resting fill.
+
+### States of a card
+
+- **Pressed** (while a finger, VoiceOver or Switch Control presses it):
+  pressed fill and outline. It wins over speaking, so a speaking card that is
+  pressed again still shows the press.
+- **Speaking** (D9, PO M1): speaking fill, outline and label, from the
+  device's start event to the end of the card's speech, never on the mere
+  acceptance of the request; also when the app ends speech whose end the
+  device did not report (D6, PO M1.1). A card is activated only by a
+  completed press. PO M1.1 keeps these colors for M1.
+- No state changes the card's frame, border width, label size, text or
+  accessible name.
 
 ## Typography
 
@@ -196,34 +220,55 @@ card was exposed by iOS as an unnamed element next to it.
 
 ## Components
 
-| Component           | Purpose and semantics                                                                                                                                                                                                                                                                                               |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Screen`            | Full-screen container: theme background, safe-area insets plus the screen margin.                                                                                                                                                                                                                                   |
-| `AppText`           | Screen text in a typography variant and tone, with its Dynamic Type ramp.                                                                                                                                                                                                                                           |
-| `Button`            | Application control: role `button`, optional `accessibilityLabel` and hint, `selected` state exposed only when given; minimum 48 × 44 pt.                                                                                                                                                                           |
-| `CommunicationCard` | One button named by its label. A text-only card centers its label; an image card shows a decorative local image above the label (hidden from assistive technology, `resizeMode="contain"`, ignores Smart Invert). Pressed state: fill and outline.                                                                  |
-| `CardGrid`          | A grid of fixed coordinates filling its measured area, with label sizing from the cells. Cards are read in row-major order; empty cells are visible dashed outlines hidden from assistive technology. Invalid cards (outside the grid, on an occupied cell, repeated key) are rejected with an error, never hidden. |
+| Component           | Purpose and semantics                                                                                                                                                                                                                                                                                                                                          |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Screen`            | Full-screen container: theme background, safe-area insets plus the screen margin.                                                                                                                                                                                                                                                                              |
+| `AppText`           | Screen text in a typography variant and tone, with its Dynamic Type ramp.                                                                                                                                                                                                                                                                                      |
+| `Button`            | Application control: role `button`, optional `accessibilityLabel` and hint, `selected` state exposed only when given; minimum 48 × 44 pt.                                                                                                                                                                                                                      |
+| `CommunicationCard` | One button named by its label. A text-only card centers its label; an image card shows a decorative local image above the label (hidden from assistive technology, `resizeMode="contain"`, ignores Smart Invert). Activates on a completed press (`onPress`). Pressed and speaking states: fill, outline, label color.                                         |
+| `CardGrid`          | A grid of fixed coordinates filling its measured area, with label sizing from the cells. Cards are read in row-major order; empty cells are visible dashed outlines hidden from assistive technology. Invalid cards (outside the grid, on an occupied cell, repeated key) are rejected with an error, never hidden. `speakingCardKey` names the speaking card. |
 
 `ui` takes plain values and imports no VoxTacta feature module
 ([ARCHITECTURE.md](ARCHITECTURE.md#dependency-direction-approved)).
 
 ## Motion
 
-There is no animation. Pressed states are immediate changes of fill and
-outline, and nothing moves on its own, so Reduce Motion is respected by
+There is no animation. Pressed and speaking states are immediate changes of
+fill, outline and label color, and nothing moves on its own, so Reduce Motion is respected by
 construction (D14). A future animation must check Reduce Motion before it
 runs.
 
 ## Demonstration screen (temporary)
 
-`src/app/demo/` replaces the React Native starter screen until M1. It shows a
-synthetic Italian demonstration grid in three formats (2 × 3, 4 × 6, 6 × 6)
-with text-only cards, image cards and empty cells, chosen with three compact
-buttons whose visible text is the format and whose accessible name is the full
-description. There is no title or description: the grid takes the screen. The
-cards do not speak, and nothing is imported, edited or stored. Its data and
+`src/app/demo/` shows a synthetic Italian demonstration grid in three formats
+(2 × 3, 4 × 6, 6 × 6) with text-only cards, image cards and empty cells,
+chosen with three compact buttons whose visible text is the format and whose
+accessible name is the full description (from the `i18n` catalog). There is
+no title or description: the grid takes the screen. Since M1 it is the
+communication screen (`src/communicate/`) with these fixtures: its cards
+speak their labels, and nothing is imported, edited or stored. Its data and
 images are first-party synthetic fixtures, separate from future production
-data; M1 removes the screen.
+data. PO M1 keeps it until a later milestone replaces it.
+
+### Speech error notice
+
+A speech failure shows an Italian message in the bar above the grid, next to
+the format buttons, never over the grid: a bordered box (`app.notice`
+outline, screen text) with the `alert` role, announced to VoiceOver each time
+a failure happens. It stays until a later request starts speaking. The
+messages are in the `i18n` catalog: no Italian voice (with where to add one),
+audio unavailable, and a generic failure. The generic message is also shown
+when the app ends speech whose end the device did not report, or that was
+still going at the ceiling (D6, PO M1.1): it never suggests that the card was
+spoken.
+
+The message wraps and is never truncated. When it needs more height than the
+format buttons, the bar grows and the grid fits the space left, keeping every
+card in its row and column with smaller cells, until the notice goes away.
+PO M1.1 keeps this behavior and the three messages for M1; a fixed notice
+area that avoids the change of size remains possible in a later task. The
+physical qualification records how much the grid shrinks
+([TESTING.md](TESTING.md#physical-ipad-qualification-m1), procedure 10).
 
 ## Limits and evidence
 
@@ -236,6 +281,8 @@ data; M1 removes the screen.
   VoiceOver, Switch Control, Voice Control and Full Keyboard Access on a
   device; Bold Text, Increase Contrast and Smart Invert; other window sizes
   and multitasking on a physical iPad. ROADMAP.md assigns them to M1 and M6.
+- The speaking state was inspected on the simulator in the light appearance
+  only; the dark speaking colors are measured and tested in Jest.
 - **Readability is not guaranteed in every cell.** To keep every label whole
   and inside its cell, the grid shrinks it as far as needed, with no minimum
   readable size. A very long word in a small cell, many lines in a flat cell,

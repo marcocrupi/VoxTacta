@@ -26,6 +26,8 @@ export type AppColors = {
   accentPressed: string;
   /** Fill of a pressed selected control. */
   accentStrong: string;
+  /** Outline of a notice, such as a speech error. */
+  notice: string;
 };
 
 /**
@@ -41,6 +43,10 @@ export type CardColors = {
   pressedBorder: string;
   /** Outline of an empty cell; decorative. */
   emptyBorder: string;
+  /** Fill, outline and label of the card whose speech is playing. */
+  speakingSurface: string;
+  speakingBorder: string;
+  speakingLabel: string;
 };
 
 export type Theme = {
@@ -61,6 +67,7 @@ const light: Theme = {
       onAccent: '#FFFFFF',
       accentPressed: '#DCEDED',
       accentStrong: '#12585C',
+      notice: '#B3261E',
     },
     card: {
       surface: '#FFFFFF',
@@ -69,6 +76,9 @@ const light: Theme = {
       pressedSurface: '#D7ECEC',
       pressedBorder: '#176B70',
       emptyBorder: '#A9BDBD',
+      speakingSurface: '#176B70',
+      speakingBorder: '#12585C',
+      speakingLabel: '#FFFFFF',
     },
   },
 };
@@ -85,6 +95,7 @@ const dark: Theme = {
       onAccent: '#0B2224',
       accentPressed: '#17393B',
       accentStrong: '#4AA7AA',
+      notice: '#F2B8B5',
     },
     card: {
       surface: '#1B2829',
@@ -93,6 +104,9 @@ const dark: Theme = {
       pressedSurface: '#1F4547',
       pressedBorder: '#5BC0C3',
       emptyBorder: '#3A5051',
+      speakingSurface: '#5BC0C3',
+      speakingBorder: '#8ED6D8',
+      speakingLabel: '#0B2224',
     },
   },
 };

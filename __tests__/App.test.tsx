@@ -9,8 +9,11 @@ import {
   userEvent,
 } from '@testing-library/react-native';
 import { StyleSheet, useColorScheme } from 'react-native';
-import App from '../App';
+import VoxTactaApp from '../App';
+import { App } from '../src/app/App';
 import { demoGrids } from '../src/app/demo/demoGrids';
+import { t } from '../src/i18n';
+import { FakeSpeaker } from '../src/speech/testing/FakeSpeaker';
 import { themes, typography } from '../src/ui/tokens';
 
 const mockedColorScheme = jest.mocked(useColorScheme);
@@ -30,20 +33,26 @@ function demoGrid(rows: number, columns: number) {
   return grid;
 }
 
+/** The app with the in-memory Speaker. */
+async function renderApp(speaker = new FakeSpeaker()) {
+  const view = await render(<App speaker={speaker} />);
+  return { speaker, ...view };
+}
+
 // The grid lays its cells out in the area it measures; Jest has no layout
 // engine, so the tests report a landscape content area.
 async function measureGrid() {
-  await fireEvent.layout(screen.getByTestId('demo-grid'), {
+  await fireEvent.layout(screen.getByTestId('communication-grid'), {
     width: 1300,
     height: 800,
   });
 }
 
-test('renders the design demonstration instead of the starter screen', async () => {
-  await render(<App />);
+test('renders the communication screen with the demonstration grids instead of the starter screen', async () => {
+  await render(<VoxTactaApp />);
 
   // getBy* fails on zero or multiple matches: the screen renders exactly once.
-  expect(screen.getByTestId('demo-screen')).toBeOnTheScreen();
+  expect(screen.getByTestId('communication-screen')).toBeOnTheScreen();
   expect(
     screen.getByRole('button', {
       name: 'Griglia di prova: 4 righe, 6 colonne',
@@ -53,7 +62,7 @@ test('renders the design demonstration instead of the starter screen', async () 
 });
 
 test('gives the grid the screen: no title, description or label above it', async () => {
-  await render(<App />);
+  await renderApp();
 
   expect(screen.queryByRole('header')).not.toBeOnTheScreen();
   expect(screen.queryByText('VoxTacta')).not.toBeOnTheScreen();
@@ -68,7 +77,7 @@ test('gives the grid the screen: no title, description or label above it', async
 
 test('shows the 4 x 6 grid with text cards, image cards and empty cells', async () => {
   const grid = demoGrid(4, 6);
-  await render(<App />);
+  await renderApp();
   await measureGrid();
 
   expect(
@@ -91,14 +100,16 @@ test('shows the 4 x 6 grid with text cards, image cards and empty cells', async 
     }),
   ).toHaveLength(grid.cards.filter(card => card.image).length);
   expect(
-    screen.getAllByTestId(/^demo-grid-empty-/, { includeHiddenElements: true }),
+    screen.getAllByTestId(/^communication-grid-empty-/, {
+      includeHiddenElements: true,
+    }),
   ).toHaveLength(grid.rows * grid.columns - grid.cards.length);
 });
 
 test('switches to another demonstration grid', async () => {
   const user = userEvent.setup();
   const grid = demoGrid(6, 6);
-  await render(<App />);
+  await renderApp();
   await measureGrid();
 
   await user.press(
@@ -122,13 +133,15 @@ test('switches to another demonstration grid', async () => {
     expect(screen.getByRole('button', { name: card.label })).toBeOnTheScreen();
   }
   expect(
-    screen.getAllByTestId(/^demo-grid-empty-/, { includeHiddenElements: true }),
+    screen.getAllByTestId(/^communication-grid-empty-/, {
+      includeHiddenElements: true,
+    }),
   ).toHaveLength(grid.rows * grid.columns - grid.cards.length);
 });
 
 test('larger cells show larger labels: 2 x 3 above 4 x 6, 4 x 6 above 6 x 6', async () => {
   const user = userEvent.setup();
-  await render(<App />);
+  await renderApp();
   const sizeOfSi = async (rows: number, columns: number) => {
     await user.press(
       screen.getByRole('button', {
@@ -151,10 +164,10 @@ test('larger cells show larger labels: 2 x 3 above 4 x 6, 4 x 6 above 6 x 6', as
 
 test('follows the system appearance, including changes while running', async () => {
   mockedColorScheme.mockReturnValue('dark');
-  const { rerender } = await render(<App />);
+  const { speaker, rerender } = await renderApp();
   await measureGrid();
 
-  expect(screen.getByTestId('demo-screen')).toHaveStyle({
+  expect(screen.getByTestId('communication-screen')).toHaveStyle({
     backgroundColor: themes.dark.colors.app.background,
   });
   expect(screen.getByText('2 × 3')).toHaveStyle({
@@ -165,12 +178,57 @@ test('follows the system appearance, including changes while running', async () 
   });
 
   mockedColorScheme.mockReturnValue('light');
-  await rerender(<App />);
+  await rerender(<App speaker={speaker} />);
 
-  expect(screen.getByTestId('demo-screen')).toHaveStyle({
+  expect(screen.getByTestId('communication-screen')).toHaveStyle({
     backgroundColor: themes.light.colors.app.background,
   });
   expect(screen.getByRole('button', { name: 'Sì' })).toHaveStyle({
+    backgroundColor: themes.light.colors.card.surface,
+  });
+});
+
+test('a card of the demonstration grid speaks its label through the composition root', async () => {
+  const user = userEvent.setup();
+  const { speaker } = await renderApp();
+  await measureGrid();
+
+  await user.press(
+    screen.getByRole('button', { name: 'Ho bisogno di una pausa' }),
+  );
+
+  expect(speaker.requests).toHaveLength(1);
+  expect(speaker.requests[0]).toMatchObject({
+    text: 'Ho bisogno di una pausa',
+    language: 'it-IT',
+  });
+});
+
+test('the format buttons are Italian interface strings from the catalog', async () => {
+  await renderApp();
+
+  for (const grid of demoGrids) {
+    expect(
+      screen.getByRole('button', {
+        name: t('demoGridName')(grid.rows, grid.columns),
+      }),
+    ).toHaveTextContent(t('demoGridFormat')(grid.rows, grid.columns));
+  }
+});
+
+// Jest has no VoxSpeech module: the app's own native Speaker must then report
+// a failure, never pretend to speak.
+test('the registered app speaks through the native module, and reports its absence', async () => {
+  const user = userEvent.setup();
+  await render(<VoxTactaApp />);
+  await measureGrid();
+
+  await user.press(screen.getByRole('button', { name: 'Acqua' }));
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    t('speechErrorGeneric'),
+  );
+  expect(screen.getByRole('button', { name: 'Acqua' })).toHaveStyle({
     backgroundColor: themes.light.colors.card.surface,
   });
 });

@@ -1,19 +1,17 @@
 /**
- * Design System Foundation demonstration screen. Temporary: it replaces the
- * React Native starter screen until M1 adds the communication screen. Cards
- * do not speak and nothing is stored or edited here.
- *
- * Interface strings are Italian and local to this demonstration; the i18n
- * catalog arrives with M1 (D13).
+ * The communication screen over the synthetic demonstration grids, with the
+ * temporary format buttons of the Design System Foundation. Its cards speak
+ * through the speech controller of the composition root (M1). Nothing is
+ * imported, edited or stored here.
  *
  * @format
  */
 
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { CommunicationScreen } from '../../communicate/CommunicationScreen';
+import { t } from '../../i18n';
 import { Button } from '../../ui/Button';
-import { CardGrid } from '../../ui/CardGrid';
-import { Screen } from '../../ui/Screen';
 import { spacing } from '../../ui/tokens';
 import { defaultDemoGridId, demoGrids } from './demoGrids';
 
@@ -29,27 +27,25 @@ export function DemoScreen() {
   }
 
   return (
-    <Screen testID="demo-screen">
-      <View style={styles.formats}>
-        {demoGrids.map(option => (
-          <Button
-            key={option.id}
-            label={`${option.rows} × ${option.columns}`}
-            accessibilityLabel={`Griglia di prova: ${option.rows} righe, ${option.columns} colonne`}
-            selected={option.id === grid.id}
-            onPress={() => setGridId(option.id)}
-          />
-        ))}
-      </View>
-      <CardGrid
-        // A new grid starts with fresh measurements.
-        key={grid.id}
-        rows={grid.rows}
-        columns={grid.columns}
-        cards={grid.cards}
-        testID="demo-grid"
-      />
-    </Screen>
+    <CommunicationScreen
+      grid={grid}
+      controls={
+        <View style={styles.formats}>
+          {demoGrids.map(option => (
+            <Button
+              key={option.id}
+              label={t('demoGridFormat')(option.rows, option.columns)}
+              accessibilityLabel={t('demoGridName')(
+                option.rows,
+                option.columns,
+              )}
+              selected={option.id === grid.id}
+              onPress={() => setGridId(option.id)}
+            />
+          ))}
+        </View>
+      }
+    />
   );
 }
 
@@ -59,6 +55,5 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     justifyContent: 'flex-end',
     gap: spacing.xs,
-    marginBottom: spacing.sm,
   },
 });

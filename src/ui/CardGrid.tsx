@@ -57,6 +57,10 @@ type CardGridProps = {
   columns: number;
   cards: readonly GridCard[];
   onCardPress?: (key: string) => void;
+  /** The card whose speech is playing, shown by colors only; or none. */
+  speakingCardKey?: string | null;
+  /** BCP 47 language of the card labels, for VoiceOver. */
+  labelLanguage?: string;
   testID?: string;
 };
 
@@ -131,6 +135,8 @@ export function CardGrid({
   columns,
   cards,
   onCardPress,
+  speakingCardKey = null,
+  labelLanguage,
   testID,
 }: CardGridProps) {
   const { colors } = useTheme();
@@ -281,8 +287,10 @@ export function CardGrid({
             <CommunicationCard
               key={card.key}
               label={card.label}
+              labelLanguage={labelLanguage}
               image={card.image}
               labelSize={shownSize(card)}
+              speaking={card.key === speakingCardKey}
               onPress={onCardPress ? () => onCardPress(card.key) : undefined}
               style={frameStyle(frame)}
             />
