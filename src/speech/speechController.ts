@@ -78,6 +78,10 @@ export class SpeechController {
   private requestCount = 0;
   private continuation: { rest: string; options: SpeechOptions } | null = null;
 
+  prepare(options: SpeechOptions) {
+    this.speaker.prepare?.(options);
+  }
+
   voiceStatus(options: SpeechOptions) {
     return this.speaker.voiceStatus(options);
   }

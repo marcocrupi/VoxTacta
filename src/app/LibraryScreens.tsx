@@ -20,6 +20,7 @@ import {
   type Preferences,
 } from '../preferences';
 import { SettingsScreen } from '../settings/SettingsScreen';
+import { useSpeechController } from '../speech/SpeechContext';
 import { AccessibilityLocale } from '../ui/accessibilityLocale';
 import { Notice } from '../ui/Notice';
 import { useLibrarySnapshot, useLibraryStore } from '../library/LibraryContext';
@@ -45,6 +46,13 @@ export function LibraryScreens({ initial }: { initial: Language }) {
     snapshot.status === 'ready'
       ? snapshot.document.settings
       : { ...defaultPreferences(initial), keyboardAudioEnabled: false };
+  const speech = useSpeechController();
+  const { language, voice } = settings;
+  useEffect(() => {
+    if (snapshot.status === 'ready') {
+      speech.prepare({ language: locales[language], voice });
+    }
+  }, [speech, snapshot.status, language, voice]);
   return (
     <LanguageContext.Provider value={settings.language}>
       <AccessibilityLocale.Provider value={locales[settings.language]}>

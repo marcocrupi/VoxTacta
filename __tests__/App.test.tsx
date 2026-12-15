@@ -133,6 +133,20 @@ describe('start screen and keyboard', () => {
   const button = (name: string) => screen.getByRole('button', { name });
   const press = (name: string) => fireEvent.press(button(name));
 
+  test('silently prepares only the saved voice before entering either screen', async () => {
+    const speaker = Object.assign(new FakeSpeaker(), { prepare: jest.fn() });
+    const files = storedFiles({
+      ...sampleDocument(),
+      settings: { ...defaultPreferences('de'), voice: 'female' },
+    });
+    await render(<App files={files} speaker={speaker} deviceLanguage="it" />);
+    expect(speaker.prepare.mock.calls).toEqual([
+      [{ language: 'de-DE', voice: 'female' }],
+    ]);
+    expect(speaker.requests).toEqual([]);
+    expect(speaker.cancels).toEqual([]);
+  });
+
   test('three destinations, with a way back from the existing grid list', async () => {
     const files = storedFiles();
     const speaker = new FakeSpeaker();

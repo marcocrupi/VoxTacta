@@ -49,6 +49,11 @@
   return _speech;
 }
 
+- (void)prepare:(NSString *)language preference:(NSString *)preference
+{
+  [[self speech] prepare:language preference:preference];
+}
+
 - (void)voiceStatus:(NSString *)language preference:(NSString *)preference
             resolve:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
 {

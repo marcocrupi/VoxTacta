@@ -5,6 +5,8 @@
  *
  * Native contract, implemented in ios/VoxTacta/Native/VoxSpeech:
  *
+ * - prepare(language, preference): prepares a voice without playback or
+ *   events. Speaking does not require successful preparation.
  * - speak(requestId, text, language, preference): speaks text with the installed voice
  *   whose language is exactly `language`, never another one. A request in
  *   progress is first settled as cancelled ('replaced') and removed from the
@@ -46,6 +48,7 @@ export type SpeechEventPayload = {
 };
 
 export interface Spec extends TurboModule {
+  prepare(language: string, preference: string): void;
   voiceStatus(language: string, preference: string): Promise<string>;
   speak(
     requestId: string,

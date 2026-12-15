@@ -19,6 +19,7 @@ function fakeNativeModule() {
   const calls: string[] = [];
   const handlers = new Set<Handler>();
   const module: Spec = {
+    prepare: (language, voice) => calls.push(`prepare ${language} ${voice}`),
     voiceStatus: async () => 'available',
     speak: (requestId, text, language) => {
       calls.push(`speak ${requestId} ${text} ${language}`);
@@ -48,6 +49,44 @@ function fakeNativeModule() {
 
 afterEach(() => {
   jest.useRealTimers();
+});
+
+test('prepares speech once without a request, even across a remount', () => {
+  const native = fakeNativeModule();
+  const controller = new SpeechController(createNativeSpeaker(native.module));
+  const detach = controller.attach();
+  controller.prepare({ language: 'de-DE', voice: 'female' });
+  detach();
+  controller.attach();
+  controller.prepare({ language: 'de-DE', voice: 'female' });
+  expect(native.calls).toEqual([
+    'subscribe',
+    'prepare de-DE female',
+    'remove',
+    'subscribe',
+  ]);
+  expect(controller.getSnapshot().playback.phase).toBe('idle');
+});
+
+test('a failed preparation does not block the first letter or its events', async () => {
+  const native = fakeNativeModule();
+  native.module.prepare = jest.fn(() => {
+    throw new Error('preparation unavailable');
+  });
+  const controller = new SpeechController(createNativeSpeaker(native.module));
+  controller.attach();
+  controller.prepare({ language: 'it-IT', voice: 'automatic' });
+  expect(native.module.prepare).toHaveBeenCalledTimes(1);
+  controller.letter('A', { language: 'it-IT', voice: 'automatic' });
+  const playback = controller.getSnapshot().playback;
+  expect(playback.phase).toBe('pending');
+  if (playback.phase !== 'pending') throw new Error('missing request');
+  expect(native.calls).toEqual([
+    'subscribe',
+    `speak ${playback.requestId} A it-IT`,
+  ]);
+  await native.post({ requestId: playback.requestId, type: 'started' });
+  expect(controller.getSnapshot().playback.phase).toBe('speaking');
 });
 
 test('speak and cancel reach the native module with the request id, the exact text and the language', () => {

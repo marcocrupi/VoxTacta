@@ -169,6 +169,7 @@ Swift with the minimal Objective-C++ that Codegen and interoperability require
   sources in `src`, which Codegen searches for `Native*.ts` files, module
   `VoxSpeech` with class `VoxSpeech`). The
   specification is `src/speech/NativeVoxSpeech.ts`:
+  `prepare(language, preference)`, `voiceStatus(language, preference)`,
   `speak(requestId, text, language, preference)`, `stop(requestId)` and the event emitter
   `onSpeechEvent` (`{ requestId, type, reason?, error?, voiceFallback? }`). Its header comment
   is the native
@@ -201,6 +202,14 @@ Swift with the minimal Objective-C++ that Codegen and interoperability require
   unread part. A muted key can still interrupt message reading.
   If a mute cannot be saved, keep letters silent in this session until
   explicitly re-enabled. Only confirmed preferences survive a restart.
+- **Preparation:** once the saved preferences are ready, the adapter asks
+  the speech queue to prepare the selected voice once. Construction alone
+  leaves the renderer cold. The synthesizer renders a fixed sample to
+  discarded memory buffers with `write`. This calls neither `speak` nor
+  audio session activation and publishes no playback event. It uses no
+  library or keyboard text. The first real request preempts unfinished
+  preparation. Voice selection runs again for each request, including
+  after a media services reset. Preparation is never required to speak.
 - **Lifecycle:** the facade is created by the module's first request, because
   React Native also instantiates the module class as its provider; that
   instance never speaks. When the module is invalidated (JavaScript reload),

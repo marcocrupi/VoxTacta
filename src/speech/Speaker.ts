@@ -104,6 +104,8 @@ export type SpeakerEvent =
 export type SpeakerListener = (event: SpeakerEvent) => void;
 
 export interface Speaker {
+  /** Best effort, without playback or events. Never required for speak. */
+  prepare?(options: SpeechOptions): void;
   voiceStatus(options: SpeechOptions): Promise<VoiceStatus>;
   /**
    * Speaks a request. A request still in progress is replaced: it settles as

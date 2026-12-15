@@ -37,9 +37,26 @@ private final class SystemSpeechSynthesizer: NSObject, VoxSpeechSynthesizing,
     }
     let created = AVSpeechSynthesizer()
     created.usesApplicationAudioSession = true
-    created.delegate = self
     synthesizer = created
     return created
+  }
+
+  /// Construction alone leaves the voice renderer cold. Render a fixed
+  /// sample to discarded buffers, never to the speaker or to a file.
+  func prepare(_ language: String, preference: String) {
+    guard synthesizer == nil,
+      let choice = selectVoice(language, preference: preference),
+      let voice = AVSpeechSynthesisVoice(identifier: choice.identifier)
+    else { return }
+    logger.log("preparing synthesizer")
+    let sample = AVSpeechUtterance(string: "a")
+    sample.voice = voice
+    sample.prefersAssistiveTechnologySettings = false
+    current().write(sample) { buffer in
+      if let pcm = buffer as? AVAudioPCMBuffer, pcm.frameLength == 0 {
+        logger.log("prepared synthesizer")
+      }
+    }
   }
 
   /// The voice for exactly `language` (VoxSpeechVoiceSelection): the one the
@@ -83,7 +100,13 @@ private final class SystemSpeechSynthesizer: NSObject, VoxSpeechSynthesizing,
     utterance.voice = voice
     // VoiceOver's own voice and language must not replace the card's voice.
     utterance.prefersAssistiveTechnologySettings = false
-    current().speak(utterance)
+    let synth = current()
+    if synth.delegate == nil {
+      // A fast first press takes priority over any unfinished buffer render.
+      synth.stopSpeaking(at: .immediate)
+      synth.delegate = self
+    }
+    synth.speak(utterance)
     return utterance
   }
 
@@ -205,6 +228,13 @@ final class VoxSpeechNative: NSObject {
 
   deinit {
     observers.forEach(NotificationCenter.default.removeObserver)
+  }
+
+  @objc(prepare:preference:)
+  func prepare(_ language: String, preference: String) {
+    queue.async { [voices] in
+      voices.prepare(language, preference: preference)
+    }
   }
 
   @objc(voiceStatus:preference:completion:)

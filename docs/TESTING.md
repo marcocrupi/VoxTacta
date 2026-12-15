@@ -422,7 +422,14 @@ device, record any `via watchdog.…` line seen during these procedures.
    Italian voice after the first launch. After restarting the iPad, with an
    enhanced or premium Italian voice selected if one is available, record
    the time between the `speak` line and the `event started` line of the
-   first card (the start timeout is 5 seconds).
+   first card (the start timeout is 5 seconds). For first-use latency, also
+   compare the first and second identical activations after a fresh launch,
+   once with a card first and once with a keyboard letter first. Wait for
+   audio release between the two activations. Record touch release to
+   audible onset separately from the native start event, which can precede
+   audio output. Check that preparation at Start is silent, leaves other
+   audio unchanged and emits no playback event. Repeat with immediate input
+   during preparation and verify only the requested item plays.
 2. **Silent mode and volume:** with silent mode on (Control Center), a card is
    audible. At three volume levels set with the hardware buttons, the speech
    follows the system volume; at zero it is silent and the card still shows

@@ -92,6 +92,7 @@ export function createNativeSpeaker(
 ): Speaker {
   const listeners = new Set<SpeakerListener>();
   let subscription: { remove(): void } | null = null;
+  let preparationRequested = false;
 
   const emit = (event: SpeakerEvent) => {
     for (const listener of [...listeners]) {
@@ -107,6 +108,15 @@ export function createNativeSpeaker(
   };
 
   return {
+    prepare({ language, voice }) {
+      if (preparationRequested || !module) return;
+      preparationRequested = true;
+      try {
+        module.prepare(language, voice);
+      } catch {
+        // The first request can still initialize the synthesizer.
+      }
+    },
     async voiceStatus({ language, voice }) {
       try {
         const result = await module?.voiceStatus(language, voice);
