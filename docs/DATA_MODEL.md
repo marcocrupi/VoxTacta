@@ -399,8 +399,9 @@ collection (M4A).
 
 Implemented in M4A under D15. The limits below apply to new imports only.
 
-- Photos supplies a temporary file representation. Files opens one file
-  in place with a coordinated read and releases any security scope. The
+- The card editor opens Photos, which supplies a temporary file representation.
+  The unused native Files path still opens one file in place with a
+  coordinated read and releases any security scope. The
   provider may retrieve a remote original. VoxTacta issues no network request,
   keeps no bookmark and copies no original into its library.
 - MVP defaults bound input to 32 MiB (64 KiB reads and one sentinel byte),

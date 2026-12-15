@@ -12,7 +12,9 @@ any of them for communication, where cards speak their labels offline with
 an Italian system voice, and lets the user create, rename and delete grids and
 add, edit and delete cards. In the editor, tap a card and choose Sposta.
 Tap an empty cell to move it or another card to swap their positions.
-Tap the selected card or Annulla to cancel. Choose an optional image from Photos or Files.
+Tap the selected card or Annulla to cancel. In a new or existing card,
+choose Aggiungi immagine to open Photos. You can replace or remove the
+image before saving.
 The system provider may need connectivity during selection. The app keeps
 its own normalized copy for offline use. Optional backup is planned after the MVP.
 

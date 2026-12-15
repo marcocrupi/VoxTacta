@@ -6,7 +6,7 @@ import { useEffect } from 'react';
 import { AccessibilityInfo, StyleSheet, TextInput, View } from 'react-native';
 import { AppText, textStyles } from './AppText';
 import { useTheme } from './theme';
-import { layout, radius, spacing } from './tokens';
+import { layout, radius, spacing, typography } from './tokens';
 
 type TextFieldProps = {
   /** Shown above the input and used as its accessible name. */
@@ -52,8 +52,13 @@ export function TextField({
   }, [error]);
 
   return (
-    <View style={styles.field}>
-      <AppText variant="caption" tone="secondary" accessible={false}>
+    <View style={multiline ? styles.multilineField : styles.field}>
+      <AppText
+        variant={multiline ? 'body' : 'caption'}
+        tone={multiline ? 'primary' : 'secondary'}
+        style={multiline ? styles.multilineLabel : undefined}
+        accessible={false}
+      >
         {label}
       </AppText>
       <TextInput
@@ -90,6 +95,8 @@ const styles = StyleSheet.create({
   field: {
     gap: spacing.xxs,
   },
+  multilineField: { gap: spacing.xs },
+  multilineLabel: { fontWeight: typography.button.fontWeight },
   input: {
     minHeight: layout.buttonMinHeight,
     borderWidth: 2,
@@ -99,6 +106,10 @@ const styles = StyleSheet.create({
   },
   multiline: {
     minHeight: 120,
+    borderRadius: radius.card,
+    borderWidth: 1,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
     textAlignVertical: 'top',
   },
 });

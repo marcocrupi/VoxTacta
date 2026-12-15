@@ -70,6 +70,8 @@ Authorities cited:
 - **PO M4A** (2026-12-15) authorizes optional images before advanced editing,
   with the existing editor, schema and native storage module.
 - **PO M3A** (2026-12-15) approves explicit moves and swaps within a grid.
+- **PO card editor update** (2026-12-15) chooses Photos as the only image
+  picker for new and existing cards.
 
 Recommendations attached to open decisions come from the Phase 00D exploration.
 They are not approved.
@@ -426,8 +428,10 @@ follow-ups have no authority yet: only the PO can decide them.
 
 - **Status:** Approved for M4A by PO M4A.
 - Every card has a required spoken label and may have one image. Add,
-  replace or remove it in the card editor. Select through Photos or Files
-  without broad library access. No camera, search, catalog or generation.
+  replace or remove it in the card editor. The PO card editor update
+  supersedes the M4A source choice. Adding and replacing open Photos
+  directly without broad library access. No camera, search, catalog or
+  generation.
 - Show the image above the label and preserve the complete spoken label,
   fixed coordinates and text-only behavior. Missing images must leave the
   card usable. Editor, Home and communication use the same local asset.

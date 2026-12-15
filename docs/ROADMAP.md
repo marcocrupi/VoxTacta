@@ -185,7 +185,7 @@ Acceptance:
 Goal: cards show local images.
 
 PO M4A on 2026-12-15 moves this scope ahead of M3. Add, replace or remove
-optional images in the existing editor. Use Photos and Files through
+optional images in the existing editor. Use Photos through
 VoxStorage, normalize and store them offline, display them in cards and
 previews, handle missing assets and collect orphans. No advanced editing,
 camera, search, catalog, generation, backup or migration.

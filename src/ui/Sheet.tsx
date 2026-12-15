@@ -6,12 +6,14 @@ import type { ReactNode } from 'react';
 import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
 import { useTheme } from './theme';
-import { spacing } from './tokens';
+import { radius, spacing } from './tokens';
 
 type SheetProps = {
   title: string;
-  /** A line below the title, e.g. the cell a card is in. */
+  /** Short context beside the title, e.g. the cell a card is in. */
   subtitle?: string;
+  /** Set the last row apart from other actions in a longer form. */
+  separateActions?: boolean;
   /**
    * The system asks to close the sheet. On iPadOS a form sheet is not
    * dismissed by a swipe (React Native sets modalInPresentation), so a draft
@@ -41,6 +43,7 @@ const ORIENTATIONS = [
 export function Sheet({
   title,
   subtitle,
+  separateActions = false,
   onRequestClose,
   children,
   actions,
@@ -56,22 +59,42 @@ export function Sheet({
     >
       <View style={[styles.sheet, { backgroundColor: colors.app.background }]}>
         <ScrollView
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[
+            styles.content,
+            separateActions && styles.fill,
+          ]}
           keyboardShouldPersistTaps="handled"
           automaticallyAdjustKeyboardInsets
         >
-          <View style={styles.heading}>
+          <View style={subtitle ? styles.heading : undefined}>
             <AppText variant="title" accessibilityRole="header">
               {title}
             </AppText>
             {subtitle ? (
-              <AppText variant="body" tone="secondary">
-                {subtitle}
-              </AppText>
+              <View
+                style={[
+                  styles.badge,
+                  { backgroundColor: colors.app.accentPressed },
+                ]}
+              >
+                <AppText variant="caption" style={{ color: colors.app.accent }}>
+                  {subtitle}
+                </AppText>
+              </View>
             ) : null}
           </View>
           {children}
-          <View style={styles.actions}>{actions}</View>
+          <View
+            style={[
+              styles.actions,
+              separateActions && [
+                styles.footer,
+                { borderTopColor: colors.app.border },
+              ],
+            ]}
+          >
+            {actions}
+          </View>
         </ScrollView>
       </View>
     </Modal>
@@ -87,7 +110,23 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
   },
   heading: {
-    gap: spacing.xxs,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.xs,
+  },
+  badge: {
+    maxWidth: '100%',
+    borderRadius: radius.card,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xxs,
+  },
+  fill: { flexGrow: 1 },
+  footer: {
+    marginTop: 'auto',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: spacing.lg,
   },
   actions: {
     flexDirection: 'row',

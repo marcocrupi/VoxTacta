@@ -597,9 +597,11 @@ appearance, input method, settings and per-step outcomes with sanitized
 evidence. Retain sources for comparison. No real photos, account changes,
 destructive provider tests or broad library permission grants.
 
-1. Choose a large rotated JPEG with known synthetic GPS metadata and an HEIC
-   through Photos. Use Files for a transparent PNG and a local JPEG. Check
-   cancellation in both pickers, unavailable provider and invalid file.
+1. In both new and existing cards, verify that adding or replacing opens
+   Photos directly. Choose a large rotated JPEG with known synthetic GPS
+   metadata, an HEIC, a transparent PNG and a local JPEG through Photos.
+   Check cancellation, unavailable provider and invalid input where available.
+   Keep invalid file coverage at the storage boundary.
    No broad Photos prompt should appear. Verify the draft, previous preview
    and label after failure. Confirm no speech while editing.
 2. Add and replace, cancel a replacement, clear and cancel, then clear and
@@ -632,7 +634,7 @@ Run the commands above. The app tests use the in-memory file boundary for
 selection, draft recovery, local URI errors and exact speech requests.
 The store matrix exercises startup eligibility. XCTest uses synthetic
 ImageIO inputs, real files and injected errors. For simulator verification,
-import synthetic assets from both system pickers, reopen the installed app,
+import synthetic assets from Photos, reopen the installed app,
 inspect current, recovery and image hashes, and capture both orientations.
 Repeat with a missing asset. Record speech requests and native callbacks
 separately from audible output and assistive use.

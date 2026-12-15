@@ -260,12 +260,21 @@ runs.
 
 ## Card images (M4A)
 
-The editor uses the shared button, text, sheet and notice styles. Photos
-and Files are separate named buttons below the optional image heading.
-With an image, a 96 pt preview has its own accessible label, the heading
-offers replacement, and Remove clears the draft. A dashed question mark
-indicates an unavailable image, named as such in the editor. Import errors
-are announced. Save or Add publishes the choice with the text.
+The new and edit sheets show the cell position beside the title, wrapping
+below it as needed. The multiline field and short help line come first.
+“Aggiungi immagine” opens Photos directly. The tinted button reserves the
+height of two actions and their gap. With an image, the labelled preview
+sits beside “Sostituisci immagine” (also Photos) and “Rimuovi immagine”.
+The latter clears the draft image only. A dashed question mark indicates
+an unavailable image, named as such in the editor. Import errors are
+announced. Save or Add publishes the choice with the text.
+
+On existing cards, “Altre azioni” groups Move and Delete above the
+divider. Only Cancel and the primary action appear below it, at the end of
+the scrollable form. Action pairs and the preview wrap to separate rows
+when space is limited or text grows. The shared button supports a tinted
+tile, a quiet surface with a neutral outline and optional decorative icons.
+Every action keeps its visible text and accessible name.
 
 In the editor grid, communication and Home, the same contained local image
 is decorative. Its error placeholder keeps the same frame and adds no

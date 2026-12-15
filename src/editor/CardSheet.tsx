@@ -3,20 +3,26 @@
  */
 
 import { useRef, useState } from 'react';
-import { Alert, Keyboard, StyleSheet, View } from 'react-native';
+import {
+  Alert,
+  Keyboard,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { t } from '../i18n';
 import { useLibraryStore } from '../library/LibraryContext';
 import type { StoreActivity } from '../library/libraryStore';
-import type { ImageSource } from '../library/LibraryFiles';
 import type { Card, GridId, ImageAssetV1 } from '../library/types';
 import { checkCardLabel } from '../library/validation';
 import { AppText } from '../ui/AppText';
 import { CardImage } from '../ui/CardImage';
-import { spacing } from '../ui/tokens';
 import { Button } from '../ui/Button';
 import { Notice } from '../ui/Notice';
 import { Sheet } from '../ui/Sheet';
 import { TextField } from '../ui/TextField';
+import { useTheme } from '../ui/theme';
+import { layout, radius, spacing, typography } from '../ui/tokens';
 import { cardLabelProblem } from './saveMessages';
 import { useSave } from './useSave';
 
@@ -36,13 +42,18 @@ type CardSheetProps = {
  * a destination in the editor.
  * Letters, words and phrases are all one label (D4), shown and spoken as
  * written (D5). A card stays at its cell and keeps its identity: its label
- * and image are saved together. Deleting asks for confirmation first (D11). The sheet
- * closes only once the store reports the change saved, and keeps the draft
- * otherwise.
+ * and image are saved together. Deleting asks for confirmation first (D11).
+ * The sheet closes only once the store reports the change saved, and keeps
+ * the draft otherwise.
  */
 export function CardSheet(props: CardSheetProps) {
   const { gridId, activity, onClose } = props;
   const store = useLibraryStore();
+  const { colors } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  // Reflow paired actions and the preview before labels get squeezed.
+  const em = typography.button.fontSize * fontScale;
+  const actionSize = { flexBasis: 11 * em };
   const editing = props.mode === 'edit';
   const position = editing
     ? { row: props.card.row, column: props.card.column }
@@ -73,7 +84,7 @@ export function CardSheet(props: CardSheetProps) {
     setImportFailed(false);
   }
 
-  async function pick(from: ImageSource) {
+  async function pick() {
     if (importing.current || isLocked() || checking) {
       return;
     }
@@ -81,7 +92,7 @@ export function CardSheet(props: CardSheetProps) {
     Keyboard.dismiss();
     setPicking(true);
     setImportFailed(false);
-    const result = await store.importImage(from);
+    const result = await store.importImage('photos');
     if (isLocked()) {
       return;
     }
@@ -158,44 +169,24 @@ export function CardSheet(props: CardSheetProps) {
           dismiss(onClose);
         }
       }}
+      separateActions
       actions={
         <>
-          {editing ? (
+          <View style={[styles.action, actionSize]}>
             <Button
-              label={t('moveAction')}
-              accessibilityHint={t(dirty ? 'moveDirty' : 'moveHint')}
-              disabled={busy || dirty || activity !== 'idle'}
-              onPress={() => {
-                if (
-                  !importing.current &&
-                  activity === 'idle' &&
-                  latest.current === props.card.label &&
-                  latestImage.current === undefined
-                ) {
-                  dismiss(props.onMove);
-                }
-              }}
-            />
-          ) : null}
-          {editing ? (
-            <Button
-              label={t('deleteCardAction')}
-              tone="destructive"
+              label={t('cancel')}
               disabled={busy}
-              onPress={confirmDelete}
+              onPress={() => dismiss(onClose)}
             />
-          ) : null}
-          <Button
-            label={t('cancel')}
-            disabled={busy}
-            onPress={() => dismiss(onClose)}
-          />
-          <Button
-            label={editing ? t('saveAction') : t('addAction')}
-            emphasis="primary"
-            disabled={busy}
-            onPress={submit}
-          />
+          </View>
+          <View style={[styles.action, actionSize]}>
+            <Button
+              label={editing ? t('saveAction') : t('addAction')}
+              emphasis="primary"
+              disabled={busy}
+              onPress={submit}
+            />
+          </View>
         </>
       }
     >
@@ -219,45 +210,43 @@ export function CardSheet(props: CardSheetProps) {
         </AppText>
       </View>
       <View style={styles.section}>
-        {source ? (
-          <View style={styles.preview}>
-            <CardImage
-              testID="card-image-preview"
-              source={source}
-              preview={{
-                label: t('imagePreview'),
-                unavailable: t('imageMissing'),
-              }}
-            />
-          </View>
-        ) : null}
-        <AppText variant="body">
-          {t(source ? 'imageReplace' : 'imageAdd')}
-        </AppText>
-        <View style={styles.actions}>
-          <Button
-            label={t('imagePhotos')}
-            accessibilityHint={t(source ? 'imageReplace' : 'imageAdd')}
-            disabled={busy}
-            onPress={() => pick('photos')}
-          />
-          <Button
-            label={t('imageFiles')}
-            accessibilityHint={t(source ? 'imageReplace' : 'imageAdd')}
-            disabled={busy}
-            onPress={() => pick('files')}
-          />
+        <View style={styles.imageRow}>
           {source ? (
-            <Button
-              label={t('imageRemove')}
-              disabled={busy}
-              onPress={() => {
-                if (!importing.current && !isLocked()) {
-                  changeImage(null);
-                }
-              }}
-            />
+            <View
+              style={[styles.preview, { backgroundColor: colors.app.surface }]}
+            >
+              <CardImage
+                testID="card-image-preview"
+                source={source}
+                preview={{
+                  label: t('imagePreview'),
+                  unavailable: t('imageMissing'),
+                }}
+              />
+            </View>
           ) : null}
+          <View style={[styles.imageControls, { flexBasis: 15 * em }]}>
+            <Button
+              icon={require('./icons/photo.png')}
+              emphasis={source ? 'secondary' : 'tile'}
+              label={t(source ? 'imageReplace' : 'imageAdd')}
+              accessibilityHint={t('imagePickerHint')}
+              disabled={busy}
+              onPress={pick}
+            />
+            {source ? (
+              <Button
+                label={t('imageRemove')}
+                emphasis="quiet"
+                disabled={busy}
+                onPress={() => {
+                  if (!importing.current && !isLocked()) {
+                    changeImage(null);
+                  }
+                }}
+              />
+            ) : null}
+          </View>
         </View>
         {picking ? (
           <Notice tone="status" text={t('imageLoading')} />
@@ -265,10 +254,52 @@ export function CardSheet(props: CardSheetProps) {
           <Notice tone="error" text={t('imageError')} />
         ) : null}
       </View>
-      {editing && dirty ? (
-        <AppText variant="caption" tone="secondary">
-          {t('moveDirty')}
-        </AppText>
+      {editing ? (
+        <View style={styles.section}>
+          <AppText
+            variant="body"
+            accessibilityRole="header"
+            style={styles.sectionTitle}
+          >
+            {t('cardActions')}
+          </AppText>
+          <View style={styles.actions}>
+            <View style={[styles.action, actionSize]}>
+              <Button
+                label={t('moveAction')}
+                icon={require('./icons/move.png')}
+                emphasis="quiet"
+                accessibilityHint={t(dirty ? 'moveDirty' : 'moveHint')}
+                disabled={busy || dirty || activity !== 'idle'}
+                onPress={() => {
+                  if (
+                    !importing.current &&
+                    activity === 'idle' &&
+                    latest.current === props.card.label &&
+                    latestImage.current === undefined
+                  ) {
+                    dismiss(props.onMove);
+                  }
+                }}
+              />
+            </View>
+            <View style={[styles.action, actionSize]}>
+              <Button
+                label={t('deleteCardAction')}
+                icon={require('./icons/trash.png')}
+                emphasis="quiet"
+                tone="destructive"
+                disabled={busy}
+                onPress={confirmDelete}
+              />
+            </View>
+          </View>
+          {dirty ? (
+            <AppText variant="caption" tone="secondary">
+              {t('moveDirty')}
+            </AppText>
+          ) : null}
+        </View>
       ) : null}
       {checking ? (
         <Notice tone="status" text={t('checkingSave')} />
@@ -284,5 +315,20 @@ export function CardSheet(props: CardSheetProps) {
 const styles = StyleSheet.create({
   section: { gap: spacing.xs },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  preview: { height: 96, alignSelf: 'stretch' },
+  sectionTitle: { fontWeight: typography.button.fontWeight },
+  action: { flexGrow: 1, maxWidth: '100%' },
+  imageRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.md,
+  },
+  imageControls: { flexGrow: 1, maxWidth: '100%', gap: spacing.sm },
+  preview: {
+    height: layout.buttonMinHeight * 2 + spacing.sm,
+    width: layout.buttonMinHeight * 3,
+    padding: spacing.xs,
+    borderRadius: radius.card,
+  },
 });

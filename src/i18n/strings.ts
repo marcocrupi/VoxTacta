@@ -135,10 +135,10 @@ export type Strings = {
   cellPosition: (row: number, column: number) => string;
   cardLabelField: string;
   cardLabelHelp: string;
+  cardActions: string;
   imageAdd: string;
   imageReplace: string;
-  imagePhotos: string;
-  imageFiles: string;
+  imagePickerHint: string;
   imageRemove: string;
   imagePreview: string;
   imageMissing: string;

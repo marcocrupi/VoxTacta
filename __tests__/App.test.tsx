@@ -943,13 +943,63 @@ describe('card images (M4A)', () => {
     await measure('editor-grid');
     await press('Ho bisogno di una pausa');
     app.files.nextImage = { kind: 'imported', asset: first };
-    await press('Foto');
+    await press('Aggiungi immagine');
     expect(screen.getByLabelText('Anteprima della carta')).toHaveProp(
       'source',
       { uri: `file:///images/${first.id}.png` },
     );
     return app;
   }
+
+  test('editing offers one Photos picker and keeps image changes in the draft', async () => {
+    const { files, speaker } = await renderApp();
+    await findHome();
+    await press('Modifica Casa');
+    await measure('editor-grid');
+    await press('Ho bisogno di una pausa');
+
+    const button = (name: string) => screen.getByRole('button', { name });
+    const expectNoSourceChoice = () => {
+      expect(
+        screen.queryAllByRole('button', { name: /^(File|Foto)$/ }),
+      ).toHaveLength(0);
+    };
+    expectNoSourceChoice();
+    expect(
+      screen.getByRole('header', { name: 'Altre azioni' }),
+    ).toBeOnTheScreen();
+    expect(screen.queryAllByRole('image')).toHaveLength(0);
+    expect(button('Aggiungi immagine')).toHaveProp(
+      'accessibilityHint',
+      'Apre Foto.',
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Rimuovi immagine' }),
+    ).toBeNull();
+    files.nextImage = { kind: 'imported', asset: first };
+    await press('Aggiungi immagine');
+    expectNoSourceChoice();
+    expect(
+      screen.queryByRole('button', { name: 'Aggiungi immagine' }),
+    ).toBeNull();
+    expect(button('Sostituisci immagine')).toBeEnabled();
+    expect(button('Sposta')).toBeDisabled();
+    files.nextImage = { kind: 'cancelled' };
+    await press('Sostituisci immagine');
+    expect(screen.getByLabelText(t('imagePreview'))).toHaveProp('source', {
+      uri: `file:///images/${first.id}.png`,
+    });
+    await press('Rimuovi immagine');
+    expect(button('Aggiungi immagine')).toBeEnabled();
+    expect(screen.queryByLabelText(t('imagePreview'))).toBeNull();
+    expect(files.journal.filter(x => x.startsWith('import'))).toEqual([
+      'import photos',
+      'import photos',
+    ]);
+    await press('Annulla');
+    expect(writes(files)).toEqual([]);
+    expect(speaker.requests).toEqual([]);
+  });
 
   test('select, save, reopen, preview and speak the full label despite a local image error', async () => {
     const { files, view } = await begin();
@@ -993,10 +1043,10 @@ describe('card images (M4A)', () => {
       'Bozza',
     );
     files.nextImage = { kind: 'cancelled' };
-    await press('File');
+    await press('Sostituisci immagine');
     expect(screen.queryByRole('alert')).toBeNull();
     files.nextImage = { kind: 'failed' };
-    await press('Foto');
+    await press('Sostituisci immagine');
     expect(screen.getByRole('alert')).toBeOnTheScreen();
     expect(screen.getByLabelText(t('cardLabelField'))).toHaveDisplayValue(
       'Bozza',
@@ -1006,7 +1056,7 @@ describe('card images (M4A)', () => {
       { uri: `file:///images/${first.id}.png` },
     );
     files.nextImage = { kind: 'imported', asset: second };
-    await press('File');
+    await press('Sostituisci immagine');
     expect(screen.getByLabelText('Anteprima della carta')).toHaveProp(
       'source',
       { uri: `file:///images/${idNumber(0x9003)}.jpg` },
@@ -1024,7 +1074,7 @@ describe('card images (M4A)', () => {
     await press('Salva');
     await press('Ho bisogno di una pausa');
     files.nextImage = { kind: 'imported', asset: second };
-    await press('File');
+    await press('Sostituisci immagine');
     files.planWrite('current', { result: 'failed' });
     await press('Salva');
     expect(stored(files).images).toEqual([first]);
@@ -1064,13 +1114,26 @@ describe('card images (M4A)', () => {
     files.hold();
     files.nextImage = { kind: 'imported', asset: first };
     // Do not await the held import inside fireEvent.
-    const choose = screen.getByRole('button', { name: 'File' }).props.onClick;
+    expect(
+      screen.queryAllByRole('button', {
+        name: /^(Foto|File|Sposta|Elimina la carta)$/,
+      }),
+    ).toHaveLength(0);
+    const choose = screen.getByRole('button', { name: 'Aggiungi immagine' })
+      .props.onClick;
     await act(async () => {
+      choose();
       choose();
     });
     expect(screen.getByRole('button', { name: t('addAction') })).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'Aggiungi immagine' }),
+    ).toBeDisabled();
     expect(writes(files)).toEqual([]);
     await act(async () => files.resume());
+    expect(
+      screen.getByRole('button', { name: 'Sostituisci immagine' }),
+    ).toBeEnabled();
     files.planWrite('current', { result: 'unknown', applied: false });
     files.nextReadFails = true;
     await press(t('addAction'));
@@ -1086,7 +1149,7 @@ describe('card images (M4A)', () => {
       column: 1,
     });
     expect(files.journal.filter(x => x.startsWith('import'))).toEqual([
-      'import files',
+      'import photos',
     ]);
   });
 });
@@ -1255,7 +1318,7 @@ describe('moving cards in the editor (M3A)', () => {
         height: 20,
       },
     };
-    await press('Foto');
+    await press('Aggiungi immagine');
     expect(button('Sposta')).toBeDisabled();
     await act(async () => {
       move();

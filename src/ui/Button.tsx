@@ -2,7 +2,13 @@
  * @format
  */
 
-import { Pressable, StyleSheet, Text } from 'react-native';
+import {
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  type ImageRequireSource,
+} from 'react-native';
 import { textStyles } from './AppText';
 import { useTheme } from './theme';
 import { layout, radius, spacing, typography } from './tokens';
@@ -22,14 +28,16 @@ type ButtonProps = {
   disabled?: boolean;
   /** `destructive`: an action that deletes, in the notice color. */
   tone?: 'accent' | 'destructive';
-  /** `primary`: the main action of a screen or sheet, filled. */
-  emphasis?: 'primary' | 'secondary';
+  /** A tile puts the icon above the label, quiet actions use a neutral outline. */
+  emphasis?: 'primary' | 'secondary' | 'quiet' | 'tile';
+  /** Decorative template image. The label always names the action. */
+  icon?: ImageRequireSource;
 };
 
 /**
  * Application control (not a communication card): outlined in the brand
- * accent, filled when selected or primary. A destructive action is outlined
- * in the notice color; a disabled one in the secondary text color. It grows
+ * accent, filled when selected or primary. A destructive action uses the
+ * notice color, a disabled one the secondary text color. It grows
  * with its text and never goes below the minimum control size.
  */
 export function Button({
@@ -41,14 +49,32 @@ export function Button({
   disabled = false,
   tone = 'accent',
   emphasis = 'secondary',
+  icon,
 }: ButtonProps) {
-  const { colors } = useTheme();
+  const { app } = useTheme().colors;
   const filled = !disabled && (selected === true || emphasis === 'primary');
+  const quiet = !filled && emphasis === 'quiet';
+  const tile = emphasis === 'tile';
+  const inlineIcon = icon !== undefined && !tile;
   const ink = disabled
-    ? colors.app.textSecondary
+    ? app.textSecondary
     : tone === 'destructive'
-    ? colors.app.notice
-    : colors.app.accent;
+    ? app.notice
+    : app.accent;
+  const color = filled ? app.onAccent : ink;
+  const borderColor = filled ? app.accent : quiet ? app.border : ink;
+  const background = filled
+    ? app.accent
+    : quiet
+    ? app.surface
+    : tile && !disabled
+    ? app.accentPressed
+    : app.background;
+  const pressedBackground = filled
+    ? app.accentStrong
+    : tile
+    ? app.surface
+    : app.accentPressed;
   const state =
     selected === undefined && !disabled
       ? undefined
@@ -67,24 +93,30 @@ export function Button({
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
+        inlineIcon && styles.withIcon,
+        tile && styles.tile,
+        quiet && styles.quiet,
         {
-          borderColor: filled ? colors.app.accent : ink,
-          backgroundColor: filled
-            ? pressed
-              ? colors.app.accentStrong
-              : colors.app.accent
-            : pressed
-            ? colors.app.accentPressed
-            : colors.app.background,
+          borderColor,
+          backgroundColor: pressed ? pressedBackground : background,
         },
       ]}
     >
+      {icon !== undefined ? (
+        <Image
+          source={icon}
+          accessible={false}
+          accessibilityElementsHidden
+          style={[tile ? styles.tileIcon : styles.icon, { tintColor: color }]}
+        />
+      ) : null}
       <Text
         dynamicTypeRamp={typography.button.dynamicTypeRamp}
         style={[
           textStyles.button,
           styles.label,
-          { color: filled ? colors.app.onAccent : ink },
+          inlineIcon && styles.iconLabel,
+          { color },
         ]}
       >
         {label}
@@ -107,4 +139,15 @@ const styles = StyleSheet.create({
   label: {
     textAlign: 'center',
   },
+  quiet: { borderWidth: 1 },
+  tile: {
+    minHeight: layout.buttonMinHeight * 2 + spacing.sm,
+    gap: spacing.xs,
+    borderRadius: radius.card,
+    borderWidth: 1,
+  },
+  tileIcon: { width: spacing.xl, height: spacing.xl },
+  withIcon: { flexDirection: 'row', gap: spacing.xs },
+  icon: { width: spacing.lg, height: spacing.lg },
+  iconLabel: { flexShrink: 1 },
 });
