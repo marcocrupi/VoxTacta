@@ -11,6 +11,12 @@
 
 import type { Voice } from '../preferences';
 export type VoiceStatus = 'available' | 'missing' | 'fallback' | 'unknown';
+export type LocalVoice = {
+  readonly identifier: string;
+  readonly name: string;
+  readonly gender: 'male' | 'female' | 'unspecified';
+  readonly quality: 'default' | 'enhanced' | 'premium';
+};
 export type SpeechOptions = {
   readonly language: string;
   readonly voice: Voice;
@@ -29,6 +35,8 @@ export type SpeechRequest = {
   /** BCP 47 tag of the only voice language allowed, for example it-IT. */
   readonly language: string;
   readonly voice?: Voice;
+  /** A preview must not substitute a different voice. */
+  readonly preview?: boolean;
 };
 
 /** Why a request ended before it was spoken to its end. */
@@ -106,6 +114,8 @@ export type SpeakerListener = (event: SpeakerEvent) => void;
 export interface Speaker {
   /** Best effort, without playback or events. Never required for speak. */
   prepare?(options: SpeechOptions): void;
+  /** null means the inventory could not be inspected. */
+  listVoices(language: string): Promise<readonly LocalVoice[] | null>;
   voiceStatus(options: SpeechOptions): Promise<VoiceStatus>;
   /**
    * Speaks a request. A request still in progress is replaced: it settles as

@@ -181,7 +181,7 @@ describe('first launch (D10, V-R7)', () => {
   test('a library whose last grid was deleted stays empty: no starter content', async () => {
     const files = new FakeLibraryFiles();
     files.files.current = stored({
-      schemaVersion: 2,
+      schemaVersion: 3,
       settings: defaultPreferences(),
       grids: [],
       images: [],
@@ -198,7 +198,7 @@ describe('loading every pair of file states (V-R1)', () => {
     MISSING: [MISSING],
     UNREADABLE: [{ kind: 'unreadable' }],
     CORRUPT: [textFile('{"schemaVersion":1,'), textFile('{"schemaVersion":1}'), { kind: 'notText' }],
-    UNSUPPORTED_VERSION: [textFile('{"schemaVersion":3,"grids":[]}')],
+    UNSUPPORTED_VERSION: [textFile('{"schemaVersion":4,"grids":[]}')],
     VALID: [SAMPLE],
   };
   const expected = (current: FileState, recovery: FileState) => {
@@ -536,7 +536,7 @@ describe('an unknown outcome at each commit step (V-R3)', () => {
     const outcome = store.renameGrid(CASA, 'Cucina');
     await flush();
     files.files.current = stored({
-      schemaVersion: 2,
+      schemaVersion: 3,
       settings: defaultPreferences(),
       grids: [],
       images: [],
@@ -776,7 +776,7 @@ describe('recovery', () => {
 
   test('an unsupported newer document is never modified; retry only reads again', async () => {
     const files = new FakeLibraryFiles();
-    files.files.current = textFile('{"schemaVersion":3}');
+    files.files.current = textFile('{"schemaVersion":4}');
     files.files.recovery = stored(recoveryDocument);
     const store = await storeOver(files);
 
@@ -870,7 +870,7 @@ describe.each(['current', 'recovery'] as const)(
       async token => {
         const file = textFile(
           serializeDocument(sampleDocument()).replace(
-            '"schemaVersion":2',
+            '"schemaVersion":3',
             '"schemaVersion":' + token,
           ),
         );
@@ -1313,7 +1313,7 @@ describe('V-R8: settings, mixed versions and recovery', () => {
     expect(files.files.current).toEqual(raw);
     expect(shownDocument(store)).toEqual({
       ...source,
-      schemaVersion: 2,
+      schemaVersion: 3,
       settings: defaultPreferences(),
     });
     files.planWrite('current', { result: 'unknown', applied: true });
@@ -1323,7 +1323,7 @@ describe('V-R8: settings, mixed versions and recovery', () => {
     expect(files.files.recovery).toEqual(raw);
     expect(fileDocument(files.files.current)).toEqual({
       ...source,
-      schemaVersion: 2,
+      schemaVersion: 3,
       settings: defaultPreferences('de'),
     });
     files.restart();
@@ -1345,6 +1345,7 @@ describe('V-R8: settings, mixed versions and recovery', () => {
     expect(saved.settings).toEqual({
       language: 'it',
       voice: 'male',
+      lowerPitch: false,
       keyboardAudioEnabled: false,
     });
     expect(saved.grids[0].name).toBe('Test');
@@ -1354,5 +1355,37 @@ describe('V-R8: settings, mixed versions and recovery', () => {
     });
     expect(shownDocument(store)).toEqual(saved);
     expect(fileDocument(files.files.current)).toEqual(saved);
+  });
+});
+
+test('v2 to v3 preserves the original and the library when selecting a named voice', async () => {
+  const files = savedFiles();
+  const original = {
+    ...sampleDocument(),
+    schemaVersion: 2,
+    settings: { language: 'it', voice: 'male', keyboardAudioEnabled: false },
+  };
+  const raw = textFile(JSON.stringify(original, null, 2));
+  files.files.current = raw;
+  const store = await storeOver(files);
+  expect(shownDocument(store)).toEqual({
+    ...original,
+    schemaVersion: 3,
+    settings: { ...original.settings, lowerPitch: false },
+  });
+  expect(files.files.current).toEqual(raw);
+  expect(await store.updateSettings({ voice: 'id:local.it.1' })).toEqual({
+    status: 'saved',
+  });
+  expect(files.files.recovery).toEqual(raw);
+  files.restart();
+  expect(shownDocument(await storeOver(files))).toEqual({
+    ...original,
+    schemaVersion: 3,
+    settings: {
+      ...original.settings,
+      lowerPitch: false,
+      voice: 'id:local.it.1',
+    },
   });
 });

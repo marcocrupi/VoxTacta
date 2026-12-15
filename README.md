@@ -10,7 +10,10 @@ independent review. Physical iPad and assistive
 qualification remain pending.
 
 Start offers three choices. **Impostazioni** selects Italian, English,
-Spanish, French or German and an automatic, male or female system voice.
+Spanish, French or German. Tap **Ascolta** beside a voice to hear a sample
+and **Ferma** to stop. Tap its name to save it or choose **Automatica**.
+The app uses the normal pitch of voices iPadOS makes available for the
+selected locale.
 On first launch the interface and sample grid use the primary iPad language
 when supported, otherwise Italian. Changing language keeps existing text intact.
 If a preferred voice is unavailable, the app reports the temporary
@@ -23,8 +26,8 @@ The speaker switch remembers whether to read letters. **Leggi** reads the
 message even with letter feedback off. **Inizio** ends speech and returns to
 Start. The message stays in memory only until the app process ends.
 
-The first save upgrades an existing library to v2 and keeps its original
-file as the recovery copy. Older builds cannot read v2.
+The first save upgrades a v1 or v2 library to v3 and keeps its original
+file as the recovery copy. Older builds cannot read v3.
 
 **Le mie griglie** opens the grid library. The app keeps named grids on the device, opens
 any of them for communication, where cards speak their labels offline with

@@ -8,9 +8,11 @@
  * @format
  */
 
+import { validVoiceIdentifier } from '../preferences';
 import NativeVoxSpeech, { type Spec } from './NativeVoxSpeech';
 import type {
   Speaker,
+  LocalVoice,
   SpeakerEvent,
   SpeakerListener,
   SpeechCancelReason,
@@ -117,6 +119,30 @@ export function createNativeSpeaker(
         // The first request can still initialize the synthesizer.
       }
     },
+    async listVoices(language) {
+      try {
+        const voices = await module?.listVoices(language);
+        if (!Array.isArray(voices)) return null;
+        const result: LocalVoice[] = [];
+        const seen = new Set<string>();
+        for (const { identifier, name, gender, quality } of voices) {
+          if (
+            !validVoiceIdentifier(identifier) ||
+            seen.has(identifier) ||
+            typeof name !== 'string' ||
+            !name.trim() ||
+            !oneOf(['male', 'female', 'unspecified'] as const, gender) ||
+            !oneOf(['default', 'enhanced', 'premium'] as const, quality)
+          )
+            return null;
+          seen.add(identifier);
+          result.push({ identifier, name, gender, quality });
+        }
+        return result;
+      } catch {
+        return null;
+      }
+    },
     async voiceStatus({ language, voice }) {
       try {
         const result = await module?.voiceStatus(language, voice);
@@ -142,6 +168,8 @@ export function createNativeSpeaker(
           request.text,
           request.language,
           request.voice ?? 'automatic',
+          false, // Keep the native pitch argument in its original position.
+          request.preview ?? false,
         );
       } catch {
         failLater(request.id);

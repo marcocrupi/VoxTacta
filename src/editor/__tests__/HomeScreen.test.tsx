@@ -175,7 +175,7 @@ describe('the grid list', () => {
   test('two grids with the same name are two grids', async () => {
     const user = userEvent.setup();
     const document: LibraryDocument = {
-      schemaVersion: 2,
+      schemaVersion: 3,
       settings: defaultPreferences(),
       grids: [grid(1, 'Casa', 2, 2), grid(2, 'Casa', 3, 3)],
       images: [],
@@ -198,7 +198,7 @@ describe('the grid list', () => {
     const name = 'Una griglia con un nome davvero molto lungo '.repeat(2).trim();
     await renderHome(
       storedFiles({
-        schemaVersion: 2,
+        schemaVersion: 3,
         settings: defaultPreferences(),
         grids: [grid(1, name, 2, 2)],
         images: [],
@@ -367,7 +367,7 @@ describe('deleting', () => {
   test('deleting the last grid leaves an empty library; no starter grid comes back', async () => {
     const user = userEvent.setup();
     const document: LibraryDocument = {
-      schemaVersion: 2,
+      schemaVersion: 3,
       settings: defaultPreferences(),
       grids: [grid(1, 'Unica', 2, 3)],
       images: [],
@@ -492,7 +492,7 @@ describe('saving', () => {
 test('a six-row preview leaves room above the label for each image', async () => {
   const id = idNumber(7);
   const files = storedFiles({
-    schemaVersion: 2,
+    schemaVersion: 3,
     settings: defaultPreferences(),
     grids: [
       grid(1, 'Casa', 6, 6, [

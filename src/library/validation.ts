@@ -23,13 +23,14 @@ import {
 import {
   SCHEMA_VERSION,
   type LibraryDocumentV1,
+  type LibraryDocumentV2,
   type CardV1,
   type GridV1,
   type ImageAssetV1,
   type LibraryDocument,
 } from './types';
 import {
-  defaultPreferences,
+  validVoiceIdentifier,
   languages,
   voices,
   type Preferences,
@@ -209,7 +210,7 @@ const GRID_KEYS = ['id', 'name', 'rows', 'columns', 'cards'] as const;
 const CARD_KEYS = ['id', 'label', 'row', 'column', 'imageId'] as const;
 const IMAGE_KEYS = ['id', 'mediaType', 'width', 'height'] as const;
 
-/** Both versions share identical grid and image constraints. */
+/** All versions share identical grid and image constraints. */
 function readContents(raw: Record<string, unknown>) {
   const imageIds = new Set<string>();
   const images: ImageAssetV1[] = list(raw.images, 'images').map((item, i) => {
@@ -297,7 +298,9 @@ function readContents(raw: Record<string, unknown>) {
   return { grids, images };
 }
 
-function checkSize(document: LibraryDocumentV1 | LibraryDocument) {
+function checkSize(
+  document: LibraryDocumentV1 | LibraryDocumentV2 | LibraryDocument,
+) {
   if (utf8ByteLength(JSON.stringify(document)) > MAX_DOCUMENT_BYTES) {
     fail('the document is larger than the size limit');
   }
@@ -307,28 +310,50 @@ export type DocumentCheck =
   | { readonly ok: true; readonly document: LibraryDocument }
   | { readonly ok: false; readonly reason: string };
 
-function readSettings(value: unknown): Preferences {
-  const raw = record(
-    value,
-    ['language', 'voice', 'keyboardAudioEnabled'],
-    'settings',
-  );
+const V2_SETTINGS = ['language', 'voice', 'keyboardAudioEnabled'];
+
+function readCommonSettings(raw: Record<string, unknown>) {
   const language = languages.find(item => item === raw.language);
-  const voice = voices.find(item => item === raw.voice);
   const { keyboardAudioEnabled } = raw;
-  if (!language || !voice || typeof keyboardAudioEnabled !== 'boolean') {
+  if (!language || typeof keyboardAudioEnabled !== 'boolean')
     fail('invalid settings');
-  }
-  return { language, voice, keyboardAudioEnabled };
+  return { language, keyboardAudioEnabled };
 }
 
-/** Only the file reader accepts v1. A mutation must always produce a complete v2. */
-export function migrateV1(document: LibraryDocumentV1): LibraryDocument {
-  // Grids and images have already passed the identical v1/v2 content checks.
+function readSettings(value: unknown): Preferences {
+  const raw = record(value, [...V2_SETTINGS, 'lowerPitch'], 'settings');
+  const { lowerPitch, voice } = raw;
+  if (typeof lowerPitch !== 'boolean') fail('invalid pitch');
+  const common = readCommonSettings(raw);
+  const preset = voices.find(item => item === voice);
+  if (preset) return { ...common, voice: preset, lowerPitch };
+  if (
+    typeof voice !== 'string' ||
+    !voice.startsWith('id:') ||
+    !validVoiceIdentifier(voice.slice(3))
+  ) {
+    fail('invalid voice');
+  }
+  return { ...common, voice: `id:${voice.slice(3)}`, lowerPitch };
+}
+
+export function migrateV1(document: LibraryDocumentV1): LibraryDocumentV2 {
+  return {
+    ...document,
+    schemaVersion: 2,
+    settings: {
+      language: 'it',
+      voice: 'automatic',
+      keyboardAudioEnabled: true,
+    },
+  };
+}
+
+export function migrateV2(document: LibraryDocumentV2): LibraryDocument {
   return {
     ...document,
     schemaVersion: SCHEMA_VERSION,
-    settings: readSettings(defaultPreferences()),
+    settings: { ...document.settings, lowerPitch: false },
   };
 }
 
@@ -339,7 +364,7 @@ export function validateDocument(value: unknown): DocumentCheck {
     const settings = readSettings(raw.settings);
     const { grids, images } = readContents(raw);
     const document: LibraryDocument = {
-      schemaVersion: 2,
+      schemaVersion: SCHEMA_VERSION,
       grids,
       images,
       settings,
@@ -461,7 +486,7 @@ export function parseDocumentText(text: string): ParsedDocument {
       return unknown;
     }
   }
-  if (version !== 1 && version !== SCHEMA_VERSION) {
+  if (version !== 1 && version !== 2 && version !== SCHEMA_VERSION) {
     return oversized
       ? unknown
       : { state: 'CORRUPT', reason: 'no known schema version' };
@@ -472,16 +497,29 @@ export function parseDocumentText(text: string): ParsedDocument {
       reason: oversized ? 'larger than the size limit' : 'byte order mark',
     };
   }
-  if (version === 1) {
+  if (version === 1 || version === 2) {
     try {
-      // Preserve readable legacy libraries even at the 16 MiB boundary.
-      // Every subsequent write still has to fit in the v2 document limit.
-      const legacy: LibraryDocumentV1 = {
-        schemaVersion: 1,
-        ...readContents(record(value, DOCUMENT_KEYS, 'the document')),
+      // Check the stored shape before migrating. A full-size older library
+      // remains readable even when its next write would exceed the limit.
+      if (version === 1) {
+        const legacy: LibraryDocumentV1 = {
+          schemaVersion: 1,
+          ...readContents(record(value, DOCUMENT_KEYS, 'the document')),
+        };
+        checkSize(legacy);
+        return { state: 'VALID', document: migrateV2(migrateV1(legacy)) };
+      }
+      const raw = record(value, [...DOCUMENT_KEYS, 'settings'], 'the document');
+      const settings = record(raw.settings, V2_SETTINGS, 'settings');
+      const voice = voices.find(item => item === settings.voice);
+      if (!voice) fail('invalid v2 voice');
+      const legacy: LibraryDocumentV2 = {
+        schemaVersion: 2,
+        ...readContents(raw),
+        settings: { ...readCommonSettings(settings), voice },
       };
       checkSize(legacy);
-      return { state: 'VALID', document: migrateV1(legacy) };
+      return { state: 'VALID', document: migrateV2(legacy) };
     } catch (error) {
       if (error instanceof Invalid)
         return { state: 'CORRUPT', reason: error.message };
@@ -504,6 +542,7 @@ export function serializeDocument(document: LibraryDocument): string {
     settings: {
       language: document.settings.language,
       voice: document.settings.voice,
+      lowerPitch: document.settings.lowerPitch,
       keyboardAudioEnabled: document.settings.keyboardAudioEnabled,
     },
     grids: document.grids.map(grid => ({

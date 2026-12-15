@@ -369,7 +369,10 @@ English, Spanish, French and German, check first-launch content, localized
 controls, keyboard order, letter names and extra characters. Unsupported
 device languages default to Italian. Confirm that switching languages
 does not edit saved content. Use a legacy library with images, check
-the first v2 save and compare the recovery file byte for byte with v1.
+the first v3 save and compare recovery bytes with the original v1 or v2 file.
+Check both upgrades. Saved gender presets should display and play as
+Automatic. A saved lower pitch must have no effect. Opening Settings
+must leave the original document unchanged.
 
 Type PALLA with both L presses, correct the last letter and test spaces,
 holding, dragging off a key, extra keys, rotation, both appearances and
@@ -381,10 +384,15 @@ Only the settings should survive restart. Test unavailable storage,
 failed preference writes and unknown saves.
 
 On a physical iPad in airplane mode, verify the actual audible result of
-automatic, male and female selection in each locale, on cards, letters
-and messages. Check missing gender, missing locale and restoration of the
-preferred voice. Test VoiceOver focus, activation and the audio switch,
-Switch Control, Voice Control and Full Keyboard Access. Record unavailable
+automatic and named voices in each locale on cards, letters and messages.
+Check normal pitch for both previews and communication. Verify that Settings
+has no gender shortcuts or pitch control.
+Test a single voice, unspecified gender, missing locale and restoration of
+a removed voice. Check Listen and Stop, switching previews, failed previews,
+foreground refresh and exit without replay. Preview alone must never save.
+Reopen to check the selected identifier. Test VoiceOver focus,
+activation and the audio switch, Switch Control, Voice Control and Full
+Keyboard Access. Record unavailable
 voices and untested combinations separately.
 
 For the grid procedures below, choose “Le mie griglie” after each launch.

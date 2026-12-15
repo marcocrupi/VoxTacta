@@ -82,6 +82,15 @@ export class SpeechController {
     this.speaker.prepare?.(options);
   }
 
+  listVoices(language: string) {
+    return this.speaker.listVoices(language);
+  }
+
+  preview(text: string, options: SpeechOptions) {
+    this.continuation = null;
+    this.request('preview', text, options, true);
+  }
+
   voiceStatus(options: SpeechOptions) {
     return this.speaker.voiceStatus(options);
   }
@@ -154,20 +163,26 @@ export class SpeechController {
     return 'accepted';
   }
 
-  private request(cardId: string, text: string, options: SpeechOptions) {
+  private request(
+    cardId: string,
+    text: string,
+    options: SpeechOptions,
+    preview = false,
+  ) {
     this.requestCount += 1;
     const requestId = `${this.idPrefix}-r${this.requestCount}`;
     // The state changes before the request leaves, so that no event of the
     // new request can find an older state.
     this.update({
       playback: { phase: 'pending', cardId, requestId },
-      failure: this.snapshot.failure,
+      failure: preview ? null : this.snapshot.failure,
       ...(this.snapshot.voiceFallback ? { voiceFallback: true } : {}),
     });
     this.speaker.speak({
       id: requestId,
       text,
       ...options,
+      ...(preview ? { preview: true } : {}),
     });
   }
 

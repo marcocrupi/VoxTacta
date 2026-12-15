@@ -17,25 +17,36 @@ functions of VoxStorage. PO M4A adds optional images within v1. Runtime claims a
 in [TESTING.md](TESTING.md#storage-evidence-m2a); the physical iPad part of
 [INVARIANTS.md](INVARIANTS.md#required-verification) is still pending.
 
-## Library document v2 (M5)
+## Library document v3
 
-The current schema keeps the grids and images described below, requires
-`schemaVersion: 2` and adds a required `settings` object with exactly three fields.
+The current schema keeps grids and images unchanged. It requires
+`schemaVersion: 3` and exactly four settings.
 
 - `language` is one of `it`, `en`, `es`, `fr`, `de`.
-- `voice` is `automatic`, `male` or `female`.
+- `voice` is `automatic`, `male`, `female` or `id:` followed by the opaque
+  system identifier. An identifier is nonempty well-formed Unicode without
+  leading or trailing whitespace or control characters. Its absence from
+  this device's voice list does not invalidate a document. Legacy `male` and
+  `female` values behave as `automatic` without rewriting either file on load.
+- `lowerPitch` is a legacy boolean retained for v3 compatibility. Playback
+  ignores it. New documents and explicit voice selections set it to false.
 - `keyboardAudioEnabled` is a boolean, initially true.
 
-All preferences are global. The keyboard message and voice availability are
-never saved. Each change patches the latest durable document on the same
-queue as edits. Restoring a document restores its preferences as well.
+All preferences are global. Voice names, inventory, samples and keyboard
+messages are never saved. Each change patches the latest durable document
+on the same queue as edits. Restoring a document restores its preferences.
 
-Both files accept canonical version tokens 1 and 2. Strictly validate v1
-before adding Italian, automatic and true in memory. The first successful
-write preserves the original v1 bytes as recovery. The 16 MiB limit still
-applies to v2 writes. A full-size valid v1 remains readable even when the
-added metadata would prevent a save. Never trim data to make a write fit.
-A version above 2 in either position blocks writes and restore.
+## Library document v2 (M5)
+
+Version 2 has exactly the three settings above other than `lowerPitch`,
+with only the three presets accepted for `voice`. Both files accept
+canonical version tokens 1, 2 and 3. Strictly validate each stored version.
+Migrate v1 to v2 in memory by adding Italian, automatic and letter feedback
+on. Migrate v2 to v3 by keeping these settings and adding `lowerPitch: false`.
+The first successful write preserves the original bytes as recovery.
+A full-size valid older file remains readable even when the new metadata
+would exceed the 16 MiB write limit. Never trim data to make a write fit.
+A version above 3 in either position blocks writes and restore.
 
 ## Library document v1
 
@@ -478,11 +489,11 @@ Implemented in M4A:
 
 ## Migrations
 
-Versioned schemas and explicit migrations are Approved (P-2). M5 implements the following mechanics:
+Versioned schemas and explicit migrations are Approved (P-2). The implementation follows these rules.
 
 - One pure function per step, from version N to N+1, applied in order to the
-  parsed document. Validate each field against the current schema. V1 and
-  v2 share the grid and image checks. Apply the byte limit to each stored
+  parsed document. Validate each field against the current schema. All versions
+  share the grid and image checks. Apply the byte limit to each stored
   file and to every proposed write, as described above. A malformed
   migration input makes the file `CORRUPT`.
 - Migration happens in memory at load time; the next commit writes the

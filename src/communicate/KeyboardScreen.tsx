@@ -18,7 +18,7 @@ import {
   type ImageRequireSource,
 } from 'react-native';
 import { useI18n } from '../i18n';
-import type { Preferences } from '../preferences';
+import { effectiveVoice, type Preferences } from '../preferences';
 import {
   useSpeechController,
   useSpeechSnapshot,
@@ -62,7 +62,10 @@ export function KeyboardScreen({
   const { app } = useTheme().colors;
   const speech = useSpeechController();
   const { failure, voiceFallback } = useSpeechSnapshot();
-  const options = { language: locale, voice: settings.voice };
+  const options = {
+    language: locale,
+    voice: effectiveVoice(settings.voice),
+  };
   const output = useRef<ScrollViewInstance>(null);
   const [controlsHeight, setControlsHeight] = useState(0);
   const [size, setSize] = useState({ width: 0, height: 0 });

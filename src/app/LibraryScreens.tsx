@@ -14,6 +14,7 @@ import { RememberDraft, type Draft } from '../editor/useSave';
 import { HomeScreen } from '../editor/HomeScreen';
 import { useI18n, LanguageContext } from '../i18n';
 import {
+  effectiveVoice,
   locales,
   defaultPreferences,
   type Language,
@@ -47,7 +48,8 @@ export function LibraryScreens({ initial }: { initial: Language }) {
       ? snapshot.document.settings
       : { ...defaultPreferences(initial), keyboardAudioEnabled: false };
   const speech = useSpeechController();
-  const { language, voice } = settings;
+  const { language } = settings;
+  const voice = effectiveVoice(settings.voice);
   useEffect(() => {
     if (snapshot.status === 'ready') {
       speech.prepare({ language: locales[language], voice });
@@ -262,7 +264,7 @@ function ReadyScreens({
   if (grid && route.screen === 'communicate') {
     return (
       <CommunicationScreen
-        voice={document.settings.voice}
+        voice={effectiveVoice(document.settings.voice)}
         grid={{
           id: grid.id,
           rows: grid.rows,

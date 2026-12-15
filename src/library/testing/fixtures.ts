@@ -50,7 +50,7 @@ export function grid(
  */
 export function sampleDocument(): LibraryDocument {
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     settings: defaultPreferences(),
     grids: [
       grid(1, 'Casa', 2, 3, [

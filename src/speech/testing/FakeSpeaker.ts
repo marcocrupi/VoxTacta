@@ -15,6 +15,7 @@
 
 import type {
   VoiceStatus,
+  LocalVoice,
   SpeakerEvent,
   SpeakerListener,
   Speaker,
@@ -24,6 +25,13 @@ import type {
 } from '../Speaker';
 
 export class FakeSpeaker implements Speaker {
+  voices: readonly LocalVoice[] | null = [
+    { identifier: 'f', name: 'Eva', gender: 'female', quality: 'default' },
+    { identifier: 'm', name: 'Leo', gender: 'male', quality: 'default' },
+  ];
+  async listVoices(_language: string) {
+    return this.voices;
+  }
   status: VoiceStatus = 'available';
   async voiceStatus() {
     return this.status;

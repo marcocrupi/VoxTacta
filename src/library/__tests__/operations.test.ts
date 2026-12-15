@@ -142,7 +142,7 @@ describe('grids', () => {
     const one = documentOf(deleteGrid(sampleDocument(), { gridId: CASA }));
     const none = documentOf(deleteGrid(one, { gridId: VUOTA }));
     expect(none).toEqual({
-      schemaVersion: 2,
+      schemaVersion: 3,
       settings: defaultPreferences(),
       grids: [],
       images: [],

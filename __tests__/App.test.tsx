@@ -137,11 +137,11 @@ describe('start screen and keyboard', () => {
     const speaker = Object.assign(new FakeSpeaker(), { prepare: jest.fn() });
     const files = storedFiles({
       ...sampleDocument(),
-      settings: { ...defaultPreferences('de'), voice: 'female' },
+      settings: { ...defaultPreferences('de'), voice: 'id:local.de.1' },
     });
     await render(<App files={files} speaker={speaker} deviceLanguage="it" />);
     expect(speaker.prepare.mock.calls).toEqual([
-      [{ language: 'de-DE', voice: 'female' }],
+      [{ language: 'de-DE', voice: 'id:local.de.1' }],
     ]);
     expect(speaker.requests).toEqual([]);
     expect(speaker.cancels).toEqual([]);
@@ -404,7 +404,7 @@ describe('communication', () => {
 
   test('larger cells show larger labels: 2 x 3 above 4 x 6, 4 x 6 above 6 x 6', async () => {
     const document: LibraryDocument = {
-      schemaVersion: 2,
+      schemaVersion: 3,
       settings: defaultPreferences(),
       grids: [
         grid(1, 'Due per tre', 2, 3, [card(2, 0, 0, 'Sì')]),
@@ -790,7 +790,7 @@ describe('stored data that cannot be used', () => {
 
   test('a document of a newer version is left untouched', async () => {
     const files = new FakeLibraryFiles();
-    files.files.current = textFile('{"schemaVersion":3,"grids":[]}');
+    files.files.current = textFile('{"schemaVersion":4,"grids":[]}');
     await openLibrary({ files });
 
     expect(
@@ -1510,7 +1510,7 @@ describe('moving cards in the editor (M3A)', () => {
       imageId: i % 2 ? null : asset.id,
     }));
     const files = storedFiles({
-      schemaVersion: 2,
+      schemaVersion: 3,
       settings: defaultPreferences(),
       grids: [grid(1, 'Casa', 6, 6, cards)],
       images: [asset],

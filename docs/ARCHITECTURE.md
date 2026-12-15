@@ -50,7 +50,7 @@ with optional card images, without changing the schema or dependencies.
 | `i18n`        | Typed catalog of interface strings and its lookup function. Card labels are user content and never pass through it.                                                                                            | Nothing                                 |
 
 Persisted settings are part of the library document, so one atomic commit
-covers them ([DATA_MODEL.md](DATA_MODEL.md#library-document-v2-m5)).
+covers them ([DATA_MODEL.md](DATA_MODEL.md#library-document-v3)).
 
 ## Dependency direction (Approved)
 
@@ -123,7 +123,9 @@ fakes to the composition root's providers instead of mocking VoxTacta modules.
 Shapes, fixed by the milestone that implements them:
 
 - **`Speaker`** (implemented in M1, `src/speech/Speaker.ts`):
-  `speak({ id, text, language, voice })`, `cancel(id)` and `subscribe(listener)`.
+  `listVoices(language)`, `voiceStatus(options)`, `prepare(options)`,
+  `speak({ id, text, language, voice, preview })`, `cancel(id)`
+  and `subscribe(listener)`.
   Every request settles with exactly one terminal event, asynchronously:
   `finished`, `cancelled` with a reason (`replaced`, `stopped`, `interrupted`,
   `background`, `system`) or `failed` with an error (`voiceUnavailable`,
@@ -169,8 +171,10 @@ Swift with the minimal Objective-C++ that Codegen and interoperability require
   sources in `src`, which Codegen searches for `Native*.ts` files, module
   `VoxSpeech` with class `VoxSpeech`). The
   specification is `src/speech/NativeVoxSpeech.ts`:
-  `prepare(language, preference)`, `voiceStatus(language, preference)`,
-  `speak(requestId, text, language, preference)`, `stop(requestId)` and the event emitter
+  `prepare(language, preference)`, `listVoices(language)`,
+  `voiceStatus(language, preference)`,
+  `speak(requestId, text, language, preference, lowerPitch, preview)`,
+  `stop(requestId)` and the event emitter
   `onSpeechEvent` (`{ requestId, type, reason?, error?, voiceFallback? }`). Its header comment
   is the native
   contract. `pod install` regenerates the Codegen output, which is not
@@ -190,9 +194,15 @@ Swift with the minimal Objective-C++ that Codegen and interoperability require
 - **Voice** (D12, M5). Both the read-only voiceStatus query and speak use
   the same native selection rule. Match the exact locale, ignoring case
   and normalizing separators. From iPadOS 17 exclude personal and novelty
-  voices. Filter by the requested gender first. In each set prefer the
-  system proposal, then quality and identifier. If the preferred set is empty,
-  try automatic for this locale and report voiceFallback on the actual start.
+  voices. The catalog deduplicates by system identifier and shows names and
+  quality. A named preference matches only its exact identifier. The app
+  treats legacy gender presets as automatic for selection, status, preparation
+  and speech. Prefer the system proposal, then quality and identifier. If the
+  preferred set is empty, try automatic for this locale and report
+  voiceFallback on the actual start.
+  A preview instead fails if its voice is unavailable. The same engine
+  controls samples and communication. The adapter always passes false for
+  the native lowerPitch argument to keep the default pitch.
   The device must confirm offline availability. VoiceOver settings never
   override the selected voice or default speech rate.
 - **Keyboard.** Letter activations bypass card deduplication. The controller

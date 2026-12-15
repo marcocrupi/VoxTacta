@@ -59,7 +59,7 @@ export function createStarterDocument(
 ): LibraryDocument {
   const { name, rows } = starters[language];
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     settings: defaultPreferences(language),
     grids: [
       {

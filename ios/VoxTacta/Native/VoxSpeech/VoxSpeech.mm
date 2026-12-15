@@ -54,6 +54,14 @@
   [[self speech] prepare:language preference:preference];
 }
 
+- (void)listVoices:(NSString *)language
+           resolve:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
+{
+  [[self speech] listVoices:language completion:^(NSArray<NSDictionary<NSString *, NSString *> *> *voices) {
+    resolve(voices);
+  }];
+}
+
 - (void)voiceStatus:(NSString *)language preference:(NSString *)preference
             resolve:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
 {
@@ -63,8 +71,10 @@
 }
 
 - (void)speak:(NSString *)requestId text:(NSString *)text language:(NSString *)language preference:(NSString *)preference
+    lowerPitch:(BOOL)lowerPitch preview:(BOOL)preview
 {
-  [[self speech] speak:requestId text:text language:language preference:preference];
+  [[self speech] speak:requestId text:text language:language preference:preference
+            lowerPitch:lowerPitch preview:preview];
 }
 
 - (void)stop:(NSString *)requestId

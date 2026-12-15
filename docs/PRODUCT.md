@@ -365,8 +365,14 @@ follow-ups have no authority yet: only the PO can decide them.
 ### D12: Voice
 
 - **Approved (PO M5).** One global preference for cards, letter names and
-  explicit message reading. Automatic is the default. Male and female use
-  the system's gender metadata. Unspecified does not match either preference.
+  explicit message reading. Automatic is the default.
+- **PO voice selection (2026-12-15).** Offer Automatic and eligible local
+  voices by name, using the system identifier regardless of gender metadata.
+  Retire gender shortcuts and the pitch control. Use Automatic for legacy
+  gender preferences and normal pitch for all samples and communication.
+  Only explicit Listen activation speaks a localized sample. It does not save
+  a preference or substitute another voice. Stop, a change of settings,
+  leaving Settings or an interruption ends the sample without replay.
 - Use only the exact locale, without Personal Voice or novelty voices where
   traits are available. Prefer the system proposal within the matching set,
   then highest quality with identifier as tie-breaker. If unavailable, warn

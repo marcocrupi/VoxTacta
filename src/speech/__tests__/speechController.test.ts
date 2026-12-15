@@ -319,6 +319,7 @@ describe('failures', () => {
     // A Speaker that breaks the asynchronous contract and fails at once.
     let listener: Parameters<Speaker['subscribe']>[0] = () => {};
     const eager: Speaker = {
+      listVoices: async () => [],
       voiceStatus: async () => 'available',
       speak: request =>
         listener({

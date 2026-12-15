@@ -7,7 +7,9 @@
  *
  * - prepare(language, preference): prepares a voice without playback or
  *   events. Speaking does not require successful preparation.
- * - speak(requestId, text, language, preference): speaks text with the installed voice
+ * - listVoices: eligible voices of this locale, individually addressable.
+ * - speak(requestId, text, language, preference, lowerPitch, preview):
+ *   previews never substitute a different voice. Speak with the installed voice
  *   whose language is exactly `language`, never another one. A request in
  *   progress is first settled as cancelled ('replaced') and removed from the
  *   synthesizer, so at most one utterance is queued.
@@ -47,14 +49,24 @@ export type SpeechEventPayload = {
   voiceFallback?: string;
 };
 
+export type NativeVoice = {
+  identifier: string;
+  name: string;
+  gender: string;
+  quality: string;
+};
+
 export interface Spec extends TurboModule {
   prepare(language: string, preference: string): void;
+  listVoices(language: string): Promise<Array<NativeVoice>>;
   voiceStatus(language: string, preference: string): Promise<string>;
   speak(
     requestId: string,
     text: string,
     language: string,
     preference: string,
+    lowerPitch: boolean,
+    preview: boolean,
   ): void;
   stop(requestId: string): void;
   readonly onSpeechEvent: CodegenTypes.EventEmitter<SpeechEventPayload>;

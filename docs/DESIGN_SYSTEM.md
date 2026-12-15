@@ -324,7 +324,10 @@ format buttons, was removed by M2A (PO M2A). The screens are:
   with no title. Stack them in portrait, narrow windows or large text.
   Compact cards omit the decorative icons.
 - **Settings** shows each language in its own language, followed by voice
-  choices. Selection uses a checkmark, fill and semantic selected state.
+  choices. Automatic and each named voice have separate selection and
+  Listen/Stop controls. Keep the preview target stable and stack the pair
+  at large text or narrow widths. Selection uses a checkmark, fill and
+  semantic selected state.
   Groups sit side by side in wide landscape and stack otherwise.
 - **Keyboard** places Read directly below Start beside the scrolling
   message. Show the alphabet in reading order with up to seven keys per row.

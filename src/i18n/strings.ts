@@ -12,9 +12,15 @@ export type Strings = {
   settings: string;
   language: string;
   voice: string;
+  listen: string;
+  stopPreview: string;
+  voiceSample: string;
+  voiceListError: string;
+  previewUnavailable: string;
+  savedVoice: string;
+  enhanced: string;
+  premium: string;
   automatic: string;
-  male: string;
-  female: string;
   read: string;
   moreLetters: string;
   keyboardAudio: string;

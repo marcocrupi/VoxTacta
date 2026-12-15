@@ -233,9 +233,9 @@ Acceptance:
 
 PO M5 approves global language and voice preferences and a speaking
 alphabetical keyboard with an independent letter switch (D3, D5–D7,
-D10, D12–D14). Implemented with schema v2. Acceptance requires Jest,
-V-R8 and physical iPad speech with each approved voice option. Device
-qualification remains open.
+D10, D12–D14). M5 introduced schema v2. Named voices use schema v3.
+Acceptance requires Jest, V-R8 and physical iPad speech with each approved
+voice option. Device qualification remains open.
 
 ## M6: Qualification
 

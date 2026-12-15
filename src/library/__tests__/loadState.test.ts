@@ -40,8 +40,8 @@ describe('file states', () => {
 
   test('a newer version is unsupported', () => {
     expect(
-      classifyDocument({ kind: 'text', text: '{"schemaVersion":3}' }),
-    ).toEqual({ state: 'UNSUPPORTED_VERSION', version: 3 });
+      classifyDocument({ kind: 'text', text: '{"schemaVersion":4}' }),
+    ).toEqual({ state: 'UNSUPPORTED_VERSION', version: 4 });
   });
 
   test('a valid file keeps its document and its exact text', () => {

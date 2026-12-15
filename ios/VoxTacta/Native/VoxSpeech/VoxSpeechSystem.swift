@@ -71,6 +71,24 @@ private final class SystemSpeechSynthesizer: NSObject, VoxSpeechSynthesizing,
       installed: AVSpeechSynthesisVoice.speechVoices().map(candidate))
   }
 
+  func listVoices(_ language: String) -> [[String: String]] {
+    let catalog = VoxSpeechVoiceSelection.catalog(
+      for: language, proposed: AVSpeechSynthesisVoice(language: language).map(candidate),
+      installed: AVSpeechSynthesisVoice.speechVoices().map(candidate))
+    return catalog.compactMap { item in
+      guard AVSpeechSynthesisVoice(identifier: item.identifier) != nil else { return nil }
+      let quality: String
+      if #available(iOS 16.0, *), item.quality == AVSpeechSynthesisVoiceQuality.premium.rawValue {
+        quality = "premium"
+      } else {
+        quality = item.quality == AVSpeechSynthesisVoiceQuality.enhanced.rawValue ? "enhanced" : "default"
+      }
+      return [
+        "identifier": item.identifier, "name": item.name, "gender": item.gender, "quality": quality,
+      ]
+    }
+  }
+
   var activity: VoxSpeechSynthesizerActivity {
     guard let synthesizer else { return .idle }
     // A paused synthesizer also reports isSpeaking (observed on the iOS 27
@@ -91,13 +109,15 @@ private final class SystemSpeechSynthesizer: NSObject, VoxSpeechSynthesizing,
     return VoxSpeechVoice(
       identifier: voice.identifier, language: voice.language,
       quality: voice.quality.rawValue, eligible: eligible,
-      gender: voice.gender == .male ? "male" : voice.gender == .female ? "female" : "unspecified")
+      gender: voice.gender == .male ? "male" : voice.gender == .female ? "female" : "unspecified",
+      name: voice.name)
   }
 
-  func speak(_ text: String, voiceIdentifier: String) -> AnyObject? {
+  func speak(_ text: String, voiceIdentifier: String, pitch: Float) -> AnyObject? {
     guard let voice = AVSpeechSynthesisVoice(identifier: voiceIdentifier) else { return nil }
     let utterance = AVSpeechUtterance(string: text)
     utterance.voice = voice
+    utterance.pitchMultiplier = pitch
     // VoiceOver's own voice and language must not replace the card's voice.
     utterance.prefersAssistiveTechnologySettings = false
     let synth = current()
@@ -237,6 +257,13 @@ final class VoxSpeechNative: NSObject {
     }
   }
 
+  @objc(listVoices:completion:)
+  func listVoices(_ language: String, completion: @escaping ([[String: String]]) -> Void) {
+    queue.async { [voices] in
+      completion(voices.listVoices(language))
+    }
+  }
+
   @objc(voiceStatus:preference:completion:)
   func voiceStatus(_ language: String, preference: String, completion: @escaping (String) -> Void) {
     queue.async { [voices] in
@@ -245,11 +272,16 @@ final class VoxSpeechNative: NSObject {
     }
   }
 
-  @objc(speak:text:language:preference:)
-  func speak(_ requestId: String, text: String, language: String, preference: String) {
+  @objc(speak:text:language:preference:lowerPitch:preview:)
+  func speak(
+    _ requestId: String, text: String, language: String, preference: String,
+    lowerPitch: Bool, preview: Bool
+  ) {
     logger.log("speak \(requestId, privacy: .public) \(language, privacy: .public)")
     queue.async { [engine] in
-      engine.speak(id: requestId, text: text, language: language, preference: preference)
+      engine.speak(
+        id: requestId, text: text, language: language, preference: preference,
+        lowerPitch: lowerPitch, preview: preview)
     }
   }
 

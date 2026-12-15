@@ -20,6 +20,7 @@ function fakeNativeModule() {
   const handlers = new Set<Handler>();
   const module: Spec = {
     prepare: (language, voice) => calls.push(`prepare ${language} ${voice}`),
+    listVoices: async () => [],
     voiceStatus: async () => 'available',
     speak: (requestId, text, language) => {
       calls.push(`speak ${requestId} ${text} ${language}`);
@@ -340,7 +341,14 @@ test('voice preference and actual fallback cross the native boundary unchanged',
   expect(await speaker.voiceStatus(options)).toBe('fallback');
   expect(status).toHaveBeenCalledWith('de-DE', 'female');
   speaker.speak({ id: 's', text: 'Hallo', ...options });
-  expect(speak).toHaveBeenCalledWith('s', 'Hallo', 'de-DE', 'female');
+  expect(speak).toHaveBeenCalledWith(
+    's',
+    'Hallo',
+    'de-DE',
+    'female',
+    false,
+    false,
+  );
   expect(
     parseSpeakerEvent({
       type: 'started',
@@ -350,4 +358,43 @@ test('voice preference and actual fallback cross the native boundary unchanged',
   ).toEqual({ requestId: 's', type: 'started', voiceFallback: true });
   status.mockRejectedValue(new Error('no reply'));
   expect(await speaker.voiceStatus(options)).toBe('unknown');
+});
+
+test('named previews use normal pitch and strict preview in the native call', () => {
+  const native = fakeNativeModule();
+  const speak = jest.spyOn(native.module, 'speak');
+  const speaker = createNativeSpeaker(native.module);
+  speaker.speak({
+    id: 's',
+    text: 'Hi',
+    language: 'en-US',
+    voice: 'id:abc',
+    preview: true,
+  });
+  expect(speak).toHaveBeenCalledWith('s', 'Hi', 'en-US', 'id:abc', false, true);
+});
+
+test('inventory differentiates empty, missing bridge, malformed and ambiguous results', async () => {
+  const native = fakeNativeModule();
+  const voice = {
+    identifier: 'abc',
+    name: 'Alex',
+    quality: 'default',
+    gender: 'unspecified',
+  };
+  const list = jest
+    .spyOn(native.module, 'listVoices')
+    .mockResolvedValueOnce([voice])
+    .mockResolvedValueOnce([])
+    .mockResolvedValueOnce([{ ...voice, gender: '?' }])
+    .mockResolvedValueOnce([voice, voice])
+    .mockRejectedValueOnce(new Error('no reply'));
+  const speaker = createNativeSpeaker(native.module);
+  expect(await speaker.listVoices('en-US')).toEqual([voice]);
+  expect(list).toHaveBeenCalledWith('en-US');
+  expect(await speaker.listVoices('en-US')).toEqual([]);
+  expect(await speaker.listVoices('en-US')).toBeNull();
+  expect(await speaker.listVoices('en-US')).toBeNull();
+  expect(await speaker.listVoices('en-US')).toBeNull();
+  expect(await createNativeSpeaker(null).listVoices('en-US')).toBeNull();
 });

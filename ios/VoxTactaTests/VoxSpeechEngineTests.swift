@@ -39,7 +39,9 @@ private final class FakeSynthesizer: VoxSpeechSynthesizing {
     voices[language].map { VoxSpeechChoice(identifier: $0, fallback: preference != "automatic") }
   }
 
-  func speak(_ text: String, voiceIdentifier: String) -> AnyObject? {
+  private(set) var pitches: [Float] = []
+  func speak(_ text: String, voiceIdentifier: String, pitch: Float) -> AnyObject? {
+    pitches.append(pitch)
     guard !vanishedVoices.contains(voiceIdentifier) else { return nil }
     let utterance = Utterance(text)
     queue.append(utterance)
@@ -1011,6 +1013,39 @@ final class VoxSpeechEngineTests: XCTestCase {
     _ identifier: String, _ language: String = "it-IT", quality: Int = 1, eligible: Bool = true
   ) -> VoxSpeechVoice {
     VoxSpeechVoice(identifier: identifier, language: language, quality: quality, eligible: eligible)
+  }
+
+  func testNamedVoiceWinsEvenWithoutGenderAndNeverEscapesTheLocale() {
+    var system = voice("default", quality: 3)
+    system.gender = "female"
+    let local = voice("named", "IT_it")
+    let excluded = voice("blocked", eligible: false)
+    let other = voice("other", "it-CH")
+    let installed = [excluded, local, other, system, local]
+    let catalog = VoxSpeechVoiceSelection.catalog(
+      for: "it-IT", proposed: system, installed: installed)
+    XCTAssertEqual(catalog.map(\.identifier).sorted(), ["default", "named"])
+    func select(_ id: String, _ candidates: [VoxSpeechVoice]) -> VoxSpeechChoice? {
+      VoxSpeechVoiceSelection.select(
+        for: "it-IT", preference: "id:" + id, proposed: system, installed: candidates)
+    }
+    for id in ["named", "blocked", "other", "removed", "default"] {
+      let found = id == "named" || id == "default"
+      XCTAssertEqual(select(id, installed),
+        VoxSpeechChoice(identifier: found ? id : "default", fallback: !found))
+    }
+    XCTAssertEqual(select("named", []), VoxSpeechChoice(identifier: "default", fallback: true))
+    XCTAssertEqual(select("named", [local]), VoxSpeechChoice(identifier: "named", fallback: false))
+  }
+
+  func testPreviewWillNotSubstituteAndPitchIsPerRequest() {
+    engine.speak(id: "p", text: "test", language: "it-IT", preference: "id:gone", preview: true)
+    XCTAssertEqual(events, [.failed("p", .voiceUnavailable)])
+    XCTAssertTrue(synthesizer.all.isEmpty)
+    engine.speak(id: "q", text: "test", language: "it-IT", lowerPitch: true, preview: true)
+    engine.speak(id: "r", text: "test", language: "it-IT", preference: "id:gone")
+    engine.speak(id: "s", text: "test", language: "it-IT", lowerPitch: true)
+    XCTAssertEqual(synthesizer.pitches, [0.8, 1, 0.8])
   }
 
   func testVoicePreferenceAndTemporaryFallback() {
