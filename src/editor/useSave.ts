@@ -10,7 +10,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { GridId, CardId } from '../library/types';
+import type { GridId, CardId, ImageAssetV1 } from '../library/types';
 import type { MutationOutcome } from '../library/libraryStore';
 import { saveProblem, type SaveProblem } from './saveMessages';
 
@@ -19,9 +19,10 @@ import { saveProblem, type SaveProblem } from './saveMessages';
 export type GridDraft =
   | { kind: 'create'; text: string; rows: number; columns: number }
   | { kind: 'rename'; text: string; gridId: GridId };
-export type CardDraft =
+export type CardDraft = { image?: ImageAssetV1 | null } & (
   | { kind: 'add'; text: string; gridId: GridId; row: number; column: number }
-  | { kind: 'edit'; text: string; gridId: GridId; cardId: CardId };
+  | { kind: 'edit'; text: string; gridId: GridId; cardId: CardId }
+);
 export type Draft = GridDraft | CardDraft;
 
 export const RememberDraft = createContext<(draft: Draft | null) => void>(

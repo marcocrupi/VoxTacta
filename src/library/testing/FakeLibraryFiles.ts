@@ -11,7 +11,7 @@
  *   text, never a mix; a confirmed failure leaves it unchanged; an unknown
  *   outcome may have replaced it or not;
  * - preserving renames a document to an evidence name and never overwrites;
- * - nothing is ever deleted: there is no delete call;
+ * - only launch collection can remove unreferenced images;
  * - every call settles asynchronously, except after a simulated termination
  *   of the process, when pending and later calls never settle until
  *   restart() starts a new process over the same files.
@@ -27,10 +27,14 @@ import type {
   DocumentRead,
   DocumentReads,
   LibraryFiles,
+  ImageSource,
+  ImageImport,
   PreserveResult,
   StoreListing,
   WriteResult,
 } from '../LibraryFiles';
+import { isIdentifier } from '../validation';
+import type { ImageAssetV1 } from '../types';
 import { sequentialIds } from './fixtures';
 
 /** What a document file holds on the fake device. */
@@ -93,6 +97,9 @@ export class FakeLibraryFiles implements LibraryFiles {
   /** Other entries of the VoxTacta directory and of images/. */
   extraDocuments: string[] = [];
   images: string[] = [];
+  nextImage: ImageImport = { kind: 'cancelled' };
+  private reads = 0;
+  private canCollect = false;
   /** When set, inspectStore fails. */
   listingFails = false;
   /** When set, the next readDocuments reports both files unreadable. */
@@ -160,6 +167,8 @@ export class FakeLibraryFiles implements LibraryFiles {
   restart(): void {
     this.terminated = false;
     this.generation += 1;
+    this.reads = 0;
+    this.canCollect = false;
     this.chain = Promise.resolve();
     this.waiting = [];
     this.lateGates = [];
@@ -169,8 +178,50 @@ export class FakeLibraryFiles implements LibraryFiles {
 
   // LibraryFiles
 
+  imageUri(asset: ImageAssetV1): string {
+    return (
+      'file:///images/' +
+      asset.id +
+      (asset.mediaType === 'image/png' ? '.png' : '.jpg')
+    );
+  }
+
+  importImage(source: ImageSource, id: string): Promise<ImageImport> {
+    return this.schedule('import ' + source, () => {
+      this.canCollect = false;
+      const result = this.nextImage;
+      this.nextImage = { kind: 'cancelled' };
+      if (result.kind === 'imported') {
+        const asset = { ...result.asset, id };
+        const name = id + (asset.mediaType === 'image/png' ? '.png' : '.jpg');
+        if (this.images.some(file => file.slice(0, -4) === id)) {
+          return { kind: 'failed' } as const;
+        }
+        this.images.push(name);
+        return { kind: 'imported', asset } as const;
+      }
+      return result;
+    });
+  }
+
+  collectImages(keep: readonly string[]): Promise<void> {
+    return this.schedule('collect', () => {
+      if (!this.canCollect || this.listingFails) {
+        return;
+      }
+      this.canCollect = false;
+      this.images = this.images.filter(name => {
+        const id = name.slice(0, -4);
+        return (
+          !isIdentifier(id) || !/\.(png|jpg)$/.test(name) || keep.includes(id)
+        );
+      });
+    });
+  }
+
   readDocuments(): Promise<DocumentReads> {
     return this.schedule('read', () => {
+      this.canCollect = ++this.reads === 1;
       if (this.nextReadFails) {
         this.nextReadFails = false;
         const unreadable: DocumentRead = { kind: 'unreadable', detail: 'EIO' };
@@ -196,7 +247,9 @@ export class FakeLibraryFiles implements LibraryFiles {
       });
       this.lateGates.push(open);
       // The device finishes later; JavaScript hears 'unknown' now.
-      this.schedule(op, () => gate.then(() => (plan.applied ? replace() : undefined)));
+      this.schedule(op, () =>
+        gate.then(() => (plan.applied ? replace() : undefined)),
+      );
       return Promise.resolve({ kind: 'unknown', detail: 'timeout' });
     }
     return this.schedule(op, () =>

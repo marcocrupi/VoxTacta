@@ -3,7 +3,6 @@
  */
 
 import {
-  Image,
   Pressable,
   StyleSheet,
   Text,
@@ -13,6 +12,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import { CardImage } from './CardImage';
 import { textStyles } from './AppText';
 import { labelLineHeight } from './labelSizing';
 import { useTheme } from './theme';
@@ -125,15 +125,7 @@ export function CommunicationCard({
         <>
           {image ? (
             <View style={styles.imageArea}>
-              <Image
-                testID="communication-card-image"
-                source={image}
-                resizeMode="contain"
-                style={styles.image}
-                accessible={false}
-                accessibilityElementsHidden
-                accessibilityIgnoresInvertColors
-              />
+              <CardImage testID="communication-card-image" source={image} />
             </View>
           ) : null}
           <Text
@@ -245,10 +237,7 @@ const styles = StyleSheet.create({
   },
   imageArea: {
     flex: 1,
-  },
-  image: {
-    width: '100%',
-    height: '100%',
+    overflow: 'hidden',
   },
   label: {
     textAlign: 'center',

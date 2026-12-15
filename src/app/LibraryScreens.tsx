@@ -13,7 +13,7 @@ import { EditorScreen } from '../editor/EditorScreen';
 import { RememberDraft, type Draft } from '../editor/useSave';
 import { HomeScreen } from '../editor/HomeScreen';
 import { t } from '../i18n';
-import { useLibrarySnapshot } from '../library/LibraryContext';
+import { useLibrarySnapshot, useLibraryStore } from '../library/LibraryContext';
 import type { StoreActivity } from '../library/libraryStore';
 import type { GridId, LibraryDocument } from '../library/types';
 import { AppText } from '../ui/AppText';
@@ -84,6 +84,7 @@ type ReadyScreensProps = {
  * from Home unless a confirmed unapplied edit can resume.
  */
 function ReadyScreens({ document, activity, initialDraft }: ReadyScreensProps) {
+  const store = useLibraryStore();
   const cardDraft =
     initialDraft?.kind === 'add' || initialDraft?.kind === 'edit'
       ? initialDraft
@@ -119,6 +120,7 @@ function ReadyScreens({ document, activity, initialDraft }: ReadyScreensProps) {
             row: card.row,
             column: card.column,
             label: card.label,
+            image: store.imageSource(card.imageId),
           })),
         }}
         controls={

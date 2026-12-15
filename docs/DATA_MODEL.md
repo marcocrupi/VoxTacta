@@ -13,8 +13,7 @@ unknown state is never treated as absence, and an unknown write outcome is
 never treated as a confirmed failure. PO M2A approved the library, starter,
 recovery and limit rules marked as such below. PO M2A.1 amends version checks, draft retention and durability confirmation. M2A implements schema v1, the
 reading, commit, reconciliation and recovery rules, and the native document
-functions of VoxStorage; everything about images is Recommended design for M4
-and not implemented. Runtime claims are limited to the verification recorded
+functions of VoxStorage. PO M4A adds optional images within v1. Runtime claims are limited to the verification recorded
 in [TESTING.md](TESTING.md#storage-evidence-m2a); the physical iPad part of
 [INVARIANTS.md](INVARIANTS.md#required-verification) is still pending.
 
@@ -72,8 +71,10 @@ type ImageAssetV1 = {
   for a card without an image, never absent (DI-8). Unknown fields make a
   document `CORRUPT`, so that a document from a newer build is never
   rewritten without them.
-- M2A writes no image entry and no `imageId` other than `null`; a v1 document
-  with image entries is validated by the same rules and kept as is.
+- M4A keeps the existing v1 validation. A document includes exactly one
+  entry per referenced image ID. Removing a card, image or grid drops an
+  entry only on its last reference across all grids. This never removes the
+  file. Older text-only documents require no migration.
 - Documents are serialized as compact JSON (`JSON.stringify`) in UTF-8,
   without a byte order mark.
 
@@ -95,8 +96,8 @@ and a migration.
 ## Limits
 
 D18 asks for reasonable technical limits and no commercial ones. PO M2A asked
-M2A to establish and justify them. They are enforced by validation, before
-anything is written (DI-9).
+M2A to establish and justify them. Validation enforces document limits
+before publication (DI-9). M4A enforces new image limits on import.
 
 | Limit           | Value                         | Rationale                                                                                                                                                                                     |
 | --------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -106,7 +107,7 @@ anything is written (DI-9).
 | Number of grids | none                          | D18: no commercial limit. Only the document size bounds it, at thousands of grids.                                                                                                            |
 | Document        | 16 MiB of UTF-8               | Bounds the v1 document and the time of one atomic write, far above any realistic library: a full 6 x 6 grid of 500-character labels takes under 100 KB even if every character needs 4 bytes. |
 | Native read     | 64 MiB                        | VoxStorage refuses to read a larger file (`EFBIG`, unreadable). It only protects the app's memory; the document limit governs.                                                                |
-| Images          | deferred to M4 (D15, D18)     | Not part of M2A.                                                                                                                                                                              |
+| Images          | 1600 px long edge (D15, D18)  | See Images below for import limits.                                                                                                                                                                              |
 
 - Text is trimmed of leading and trailing white space before it is checked
   and stored. A text that is empty after trimming, or made only of white
@@ -115,8 +116,8 @@ anything is written (DI-9).
   unpaired surrogate is refused as malformed.
 - Nothing is truncated: a text over its limit is refused with a message, and
   the draft stays in its sheet (D11).
-- The editor shows each refusal next to its field; the limits are in
-  `src/library/limits.ts`.
+- The editor shows text validation errors next to the field. Text limits are
+  in `src/library/limits.ts`. Image limits are in `VoxStorageEngine.swift`.
 
 ## Storage location
 
@@ -129,7 +130,7 @@ Implemented in M2A:
   library.damaged-<uuid>.json           a damaged current document, kept as evidence
   library.recovery.damaged-<uuid>.json  a damaged recovery document, kept as evidence
   .tmp-<uuid>                           a temporary file of an interrupted write
-  images/<image id>.jpg                 immutable image assets, from M4 (.png for transparent images)
+  images/<image id>.jpg                 immutable image assets, from M4A (.png for transparent images)
 ```
 
 - JavaScript names a document by kind (`current` or `recovery`) and never
@@ -378,18 +379,36 @@ iPad part (V-N3) is pending.
 
 After the first commit, `library.json` always exists. Leftover temporary files,
 of documents and of images, are ignored when reading and removed by image
-collection (M4).
+collection (M4A).
 
 ## Images
 
-Recommended, implemented in M4.
+Implemented in M4A under D15. The limits below apply to new imports only.
 
-- **Import:** a system picker, for the sources that D15 approves, returns a
-  picture. VoxStorage applies its
-  orientation, resizes and re-encodes it within the limits of D15 and D18,
-  writes it to a temporary file, flushes it and renames it to
-  `<new id>.<extension>`. The file is complete before any document references
-  it (P-11).
+- Photos supplies a temporary file representation. Files opens one file
+  in place with a coordinated read and releases any security scope. The
+  provider may retrieve a remote original. VoxTacta issues no network request,
+  keeps no bookmark and copies no original into its library.
+- MVP defaults bound input to 32 MiB (64 KiB reads and one sentinel byte),
+  20,000 pixels per axis and 64 million pixels total. This allows ordinary
+  large phone photos including 48 MP while limiting compressed input and
+  decoder work. Picker time is user-controlled. After selection the provider
+  gets 60 seconds. A late result cannot replace the draft.
+- ImageIO accepts JPEG, PNG, HEIC/HEIF and WebP by detected type. Use the
+  primary still, orientation transform and a thumbnail up to 1600 pixels
+  without enlargement. Render fresh 8-bit sRGB pixels to preserve alpha and
+  discard source metadata. Encode as PNG if the source or decoded thumbnail
+  reports alpha (even if all pixels are opaque), otherwise JPEG at quality
+  0.88. Reject output above 12 MiB (room for a 1600-square RGBA bitmap and
+  encoding overhead). No claim of a fixed OS decoder working set.
+- Write a private temporary file in `images/`, flush and close, rename with
+  `RENAME_EXCL`, flush the image directory and library root. A collision with
+  either extension or any unconfirmed step grants no reference. Only a
+  completed import from this store may enter a new draft association (P-11).
+- Draft only: omitted change keeps the reference, explicit null removes it,
+  a successful selection supplies the new asset. Keep the submitted choice
+  with the label across an uncertain commit. Retry never replays the import.
+  Stored cards always include `imageId`.
 - An imported asset stays unreferenced until the commit that uses it succeeds.
   If the user cancels or the commit fails, it remains as an orphan until it is
   collected.
@@ -401,16 +420,19 @@ Recommended, implemented in M4.
 ## Image collection
 
 The rules are P-12 and P-13 in [INVARIANTS.md](INVARIANTS.md#persistence-p).
-Recommended procedure, implemented in M4:
+Implemented in M4A:
 
-- Run once per launch, after loading and before the first image import of the
-  session, and only when the library state allows it (see Library states).
+- Attempt only on the initial read, with VALID current and VALID or MISSING
+  recovery. Never on Retry, after an anomaly, during reconciliation, or on
+  restore. A process-wide native guard prevents a bridge reload from
+  reclaiming pending assets. No further collection after import or mutation.
 - Run in the store's change queue, so that no commit runs at the same time.
 - The referenced set is every image identifier referenced by the current
   document or by the recovery document.
-- Delete image files with VoxTacta names outside the referenced set, and
-  leftover temporary files. Files with other names, including evidence files,
-  are left alone.
+- Only remove regular files named with a lowercase v4 UUID and `.jpg` or
+  `.png` under `images/` outside that set, and regular `.tmp-<v4 UUID>` files
+  in the root or image directory. A failed listing stops collection. Files
+  with other names, including evidence files, are left alone.
 - A failed deletion is retried at the next launch. Collection never changes a
   document.
 
@@ -440,7 +462,7 @@ iPad qualification is pending (V-N1, V-N3, V-N4):
 - unreadable, corrupt and newer-version files;
 - missing documents next to other stored data.
 
-To be qualified in M4: missing or unreadable image files, including after a
+Pending physical qualification in M4A: missing or unreadable image files, including after a
 device backup restores documents and images that do not match.
 
 Not guaranteed by the design:
@@ -463,7 +485,7 @@ Not guaranteed by the design:
   and preserved evidence has no in-app viewer.
 - First creation of the VoxTacta directory does not synchronize its parent
   (H-3). Power-loss behavior remains unverified.
-- Leftover temporary files stay until image collection (M4) removes them.
+- Leftover temporary files stay until image collection (M4A) removes them.
 - Evidence files are kept indefinitely; there is no way to inspect or remove
   them in the app.
 - When both documents are missing next to other stored data, or the stored

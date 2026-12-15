@@ -1,4 +1,6 @@
 import XCTest
+import ImageIO
+import UniformTypeIdentifiers
 
 // Unit tests of the VoxStorage engine (ios/VoxTacta/Native/VoxStorage/
 // VoxStorageEngine.swift, compiled into this bundle). Each test uses its own
@@ -371,5 +373,101 @@ final class VoxStorageEngineTests: XCTestCase {
           of: "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
           options: .regularExpression), id)
     }
+  }
+}
+
+private extension VoxStorageEngine {
+  func importImage(from url: URL, id: String) -> ImageAsset? {
+    guard let data = try? Self.boundedImageData(url) else { return nil }
+    return importImage(data, id: id)
+  }
+}
+
+extension VoxStorageEngineTests {
+  private func source(_ alpha: Bool, width: Int = 2000, height: Int = 1000) throws -> URL {
+    let source = base.appendingPathComponent(alpha ? "source.png" : "source.jpg")
+    let context = try XCTUnwrap(CGContext(
+      data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+      space: CGColorSpaceCreateDeviceRGB(),
+      bitmapInfo: (alpha ? CGImageAlphaInfo.premultipliedLast : .noneSkipLast).rawValue))
+    context.setFillColor(red: 1, green: 0, blue: 0, alpha: alpha ? 0.5 : 1)
+    context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+    let out = try XCTUnwrap(CGImageDestinationCreateWithURL(
+      source as CFURL, (alpha ? UTType.png : .jpeg).identifier as CFString, 1, nil))
+    let metadata: [CFString: Any] = [
+      kCGImagePropertyOrientation: 6,
+      kCGImagePropertyGPSDictionary: [kCGImagePropertyGPSLatitude: 30, kCGImagePropertyGPSLatitudeRef: "N"],
+    ]
+    CGImageDestinationAddImage(out, try XCTUnwrap(context.makeImage()), alpha ? nil : metadata as CFDictionary)
+    XCTAssertTrue(CGImageDestinationFinalize(out))
+    return source
+  }
+
+  func testOrientedPhotoIsResizedStrippedAndImmutable() throws {
+    let input = try source(false)
+    let original = try XCTUnwrap(CGImageSourceCreateWithURL(input as CFURL, nil))
+    let props = CGImageSourceCopyPropertiesAtIndex(original, 0, nil) as? [CFString: Any]
+    XCTAssertNotNil(props?[kCGImagePropertyGPSDictionary])
+    let asset = try XCTUnwrap(engine.importImage(from: input, id: evidenceId))
+    XCTAssertEqual(asset.width, 800)
+    XCTAssertEqual(asset.height, 1600)
+    XCTAssertEqual(asset.mediaType, "image/jpeg")
+    let name = "images/\(evidenceId).jpg"
+    let data = try XCTUnwrap(bytes(name))
+    let saved = try XCTUnwrap(CGImageSourceCreateWithURL(url(name) as CFURL, nil))
+    let result = try XCTUnwrap(CGImageSourceCopyPropertiesAtIndex(saved, 0, nil) as? [CFString: Any])
+    XCTAssertNil(result[kCGImagePropertyGPSDictionary])
+    XCTAssertEqual(result[kCGImagePropertyPixelWidth] as? Int, 800)
+    XCTAssertNil(engine.importImage(from: input, id: evidenceId))
+    XCTAssertNil(try engine.importImage(from: source(true), id: evidenceId))
+    XCTAssertEqual(bytes(name), data)
+  }
+
+  func testTransparencyAndSmallDimensionsSurviveWithoutOriginal() throws {
+    let input = try source(true, width: 40, height: 20)
+    let asset = try XCTUnwrap(engine.importImage(from: input, id: evidenceId))
+    try fileManager.removeItem(at: input)
+    XCTAssertEqual(asset.mediaType, "image/png")
+    let saved = try XCTUnwrap(CGImageSourceCreateWithURL(url("images/\(evidenceId).png") as CFURL, nil))
+    let image = try XCTUnwrap(CGImageSourceCreateImageAtIndex(saved, 0, nil))
+    XCTAssertEqual(image.width, 40)
+    XCTAssertEqual(image.height, 20)
+    let pixel = try XCTUnwrap(CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8,
+      bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+    pixel.draw(image, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+    XCTAssertEqual(Int(try XCTUnwrap(pixel.data).load(fromByteOffset: 3, as: UInt8.self)), 128, accuracy: 2)
+  }
+
+  func testRefusesBadInputAndUnconfirmedImageWrites() throws {
+    let input = try source(true, width: 40, height: 20)
+    XCTAssertNil(engine.importImage(from: input, id: "../bad"))
+    failOnce("import", at: .syncTemporary, with: ENOSPC)
+    XCTAssertNil(engine.importImage(from: input, id: evidenceId))
+    XCTAssertEqual(names(url("images")), [])
+    failOnce("import", at: .syncDirectory, with: EIO)
+    XCTAssertNil(engine.importImage(from: input, id: evidenceId))
+    XCTAssertEqual(names(url("images")), ["\(evidenceId).png"])
+    try Data([1, 2, 3]).write(to: input)
+    XCTAssertNil(engine.importImage(from: input, id: VoxStorageEngine.generateIdentifier()))
+    let file = try FileHandle(forWritingTo: input)
+    try file.truncate(atOffset: 32 * 1024 * 1024 + 1)
+    try file.close()
+    XCTAssertNil(try VoxStorageEngine.boundedImageData(input))
+    XCTAssertNil(try engine.importImage(from: source(true, width: 20001, height: 1), id: VoxStorageEngine.generateIdentifier()))
+  }
+
+  func testCollectionOnlyRemovesOwnedRegularOrphansAndTemporaries() throws {
+    let other = VoxStorageEngine.generateIdentifier()
+    try fileManager.createDirectory(at: url("images"), withIntermediateDirectories: true)
+    try put(".tmp-\(other)", "temp")
+    try put("library.damaged-\(other).json", "keep")
+    for name in ["\(evidenceId).jpg", "\(other).png", ".tmp-\(other)", "unknown.png", ".tmp-other"] {
+      try put("images/" + name, "synthetic")
+    }
+    engine.collectImages(keeping: ["invalid"])
+    XCTAssertTrue(fileManager.fileExists(atPath: url("images/\(other).png").path))
+    engine.collectImages(keeping: [evidenceId])
+    XCTAssertEqual(names(url("images")), [".tmp-other", "unknown.png", "\(evidenceId).jpg"].sorted())
+    XCTAssertEqual(names(), ["images", "library.damaged-\(other).json"])
   }
 }

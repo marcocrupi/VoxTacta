@@ -467,8 +467,8 @@ device, record any `via watchdog.…` line seen during these procedures.
     announced. Restore the voices afterwards. If the condition cannot be created, record NOT_RUN.
 11. **Speaking feedback:** the speaking colors appear only while the card is
     heard and the grid does not move. Test text cards in both light and
-    dark appearances. Retain the same requirement for image cards and
-    record that part separately as NOT_RUN until images are available.
+    dark appearances. Repeat with image cards and record separately under
+    M4A. Physical image qualification remains NOT_RUN.
     After every end of speech in procedures 3 to 6 the card returns to rest; a card that stays speaking after its speech
     is over is a FAIL.
 12. **DSF late measurement:** for all three grid sizes after opening from Home, after rotating and after
@@ -553,6 +553,55 @@ labels only; start from a fresh install (deleting the app deletes its data).
    save fails, verify retained input and explicit retry. If recovery occurs,
    verify the draft stays readable, only safe actions are available, and
    Retry never replays the change. Record unprovoked conditions separately.
+
+## Physical iPad qualification (M4A)
+
+Mandatory and NOT_RUN, including accessibility. M1 and M2A physical gates
+also remain mandatory and NOT_RUN. Use an authorized synthetic-only library
+on a named iPad. Record iPadOS, exact native and JS build, orientation,
+appearance, input method, settings and per-step outcomes with sanitized
+evidence. Retain sources for comparison. No real photos, account changes,
+destructive provider tests or broad library permission grants.
+
+1. Choose a large rotated JPEG with known synthetic GPS metadata and an HEIC
+   through Photos. Use Files for a transparent PNG and a local JPEG. Check
+   cancellation in both pickers, unavailable provider and invalid file.
+   No broad Photos prompt should appear. Verify the draft, previous preview
+   and label after failure. Confirm no speech while editing.
+2. Add and replace, cancel a replacement, clear and cancel, then clear and
+   save. Inspect the two documents and private files via an authorized
+   test container snapshot. Check v1 IDs, proportional pixel dimensions
+   (long edge at most 1600), orientation, transparency, absence of source
+   metadata and preservation of original bytes on the provider. Include
+   over-limit inputs. No partial selection may appear saved.
+3. Relaunch offline with the source unavailable. Verify the local image on
+   Home, editor and communication. Check portrait and landscape, light and
+   dark, a six-row grid and a long phrase. Check fixed cells, complete text,
+   no grid scroll and one full spoken label per completed tap under D6.
+   Repeat with a prepared missing file and an unreadable file. Verify
+   placeholder, name, speech and unchanged document hashes.
+4. Force quit during import and before and after Save. Use authorized Debug
+   fault injection for import flush, failed current save and uncertain
+   recovery. Verify no premature publication, duplicate writes or image
+   collection on Retry. Compare IDs and file hashes across launches. Keep
+   shared and recovery-only images until the last reference in both copies
+   is gone. Confirm collection only on the next safe initial load.
+5. Check VoiceOver names, traversal, activation and focus return after each
+   picker, Switch Control scanning, Voice Control, Full Keyboard Access,
+   largest accessibility text, Smart Invert and contrast. Preview and errors
+   must be understandable, all form actions reachable, decorative images
+   skipped, and mere focus must never speak through VoxSpeech or mutate data.
+
+### M4A automated evidence
+
+Run the commands above. The app tests use the in-memory file boundary for
+selection, draft recovery, local URI errors and exact speech requests.
+The store matrix exercises startup eligibility. XCTest uses synthetic
+ImageIO inputs, real files and injected errors. For simulator verification,
+import synthetic assets from both system pickers, reopen the installed app,
+inspect current, recovery and image hashes, and capture both orientations.
+Repeat with a missing asset. Record speech requests and native callbacks
+separately from audible output and assistive use.
 
 ## Regression tests
 

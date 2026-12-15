@@ -479,3 +479,28 @@ describe('saving', () => {
     expect(stored(files).grids).toHaveLength(2);
   });
 });
+
+test('a six-row preview leaves room above the label for each image', async () => {
+  const id = idNumber(7);
+  const files = storedFiles({
+    schemaVersion: 1,
+    grids: [
+      grid(1, 'Casa', 6, 6, [
+        { id: idNumber(2), row: 5, column: 5, label: 'Sì', imageId: id },
+      ]),
+    ],
+    images: [{ id, mediaType: 'image/png', width: 20, height: 20 }],
+  });
+  await renderHome(files);
+  const hidden = { includeHiddenElements: true };
+  const preview = screen.getByTestId(`grid-preview-${idNumber(1)}`, hidden);
+  const last = within(preview).getByTestId(/-cell-5-5$/, hidden);
+  expect(within(last).getByTestId('grid-preview-image', hidden)).toHaveProp(
+    'resizeMode',
+    'contain',
+  );
+  // 4 pt gaps, 6 pt chrome, 13 pt thumbnail line, at least 16 pt of picture.
+  expect(
+    (preview.parent!.props.style.height - 5 * 4) / 6 - 6 - 13,
+  ).toBeGreaterThanOrEqual(16);
+});

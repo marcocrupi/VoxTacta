@@ -8,6 +8,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { t } from '../i18n';
+import { useLibraryStore } from '../library/LibraryContext';
 import type { StoreActivity } from '../library/libraryStore';
 import type { CardId, Grid } from '../library/types';
 import { SPEECH_LANGUAGE } from '../speech/speechController';
@@ -35,8 +36,7 @@ type EditorSheet =
  * Shows the grid as communication does, filling the screen without
  * scrolling, with the grid's name and size above it. A card opens the sheet
  * that changes or deletes it; an empty cell opens the sheet that adds a card
- * there. Nothing is spoken while editing. Grid size, card positions and
- * images do not change in M2A.
+ * there. Nothing is spoken while editing. Grid size and card positions stay fixed.
  */
 export function EditorScreen({
   grid,
@@ -44,6 +44,7 @@ export function EditorScreen({
   onDone,
   initialDraft,
 }: EditorScreenProps) {
+  const store = useLibraryStore();
   const [sheet, setSheet] = useState<EditorSheet | CardDraft | null>(
     initialDraft ?? null,
   );
@@ -101,6 +102,7 @@ export function EditorScreen({
           row: card.row,
           column: card.column,
           label: card.label,
+          image: store.imageSource(card.imageId),
         }))}
         onCardPress={cardId => setSheet({ kind: 'edit', cardId })}
         cardAccessibilityHint={t('editCardHint')}
@@ -118,6 +120,7 @@ export function EditorScreen({
         <CardSheet
           mode="add"
           key={`${grid.id}:${sheet.row}:${sheet.column}`}
+          draftImage={sheet && 'image' in sheet ? sheet.image : undefined}
           draftText={'text' in sheet ? sheet.text : undefined}
           gridId={grid.id}
           row={sheet.row}
@@ -130,6 +133,7 @@ export function EditorScreen({
         <CardSheet
           mode="edit"
           key={editing.id}
+          draftImage={sheet && 'image' in sheet ? sheet.image : undefined}
           draftText={sheet && 'text' in sheet ? sheet.text : undefined}
           gridId={grid.id}
           card={editing}

@@ -258,7 +258,25 @@ fill, outline and label color, and nothing moves on its own, so Reduce Motion is
 construction (D14). A future animation must check Reduce Motion before it
 runs.
 
-## Screens (M2A)
+## Card images (M4A)
+
+The editor uses the shared button, text, sheet and notice styles. Photos
+and Files are separate named buttons below the optional image heading.
+With an image, a 96 pt preview has its own accessible label, the heading
+offers replacement, and Remove clears the draft. A dashed question mark
+indicates an unavailable image, named as such in the editor. Import errors
+are announced. Save or Add publishes the choice with the text.
+
+In the editor grid, communication and Home, the same contained local image
+is decorative. Its error placeholder keeps the same frame and adds no
+accessibility stop. Only the card label names the communication button.
+No text overlays the image. Home thumbnail image cards reserve one small
+label line. A preview with images has height max(150 pt, 40 pt × rows)
+to leave room even at six rows. Text-only previews retain the 150 pt height.
+Only the list and form can scroll. The grid geometry and label probes stay
+unchanged.
+
+## Screens (M2A and M4A)
 
 The demonstration screen of the DSF and M1, with its synthetic fixtures and
 format buttons, was removed by M2A (PO M2A). The screens are:
@@ -278,7 +296,7 @@ format buttons, was removed by M2A (PO M2A). The screens are:
   cell opens a sheet; nothing is spoken.
 - **Sheets:** new grid (name, rows and columns with steppers, an empty
   preview), rename, new card and edit card (a multiline label with a help
-  line, and "Elimina la carta" when editing). The primary action is the last
+  line, optional image controls and "Elimina la carta" when editing). The primary action is the last
   button; buttons are disabled while a save runs or is being checked, and
   the reason is shown. Deletions ask for confirmation in a system alert.
 - **Loading and problem screens:** a short loading text; when the library

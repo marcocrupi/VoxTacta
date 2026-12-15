@@ -274,3 +274,28 @@ test.each(['current', 'recovery'] as const)(
     }
   },
 );
+
+test('only normalized assets with the requested ID can reach a draft', async () => {
+  const id = '00000000-0000-4000-8000-000000000010';
+  const asset = { id, width: 1600, height: 800, mediaType: 'image/jpeg' };
+  const pick = (payload: unknown) =>
+    createNativeLibraryFiles(
+      moduleWith({ importImage: resolved(payload) }).module,
+    ).importImage('photos', id);
+  expect(await pick({ status: 'imported', ...asset })).toEqual({
+    kind: 'imported',
+    asset,
+  });
+  expect(await pick({ status: 'cancelled' })).toEqual({ kind: 'cancelled' });
+  for (const bad of [
+    { width: 1601 },
+    { height: 0 },
+    { width: 1.2 },
+    { id: 'other' },
+    { mediaType: 'image/svg+xml' },
+  ]) {
+    expect(await pick({ status: 'imported', ...asset, ...bad })).toEqual({
+      kind: 'failed',
+    });
+  }
+});

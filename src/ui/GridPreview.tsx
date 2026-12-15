@@ -2,7 +2,8 @@
  * @format
  */
 
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
+import { CardImage } from './CardImage';
 import { useTheme } from './theme';
 import { radius, spacing } from './tokens';
 
@@ -11,6 +12,7 @@ export type PreviewCard = {
   row: number;
   column: number;
   label: string;
+  image?: ImageSourcePropType;
 };
 
 type GridPreviewProps = {
@@ -31,10 +33,15 @@ const PREVIEW_LABEL_SIZE = 11;
  * Dynamic Type, since the thumbnail keeps its size; the stored label is
  * never changed. The preview fills the area it is given.
  */
-export function GridPreview({ rows, columns, cards, testID }: GridPreviewProps) {
+export function GridPreview({
+  rows,
+  columns,
+  cards,
+  testID,
+}: GridPreviewProps) {
   const { colors } = useTheme();
-  const labels = new Map(
-    cards.map(card => [`${card.row},${card.column}`, card.label]),
+  const cells = new Map(
+    cards.map(card => [`${card.row},${card.column}`, card]),
   );
 
   return (
@@ -52,14 +59,14 @@ export function GridPreview({ rows, columns, cards, testID }: GridPreviewProps) 
           style={styles.row}
         >
           {Array.from({ length: columns }, (__, column) => {
-            const label = labels.get(`${row},${column}`);
+            const card = cells.get(`${row},${column}`);
             return (
               <View
                 key={column}
                 testID={testID && `${testID}-cell-${row}-${column}`}
                 style={[
                   styles.cell,
-                  label === undefined
+                  card === undefined
                     ? [styles.empty, { borderColor: colors.card.emptyBorder }]
                     : {
                         backgroundColor: colors.card.surface,
@@ -67,15 +74,25 @@ export function GridPreview({ rows, columns, cards, testID }: GridPreviewProps) 
                       },
                 ]}
               >
-                {label === undefined ? null : (
-                  <Text
-                    numberOfLines={2}
-                    ellipsizeMode="tail"
-                    allowFontScaling={false}
-                    style={[styles.label, { color: colors.card.label }]}
-                  >
-                    {label}
-                  </Text>
+                {card === undefined ? null : (
+                  <>
+                    {card.image ? (
+                      <View style={styles.picture}>
+                        <CardImage
+                          testID="grid-preview-image"
+                          source={card.image}
+                        />
+                      </View>
+                    ) : null}
+                    <Text
+                      numberOfLines={card.image ? 1 : 2}
+                      ellipsizeMode="tail"
+                      allowFontScaling={false}
+                      style={[styles.label, { color: colors.card.label }]}
+                    >
+                      {card.label}
+                    </Text>
+                  </>
                 )}
               </View>
             );
@@ -105,6 +122,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
   },
+  picture: { flex: 1, width: '100%', overflow: 'hidden' },
   empty: {
     borderStyle: 'dashed',
   },

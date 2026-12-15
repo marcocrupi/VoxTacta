@@ -7,12 +7,10 @@ data, invariants and delivery order are in [ARCHITECTURE.md](ARCHITECTURE.md),
 [DATA_MODEL.md](DATA_MODEL.md), [INVARIANTS.md](INVARIANTS.md) and
 [ROADMAP.md](ROADMAP.md).
 
-Implemented: the Design System Foundation, the M1 communication core and,
-pending independent review, the M2A grid library: a persistent list of named
-grids, communication with any of them, and a basic editor for grids and text
-cards ([ROADMAP.md](ROADMAP.md#m2a-persistent-grid-library-and-basic-editor)).
-The temporary demonstration grid of the DSF and M1 is removed. Images, backup
-and settings do not exist yet.
+Implemented through M2A.2: the Design System Foundation, communication,
+a persistent grid library and basic editing. M4A adds optional local images
+and awaits independent review. Physical gates remain open. Backup and
+settings are still planned.
 
 ## Status labels
 
@@ -69,6 +67,8 @@ Authorities cited:
 - **PO M2A.1** (2026-12-15) scopes speech errors to one visit and requires
   draft retention, duplicate submission protection, version checks on both
   documents and confirmation of uncertain writes (D8, D11).
+- **PO M4A** (2026-12-15) authorizes optional images before advanced editing,
+  with the existing editor, schema and native storage module.
 
 Recommendations attached to open decisions come from the Phase 00D exploration.
 They are not approved.
@@ -132,10 +132,10 @@ Personal Voice. None of it is implemented unless the PO approves it.
 | D12 | Voice                                     | Open; M1 rule by PO M1.1       |
 | D13 | Interface language                        | Approved (PO M1, PO M1.1)      |
 | D14 | Presentation                              | Approved (revised by PO DSF.1) |
-| D15 | Images                                    | Open                           |
+| D15 | Images                                    | Approved (PO M4A)              |
 | D16 | Backup and restore                        | Partly approved                |
 | D17 | Native code and integration configuration | Approved; VoxStorage in M2A    |
-| D18 | Data limits                               | Partly approved (PO M2A)       |
+| D18 | Data limits                               | Partly approved (M2A, M4A)     |
 | D19 | Device backups and cloud                  | Approved                       |
 
 Approved decisions can still have open follow-up questions, listed with each
@@ -295,7 +295,7 @@ follow-ups have no authority yet: only the PO can decide them.
   stanco, without images. It is written only when the absence of data is
   positively established, and it is not recreated when the user deletes the
   last grid (D3).
-- **Open:** starter images (M4).
+- **Open:** starter images. M4A leaves the starter unchanged.
 
 ### D11: Deletions and save failures
 
@@ -320,8 +320,10 @@ follow-ups have no authority yet: only the PO can decide them.
     evidence ([DATA_MODEL.md](DATA_MODEL.md#recovery-actions)).
   - There is no automatic destructive reset. The wording is in the Italian
     catalog (`src/i18n/it.ts`).
-- **Open:** undo; which further actions count as destructive (for example
-  removing or replacing a card's image, M4); a way forward when only stored
+- **M4A implementation:** changing or clearing the image edits only the draft.
+  Add or Save confirms it. Cancel leaves the stored card unchanged. No file
+  is deleted by the action. The existing card and grid confirmations remain.
+- **Open:** undo and any further confirmation policy, a way forward when only stored
   data that is not a document survives (see
   [DATA_MODEL.md](DATA_MODEL.md#limitations-of-m2a)).
 
@@ -412,11 +414,16 @@ follow-ups have no authority yet: only the PO can decide them.
 
 ### D15: Images
 
-- **Status:** Open.
-- **Open:** whether a card's image is optional; image-only cards (speech needs a
-  label); maximum pixel size; removing metadata such as location; image sources
-  (photo library, files, camera).
-- **Recommendation:** remove metadata; keep the label required.
+- **Status:** Approved for M4A by PO M4A.
+- Every card has a required spoken label and may have one image. Add,
+  replace or remove it in the card editor. Select through Photos or Files
+  without broad library access. No camera, search, catalog or generation.
+- Show the image above the label and preserve the complete spoken label,
+  fixed coordinates and text-only behavior. Missing images must leave the
+  card usable. Editor, Home and communication use the same local asset.
+- Keep a private offline copy, oriented, proportional, with transparency
+  preserved and long edge at most 1600 pixels. Discard original metadata.
+  Only system providers may need connectivity to retrieve a selection.
 
 ### D16: Backup and restore
 
@@ -455,7 +462,9 @@ follow-ups have no authority yet: only the PO can decide them.
   at most 16 MiB of UTF-8. Their rationale is in
   [DATA_MODEL.md](DATA_MODEL.md#limits). The 120-second speech ceiling (D6)
   stays: a 500-character label is spoken well within it.
-- **Open:** image pixel size and file size (M4); total storage.
+- **M4A:** PO M4A sets the normalized edge at 1600 pixels maximum. Technical
+  input and encoding limits are in [DATA_MODEL.md](DATA_MODEL.md#images).
+- **Open:** total storage.
 
 ### D19: Device backups and cloud
 

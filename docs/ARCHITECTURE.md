@@ -14,7 +14,8 @@ from M1 `speech`, `communicate`, `i18n`, the composition root in `app` and the
 VoxSpeech native module (PO M1), and from M2A `library` (without images and
 migrations), `editor` (Home and the basic editor), the screen selection in
 `app` and the document functions of the VoxStorage native module (PO M2A).
-M2A removed the temporary demonstration grid.
+M2A removed the temporary demonstration grid. PO M4A extends these modules
+with optional card images, without changing the schema or dependencies.
 
 ## Principles (Approved)
 
@@ -43,7 +44,7 @@ M2A removed the temporary demonstration grid.
 | `library`     | Document types, validation, pure operations, migrations and starter content (D10). The store that loads, commits and publishes the document and collects unused images. `LibraryFiles` and its native adapter. | The durable document and its load state |
 | `speech`      | The D6 policy, the playback state, `Speaker` and its native adapter.                                                                                                                                           | Which card is speaking                  |
 | `communicate` | Communication screen: shows grids and turns card activations into speech requests.                                                                                                                             | Ephemeral UI state                      |
-| `editor`      | Home, the list of grids, and the editing screens: creates, renames and deletes grids, adds, changes and deletes cards; later moves cards and imports images through `library`.                                 | Unsaved drafts                          |
+| `editor`      | Home, the list of grids, and the editing screens: creates, renames and deletes grids, adds, changes and deletes cards; imports images through `library`. Moving cards is deferred.                                 | Unsaved drafts                          |
 | `settings`    | Settings screen. Its content depends on D12 and D14.                                                                                                                                                           | Unsaved drafts                          |
 | `ui`          | Design tokens and shared presentational components, driven by plain props, including the grid geometry and the card grid, which both communication and editing show (PO DSF).                                  | Nothing                                 |
 | `i18n`        | Typed catalog of interface strings and its lookup function. Card labels are user content and never pass through it.                                                                                            | Nothing                                 |
@@ -132,7 +133,7 @@ Shapes, fixed by the milestone that implements them:
   tests run the real policy against the fake (`testing/FakeSpeaker.ts`). The
   controller names requests with ids unique in the JavaScript runtime and
   ignores every event that is not about its current request (S-4).
-- **`LibraryFiles`** (implemented in M2A without images,
+- **`LibraryFiles`** (implemented in M2A and M4A,
   `src/library/LibraryFiles.ts`): `readDocuments()` gives each document as
   missing, unreadable, not text or its text; `writeDocument(kind, text)`
   replaces one document atomically and reports written, failed or unknown;
@@ -141,7 +142,7 @@ Shapes, fixed by the milestone that implements them:
   identifier. Every call settles and none rejects; calls run in order on one
   queue (P-15). The commit protocol, which writes the recovery document and
   then the current one, is in the store, in TypeScript (principle 6): this
-  replaces the earlier proposal of one native call committing both. M4 adds
+  replaces the earlier proposal of one native call committing both. M4A adds
   importing an image as an immutable asset, listing and deleting image files
   and an image's display location. JavaScript refers to files by kind or asset
   identifier and never sends file paths to native code. The fake is
@@ -153,7 +154,7 @@ Shapes, fixed by the milestone that implements them:
 | Module       | Responsibility                                                                                                                                                                                                                                                        |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `VoxSpeech`  | Speech synthesis with `AVSpeechSynthesizer`: speak, stop, and completion, cancellation and failure events. Audio session and system interruptions.                                                                                                                    |
-| `VoxStorage` | Reading documents; atomic replacement of one document; keeping a damaged document as evidence; listing the stored files (M2A). Image import (system picker for the sources D15 approves, orientation, resizing, re-encoding); deleting and locating image files (M4). |
+| `VoxStorage` | Reading documents; atomic replacement of one document; keeping a damaged document as evidence; listing the stored files (M2A). Image import (system picker for the sources D15 approves, orientation, resizing, re-encoding); deleting and locating image files (M4A). |
 
 Both are app-level Turbo Native Modules generated with Codegen, written in
 Swift with the minimal Objective-C++ that Codegen and interoperability require
@@ -250,7 +251,24 @@ Swift with the minimal Objective-C++ that Codegen and interoperability require
 
 ### VoxStorage (implemented in M2A)
 
-The document functions only; image functions come with M4.
+M4A adds `importImage(source, id)`, `imagesDirectory()` and `collectImages(keep)`.
+The adapter derives local display URLs only from the native directory,
+validated IDs and media types. No path is persisted or supplied by the editor.
+The store computes the protected IDs on first load and sends them as a JSON
+array. Native code recognizes owned file names and enforces the one-shot
+window. See [Images](DATA_MODEL.md#images).
+
+The native picker runs on the main queue. Provider reads use their temporary
+access. The store serializes the whole interaction. Only the storage queue
+can publish an asset. An intervening storage operation invalidates a pending
+selection before it can write, including across bridge reloads. A picker
+has no user deadline. Provider timeout or failure leaves the draft unchanged.
+The 30-second storage call timeout below excludes interactive import.
+
+The image engine uses `lstat` for app-private paths under the existing
+`C617.1` declaration in `PrivacyInfo.xcprivacy`
+([Apple required reasons](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacyaccessedapitypes/nsprivacyaccessedapitype)).
+Provider input uses bounded reads without querying file timestamps.
 
 - **Codegen:** module `VoxStorage` with class `VoxStorage` in the same
   `codegenConfig`. The specification is `src/library/NativeVoxStorage.ts`:
@@ -265,7 +283,7 @@ The document functions only; image functions come with M4.
   Objective-C++ TurboModule that only forwards calls; `VoxStorageSystem.swift`,
   the `VoxStorageNative` facade with the storage queue, the logs and the
   Debug-only fault injection; `VoxStorageEngine.swift`, the file operations
-  with POSIX calls in Foundation only, which the `VoxTactaTests` unit tests run
+  with POSIX calls, Foundation and ImageIO, which the `VoxTactaTests` unit tests run
   in a temporary directory.
 - **Ordering:** one serial queue (`it.marcocrupi.voxtacta.storage`) and one
   engine for the whole process, shared by every module instance, so that a

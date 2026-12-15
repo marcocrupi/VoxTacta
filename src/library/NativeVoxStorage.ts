@@ -28,10 +28,14 @@
  * - inspectStore(): { status: 'listed', documents, images } with the names
  *   in the VoxTacta directory and in images/ (a missing directory lists as
  *   empty), or { status: 'failed', detail }.
+ * - importImage(source, id): single selection, then queued normalization and
+ *   exclusive publication. Only 'imported' includes asset metadata.
+ * - collectImages(keep): first read only, JSON array of protected IDs.
+ * - imagesDirectory(): synchronous file URL, no disk access.
  * - generateIdentifier(): a new random UUID (NSUUID), synchronously. (Not
  *   "newIdentifier": an Objective-C method named new... returns a retained
  *   object under ARC, which React Native's method invocation would leak.)
- * - Nothing is ever deleted, except a temporary file whose write failed.
+ * - Only owned temporaries and unreferenced assets are eligible for deletion.
  *
  * After a native rename or directory flush with an unknown outcome, the
  * next read first synchronizes the directory on the same queue. Both files
@@ -67,10 +71,21 @@ export type ListingPayload = {
   detail?: string;
 };
 
+export type ImagePayload = {
+  status: string;
+  id?: string;
+  width?: number;
+  height?: number;
+  mediaType?: string;
+};
+
 export interface Spec extends TurboModule {
   readDocuments(): Promise<DocumentsPayload>;
   writeDocument(kind: string, text: string): Promise<OutcomePayload>;
   preserveDocument(kind: string, evidenceId: string): Promise<OutcomePayload>;
+  importImage(source: string, id: string): Promise<ImagePayload>;
+  collectImages(keep: string): Promise<OutcomePayload>;
+  imagesDirectory(): string;
   inspectStore(): Promise<ListingPayload>;
   generateIdentifier(): string;
 }

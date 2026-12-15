@@ -18,10 +18,12 @@ import type {
   DocumentRead,
   DocumentReads,
   LibraryFiles,
+  ImageImport,
   PreserveResult,
   StoreListing,
   WriteResult,
 } from './LibraryFiles';
+import { isIdentifier } from './validation';
 import { MAX_DOCUMENT_BYTES } from './limits';
 import NativeVoxStorage, { type Spec } from './NativeVoxStorage';
 
@@ -72,7 +74,10 @@ function readOf(value: unknown): DocumentRead {
 
 function readsOf(value: unknown): DocumentReads {
   const payload = fields(value);
-  return { current: readOf(payload.current), recovery: readOf(payload.recovery) };
+  return {
+    current: readOf(payload.current),
+    recovery: readOf(payload.recovery),
+  };
 }
 
 function writeOf(value: unknown): WriteResult {
@@ -159,6 +164,27 @@ function call<T>(
   });
 }
 
+function imageOf(value: unknown, requested: string): ImageImport {
+  const { status, id, width, height, mediaType } = fields(value);
+  if (status === 'cancelled') {
+    return { kind: 'cancelled' };
+  }
+  function dimension(n: unknown): n is number {
+    return typeof n === 'number' && Number.isInteger(n) && n > 0 && n <= 1600;
+  }
+  if (
+    status === 'imported' &&
+    id === requested &&
+    isIdentifier(id) &&
+    dimension(width) &&
+    dimension(height) &&
+    (mediaType === 'image/png' || mediaType === 'image/jpeg')
+  ) {
+    return { kind: 'imported', asset: { id, width, height, mediaType } };
+  }
+  return { kind: 'failed' };
+}
+
 /** A LibraryFiles over the VoxStorage module. */
 export function createNativeLibraryFiles(
   module: Spec | null | undefined = NativeVoxStorage,
@@ -170,8 +196,14 @@ export function createNativeLibraryFiles(
       kind: 'unreadable',
       detail: 'moduleUnavailable',
     };
-    const unavailable = { kind: 'failed', detail: 'moduleUnavailable' } as const;
+    const unavailable = {
+      kind: 'failed',
+      detail: 'moduleUnavailable',
+    } as const;
     return {
+      importImage: async () => ({ kind: 'failed' }),
+      collectImages: async () => {},
+      imageUri: () => '',
       readDocuments: () =>
         Promise.resolve({ current: unreadable, recovery: unreadable }),
       writeDocument: () => Promise.resolve(unavailable),
@@ -183,7 +215,39 @@ export function createNativeLibraryFiles(
     };
   }
 
+  let directory: string | undefined;
   return {
+    imageUri: asset => {
+      try {
+        directory ??= module.imagesDirectory();
+        if (directory?.startsWith('file:///') && isIdentifier(asset.id)) {
+          return (
+            directory +
+            asset.id +
+            (asset.mediaType === 'image/png' ? '.png' : '.jpg')
+          );
+        }
+      } catch {
+        // The view can still show the label and the unavailable placeholder.
+      }
+      return '';
+    },
+    importImage: async (source, id) => {
+      // No deadline while the user is choosing. Native bounds provider work.
+      try {
+        return imageOf(await module.importImage(source, id), id);
+      } catch {
+        return { kind: 'failed' };
+      }
+    },
+    collectImages: keep =>
+      call<void>(
+        () => module.collectImages(JSON.stringify(keep)),
+        () => undefined,
+        undefined,
+        undefined,
+        timeoutMs,
+      ),
     readDocuments: () =>
       call(
         () => module.readDocuments(),

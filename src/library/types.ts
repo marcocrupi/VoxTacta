@@ -41,7 +41,7 @@ export type GridV1 = {
   readonly cards: readonly CardV1[];
 };
 
-/** An immutable image file (M4); M2A writes none. */
+/** An immutable image file. */
 export type ImageAssetV1 = {
   readonly id: ImageId;
   readonly mediaType: 'image/jpeg' | 'image/png';

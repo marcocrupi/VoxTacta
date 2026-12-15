@@ -1,8 +1,10 @@
 import Darwin
 import Foundation
+import ImageIO
+import UniformTypeIdentifiers
 
 // The VoxStorage engine: the library files in one directory, with POSIX
-// calls only (Foundation for paths and the directory creation), so that the
+// file operations and ImageIO for bounded card image normalization, so that the
 // VoxTactaTests unit tests run it unchanged on real files. It is not thread
 // safe: VoxStorageNative (VoxStorageSystem.swift) runs every call on one
 // serial queue. Product rules (what a state means, what to write) are in
@@ -307,6 +309,135 @@ final class VoxStorageEngine {
     }
   }
 
+  // MARK: Immutable card images
+
+  struct ImageAsset {
+    let mediaType: String
+    let width: Int
+    let height: Int
+  }
+
+  var imagesDirectory: URL { root.appendingPathComponent("images", isDirectory: true) }
+
+  private static let imageByteLimit = 32 * 1024 * 1024
+
+  private static func imageID(_ id: String) -> Bool {
+    isIdentifier(id) && id[id.index(id.startIndex, offsetBy: 14)] == "4"
+      && "89ab".contains(id[id.index(id.startIndex, offsetBy: 19)])
+  }
+
+  /// Read through EOF, including one sentinel byte. No trust in provider size metadata.
+  static func boundedImageData(_ url: URL) throws -> Data? {
+    guard url.isFileURL else { return nil }
+    let file = try FileHandle(forReadingFrom: url)
+    defer { try? file.close() }
+    let limit = imageByteLimit
+    var data = Data()
+    while let chunk = try file.read(upToCount: min(65536, limit + 1 - data.count)), !chunk.isEmpty {
+      data.append(chunk)
+      if data.count > limit { return nil }
+    }
+    return data
+  }
+
+  func importImage(_ data: Data, id: String) -> ImageAsset? {
+    guard Self.imageID(id), !data.isEmpty, data.count <= Self.imageByteLimit,
+      let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
+      let type = CGImageSourceGetType(source) as String?,
+      [UTType.jpeg, .png, .heic, .heif, .webP].contains(where: { $0.identifier == type }),
+      CGImageSourceGetCount(source) > 0 else { return nil }
+    let index = CGImageSourceGetPrimaryImageIndex(source)
+    guard let props = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any],
+      let width = props[kCGImagePropertyPixelWidth] as? Int,
+      let height = props[kCGImagePropertyPixelHeight] as? Int,
+      (1...20000).contains(width), (1...20000).contains(height),
+      width * height <= 64000000 else { return nil }
+    let options: [CFString: Any] = [
+      kCGImageSourceCreateThumbnailFromImageAlways: true,
+      kCGImageSourceCreateThumbnailWithTransform: true,
+      kCGImageSourceThumbnailMaxPixelSize: min(1600, max(width, height)),
+      kCGImageSourceShouldCacheImmediately: true,
+    ]
+    guard let image = CGImageSourceCreateThumbnailAtIndex(source, index, options as CFDictionary),
+      max(image.width, image.height) <= 1600,
+      CGImageSourceGetStatusAtIndex(source, index) == .statusComplete else { return nil }
+
+    // Render pixels into a fresh 8-bit sRGB bitmap. Never copy EXIF, GPS,
+    // ancillary data, source color profiles or an embedded preview.
+    let alpha = (props[kCGImagePropertyHasAlpha] as? Bool == true)
+      || ![CGImageAlphaInfo.none, .noneSkipFirst, .noneSkipLast].contains(image.alphaInfo)
+    let bitmap: CGImageAlphaInfo = alpha ? .premultipliedLast : .noneSkipLast
+    guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+      let context = CGContext(data: nil, width: image.width, height: image.height,
+        bitsPerComponent: 8, bytesPerRow: 0, space: space, bitmapInfo: bitmap.rawValue)
+    else { return nil }
+    context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+    let output = NSMutableData()
+    let format: UTType = alpha ? .png : .jpeg
+    guard let pixels = context.makeImage(),
+      let destination = CGImageDestinationCreateWithData(output, format.identifier as CFString, 1, nil)
+    else { return nil }
+    CGImageDestinationAddImage(destination, pixels,
+      alpha ? nil : [kCGImageDestinationLossyCompressionQuality: 0.88] as CFDictionary)
+    guard CGImageDestinationFinalize(destination), output.length <= 12 * 1024 * 1024,
+      publishImage(output as Data, id: id, suffix: alpha ? ".png" : ".jpg") else { return nil }
+    return ImageAsset(mediaType: alpha ? "image/png" : "image/jpeg", width: image.width, height: image.height)
+  }
+
+  private func publishImage(_ data: Data, id: String, suffix: String) -> Bool {
+    do {
+      try FileManager.default.createDirectory(at: imagesDirectory, withIntermediateDirectories: true)
+    } catch { return false }
+    guard isDirectory(imagesDirectory) else { return false }
+    for ext in [".jpg", ".png"] {
+      var info = stat()
+      guard lstat(path("images/" + id + ext), &info) == -1, errno == ENOENT else { return false }
+    }
+    let temp = path("images/" + Self.temporaryPrefix + Self.generateIdentifier())
+    let fd = Darwin.open(temp, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0o600)
+    guard fd >= 0 else { return false }
+    let success = writeAll(fd, Array(data)) == nil && fault("import", .syncTemporary) == nil && flush(fd) == nil
+    guard Darwin.close(fd) == 0, success,
+      fault("import", .rename) == nil,
+      renamex_np(temp, path("images/" + id + suffix), UInt32(RENAME_EXCL)) == 0 else {
+      unlink(temp)
+      return false
+    }
+    // Even on an ambiguous flush the file is at worst an orphan. Never
+    // grant a draft a reference or undo a rename on an uncertain outcome.
+    return fault("import", .syncDirectory) == nil && flushDirectory(imagesDirectory) == nil
+      && flushDirectory() == nil
+  }
+
+  private func isDirectory(_ url: URL) -> Bool {
+    var info = stat()
+    return lstat(url.path, &info) == 0 && info.st_mode & S_IFMT == S_IFDIR
+  }
+
+  func collectImages(keeping ids: Set<String>) {
+    guard !needsConfirmation, ids.allSatisfy(Self.imageID), isDirectory(root),
+      isDirectory(imagesDirectory) || (Darwin.access(imagesDirectory.path, F_OK) != 0 && errno == ENOENT),
+      case .listed(let documents, let images) = inspect() else { return }
+    func removeRegular(_ directory: URL, _ name: String) {
+      let file = directory.appendingPathComponent(name).path
+      var info = stat()
+      if lstat(file, &info) == 0, info.st_mode & S_IFMT == S_IFREG {
+        unlink(file)
+      }
+    }
+    func temporary(_ name: String) -> Bool {
+      name.hasPrefix(Self.temporaryPrefix) && Self.imageID(String(name.dropFirst(Self.temporaryPrefix.count)))
+    }
+    for name in documents where temporary(name) { removeRegular(root, name) }
+    for name in images {
+      let id = String(name.dropLast(4))
+      if temporary(name) || ((name.hasSuffix(".jpg") || name.hasSuffix(".png"))
+        && Self.imageID(id) && !ids.contains(id)) {
+        removeRegular(imagesDirectory, name)
+      }
+    }
+  }
+
   // MARK: System calls
 
   private struct SystemError: Error {
@@ -369,8 +500,8 @@ final class VoxStorageEngine {
     return fsync(fd) == 0 ? nil : errno
   }
 
-  private func flushDirectory() -> Int32? {
-    let fd = Darwin.open(root.path, O_RDONLY | O_DIRECTORY | O_CLOEXEC)
+  private func flushDirectory(_ directory: URL? = nil) -> Int32? {
+    let fd = Darwin.open((directory ?? root).path, O_RDONLY | O_DIRECTORY | O_CLOEXEC)
     if fd < 0 {
       return errno
     }

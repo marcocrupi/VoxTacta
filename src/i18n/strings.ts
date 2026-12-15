@@ -121,6 +121,15 @@ export type Strings = {
   cellPosition: (row: number, column: number) => string;
   cardLabelField: string;
   cardLabelHelp: string;
+  imageAdd: string;
+  imageReplace: string;
+  imagePhotos: string;
+  imageFiles: string;
+  imageRemove: string;
+  imagePreview: string;
+  imageMissing: string;
+  imageLoading: string;
+  imageError: string;
   addAction: string;
   deleteCardAction: string;
   deleteCardTitle: string;

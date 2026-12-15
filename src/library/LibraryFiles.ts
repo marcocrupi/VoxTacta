@@ -20,6 +20,14 @@
  * @format
  */
 
+import type { ImageAssetV1 } from './types';
+
+export type ImageSource = 'photos' | 'files';
+export type ImageImport =
+  | { readonly kind: 'imported'; readonly asset: ImageAssetV1 }
+  | { readonly kind: 'cancelled' }
+  | { readonly kind: 'failed' };
+
 /** The current document (library.json) or the recovery document. */
 export type DocumentKind = 'current' | 'recovery';
 
@@ -85,6 +93,12 @@ export type StoreListing =
   | { readonly kind: 'failed'; readonly detail: string };
 
 export interface LibraryFiles {
+  /** Only a fully published, immutable asset can be returned. */
+  importImage(source: ImageSource, id: string): Promise<ImageImport>;
+  /** Best effort, at safe startup only. */
+  collectImages(keep: readonly string[]): Promise<void>;
+  /** Local location only. No file read or availability claim. */
+  imageUri(asset: ImageAssetV1): string;
   /** Reads both documents. */
   readDocuments(): Promise<DocumentReads>;
   /** Replaces a document atomically with the given text. */

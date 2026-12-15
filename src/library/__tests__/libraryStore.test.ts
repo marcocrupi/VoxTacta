@@ -183,7 +183,7 @@ describe('first launch (D10, V-R7)', () => {
     const store = await storeOver(files);
 
     expect(shownDocument(store).grids).toEqual([]);
-    expect(changes(files)).toEqual([]);
+    expect(changes(files)).toEqual(['collect']);
   });
 });
 
@@ -222,8 +222,9 @@ describe('loading every pair of file states (V-R1)', () => {
 
             const snapshot = store.getSnapshot();
             expect(snapshot.status).toBe(expected(current, recovery));
-            // Loading never writes, renames or deletes anything.
-            expect(changes(files)).toEqual([]);
+            const safe = current === 'VALID' && (recovery === 'VALID' || recovery === 'MISSING');
+            expect(changes(files)).toEqual(safe ? ['collect'] : []);
+            expect(files.images).toEqual(safe ? [] : [`${idNumber(9)}.png`]);
             expect(files.files.current).toBe(currentFile);
             expect(files.files.recovery).toBe(recoveryFile);
             if (snapshot.status === 'recoveryRequired') {
@@ -251,7 +252,7 @@ describe('commits', () => {
     const outcome = await store.createGrid({ name: 'Scuola', rows: 3, columns: 4 });
 
     expect(outcome).toEqual({ status: 'saved', createdId: expect.any(String) });
-    expect(changes(files)).toEqual(['write recovery', 'write current']);
+    expect(changes(files)).toEqual(['collect', 'write recovery', 'write current']);
     expect(fileDocument(files.files.recovery)).toEqual(before);
     const after = shownDocument(store);
     expect(fileDocument(files.files.current)).toEqual(after);
@@ -303,7 +304,7 @@ describe('commits', () => {
       status: 'rejected',
       failure: { ok: false, reason: 'invalidName', problem: 'blank' },
     });
-    expect(changes(files)).toEqual([]);
+    expect(changes(files)).toEqual(['collect']);
     expect(shownDocument(store)).toBe(before);
   });
 
@@ -312,7 +313,7 @@ describe('commits', () => {
     const store = await storeOver(files);
 
     expect(await store.renameGrid(CASA, ' Casa ')).toEqual({ status: 'saved' });
-    expect(changes(files)).toEqual([]);
+    expect(changes(files)).toEqual(['collect']);
   });
 
   test('deleting the last grid saves an empty library', async () => {
@@ -371,7 +372,7 @@ describe('a failed write at each commit step (V-R2)', () => {
     expect(shownDocument(store)).toBe(before);
     expect(files.files.current).toEqual(SAMPLE);
     expect(files.files.recovery).toBe(recoveryBefore);
-    expect(changes(files)).toEqual(['write recovery']);
+    expect(changes(files)).toEqual(['collect', 'write recovery']);
 
     expect(await store.renameGrid(CASA, 'Cucina')).toEqual({ status: 'saved' });
     expect(gridNames(fileDocument(files.files.current))).toEqual(['Cucina', 'Vuota']);
@@ -393,6 +394,7 @@ describe('a failed write at each commit step (V-R2)', () => {
 
     expect(await store.renameGrid(CASA, 'Cucina')).toEqual({ status: 'saved' });
     expect(changes(files)).toEqual([
+      'collect',
       'write recovery',
       'write current',
       'write current',
@@ -846,7 +848,7 @@ test('retry cannot release a visible candidate without its expected recovery cop
   files.files.recovery = SAMPLE;
   await store.retry();
   expect(gridNames(shownDocument(store))[0]).toBe('Nuova');
-  expect(changes(files)).toEqual(['write recovery', 'write current']);
+  expect(changes(files)).toEqual(['collect', 'write recovery', 'write current']);
 });
 
 describe.each(['current', 'recovery'] as const)(
@@ -1033,4 +1035,104 @@ test('a restore requested while blocked cannot run behind a read-only retry', as
     canRestore: true,
     problem: { cause: 'restoreFailed' },
   });
+});
+
+describe('V-R6: launch collection and shared images', () => {
+  function shared(n: number): LibraryDocument {
+    const id = idNumber(n);
+    const doc = sampleDocument();
+    return {
+      ...doc,
+      images: [{ id, mediaType: 'image/png', width: 8, height: 4 }],
+      grids: doc.grids.map(grid => ({
+        ...grid,
+        cards: grid.cards.map(card => ({ ...card, imageId: id })),
+      })),
+    };
+  }
+  test('protects the union by ID, including recovery only, then collects only at next safe launch', async () => {
+    const files = savedFiles();
+    files.files.current = stored(shared(10));
+    files.files.recovery = stored(shared(11));
+    const current = `${idNumber(10)}.png`;
+    const recovery = `${idNumber(11)}.png`;
+    files.images = [current, recovery, 'other.png', `${idNumber(12)}.jpg`];
+    const store = await storeOver(files);
+    expect(files.images).toEqual([current, recovery, 'other.png']);
+    expect(await store.deleteCard(CASA, SI)).toMatchObject({ status: 'saved' });
+    expect(shownDocument(store).images).toEqual(shared(10).images);
+    expect(await store.deleteGrid(CASA)).toMatchObject({ status: 'saved' });
+    expect(shownDocument(store).images).toEqual([]);
+    expect(files.images).toEqual([current, recovery, 'other.png']);
+    files.restart();
+    await storeOver(files);
+    expect(files.images).toEqual([current, 'other.png']);
+  });
+  test('failed first load then retry cannot collect', async () => {
+    const files = savedFiles();
+    files.images = [`${idNumber(12)}.png`];
+    files.nextReadFails = true;
+    const store = await storeOver(files);
+    await store.retry();
+    expect(store.getSnapshot().status).toBe('ready');
+    expect(files.images).toHaveLength(1);
+  });
+  test('editing or removing the last reference updates only the current manifest', async () => {
+    const files = savedFiles();
+    files.files.current = stored(shared(10));
+    const store = await storeOver(files);
+    for (const card of shared(10).grids[0].cards) {
+      expect(
+        await store.editCard(CASA, card.id, card.label, null),
+      ).toMatchObject({ status: 'saved' });
+    }
+    expect(shownDocument(store).images).toEqual([]);
+    expect(fileDocument(files.files.recovery).images).toEqual(
+      shared(10).images,
+    );
+  });
+});
+
+test('a queued add cannot substitute an unimported asset after submission', async () => {
+  const files = savedFiles();
+  const store = await storeOver(files);
+  const request = {
+    row: 0,
+    column: 1,
+    label: 'Acqua',
+    image: null as LibraryDocument['images'][number] | null,
+  };
+  const saving = store.addCard(CASA, request);
+  request.image = {
+    id: idNumber(9),
+    mediaType: 'image/png',
+    width: 2,
+    height: 3,
+  };
+  expect(await saving).toMatchObject({ status: 'saved' });
+  expect(shownDocument(store).images).toEqual([]);
+  expect(await store.editCard(CASA, SI, 'Sì', request.image)).toMatchObject({
+    status: 'notSaved',
+  });
+});
+
+test('reload cannot reclaim a completed import waiting for its document', async () => {
+  const files = savedFiles();
+  const first = await storeOver(files);
+  files.nextImage = {
+    kind: 'imported',
+    asset: {
+      id: idNumber(0x9000),
+      mediaType: 'image/png',
+      width: 10,
+      height: 20,
+    },
+  };
+  const result = await first.importImage('photos');
+  expect(result.kind).toBe('imported');
+  await storeOver(files);
+  expect(files.images).toEqual([`${idNumber(0x9000)}.png`]);
+  files.restart();
+  await storeOver(files);
+  expect(files.images).toEqual([]);
 });

@@ -19,7 +19,12 @@
  * @format
  */
 
-import type { DocumentReads, LibraryFiles } from './LibraryFiles';
+import type {
+  DocumentReads,
+  ImageImport,
+  ImageSource,
+  LibraryFiles,
+} from './LibraryFiles';
 import {
   classifyDocument,
   classifyStore,
@@ -33,14 +38,18 @@ import {
   createGrid,
   deleteCard,
   deleteGrid,
-  editCardLabel,
+  editCard,
   renameGrid,
   type OperationFailure,
   type OperationResult,
 } from './operations';
 import { createStarterDocument } from './starter';
-import type { CardId, GridId, LibraryDocument } from './types';
-import { serializeDocument, validateDocument } from './validation';
+import type { CardId, GridId, ImageAssetV1, LibraryDocument } from './types';
+import {
+  isIdentifier,
+  serializeDocument,
+  validateDocument,
+} from './validation';
 
 /** What the store is doing with a ready library. */
 export type StoreActivity =
@@ -146,6 +155,8 @@ export class LibraryStore {
   private readonly listeners = new Set<() => void>();
   private queue: Promise<unknown> = Promise.resolve();
   private started = false;
+  private images = new Map<string, ImageAssetV1>();
+  private readonly imports = new WeakSet<ImageAssetV1>();
   private durable: Durable | null = null;
   private recovery: RecoveryFile = { state: 'MISSING', text: null };
   /** A reconciliation is in progress: changes are refused. */
@@ -176,7 +187,7 @@ export class LibraryStore {
   start(): void {
     if (!this.started) {
       this.started = true;
-      this.enqueue(() => this.load());
+      this.enqueue(() => this.load(true));
     }
   }
 
@@ -350,12 +361,57 @@ export class LibraryStore {
     return this.mutate(() => deleteGrid(this.latest(), { gridId }));
   }
 
+  imageSource(image: string | ImageAssetV1 | null) {
+    const asset = typeof image === 'string' ? this.images.get(image) : image;
+    return asset ? { uri: this.files.imageUri(asset) } : undefined;
+  }
+
+  importImage(source: ImageSource): Promise<ImageImport> {
+    const before = this.snapshot;
+    return this.enqueue(async (): Promise<ImageImport> => {
+      if (
+        before.status !== 'ready' ||
+        before.activity !== 'idle' ||
+        before !== this.snapshot
+      ) {
+        return { kind: 'failed' };
+      }
+      const id = this.newIdentifier();
+      if (
+        !isIdentifier(id) ||
+        this.images.has(id) ||
+        this.recovery.text?.includes(id)
+      ) {
+        return { kind: 'failed' };
+      }
+      const result = await this.files
+        .importImage(source, id)
+        .catch(() => ({ kind: 'failed' } as const));
+      if (result.kind === 'imported') {
+        if (result.asset.id !== id) {
+          return { kind: 'failed' };
+        }
+        this.imports.add(Object.freeze(result.asset));
+      }
+      return result;
+    });
+  }
+
   addCard(
     gridId: GridId,
-    card: { row: number; column: number; label: string },
+    card: {
+      row: number;
+      column: number;
+      label: string;
+      image?: ImageAssetV1 | null;
+    },
   ): Promise<MutationOutcome> {
+    const submitted = { ...card };
+    if (submitted.image && !this.imports.has(submitted.image)) {
+      return Promise.resolve(NOT_SAVED.blocked);
+    }
     return this.mutate(
-      cardId => addCard(this.latest(), { ...card, gridId, cardId }),
+      cardId => addCard(this.latest(), { ...submitted, gridId, cardId }),
       true,
     );
   }
@@ -364,9 +420,13 @@ export class LibraryStore {
     gridId: GridId,
     cardId: CardId,
     label: string,
+    image?: ImageAssetV1 | null,
   ): Promise<MutationOutcome> {
+    if (image && !this.imports.has(image)) {
+      return Promise.resolve(NOT_SAVED.blocked);
+    }
     return this.mutate(() =>
-      editCardLabel(this.latest(), { gridId, cardId, label }),
+      editCard(this.latest(), { gridId, cardId, label, image }),
     );
   }
 
@@ -429,7 +489,7 @@ export class LibraryStore {
 
   // Loading
 
-  private async load(): Promise<void> {
+  private async load(initial = false): Promise<void> {
     const reads = await this.readDocuments();
     const current = classifyDocument(reads.current);
     const recovery = classifyDocument(reads.recovery);
@@ -440,6 +500,18 @@ export class LibraryStore {
           .inspectStore()
           .catch(() => ({ kind: 'failed', detail: 'exception' } as const)),
       );
+    }
+    // Never on Retry, reconciliation or restore. Finish before publishing ready.
+    if (
+      initial &&
+      current.state === 'VALID' &&
+      (recovery.state === 'MISSING' || recovery.state === 'VALID')
+    ) {
+      const keep = new Set(current.document.images.map(image => image.id));
+      if (recovery.state === 'VALID') {
+        recovery.document.images.forEach(image => keep.add(image.id));
+      }
+      await this.files.collectImages([...keep]).catch(() => {});
     }
     await this.settleLoad(current, recovery, store);
   }
@@ -492,6 +564,9 @@ export class LibraryStore {
   ): void {
     this.interrupted = null;
     this.durable = durable;
+    this.images = new Map(
+      durable.document.images.map(asset => [asset.id, asset]),
+    );
     this.recovery = recovery;
     this.publish({
       status: 'ready',

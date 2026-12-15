@@ -25,7 +25,7 @@ import {
   FakeLibraryFiles,
   textFile,
 } from '../src/library/testing/FakeLibraryFiles';
-import { card, grid, sampleDocument } from '../src/library/testing/fixtures';
+import { card, grid, idNumber, sampleDocument } from '../src/library/testing/fixtures';
 import type { LibraryDocument } from '../src/library/types';
 import {
   parseDocumentText,
@@ -919,4 +919,174 @@ test('a pending Home deletion cannot strand a new draft when it enters recovery'
   await findHome();
   expect(writes(files)).toEqual(['write current']);
   expect(stored(files)).toEqual(sampleDocument());
+});
+
+describe('card images (M4A)', () => {
+  const press = (name: string) =>
+    fireEvent.press(screen.getByRole('button', { name }));
+  const hidden = { includeHiddenElements: true };
+  const first = {
+    id: '00000000-0000-4000-8000-000000009000',
+    mediaType: 'image/png',
+    width: 40,
+    height: 20,
+  } as const;
+  const second = {
+    ...first,
+    id: '00000000-0000-4000-8000-000000009001',
+    mediaType: 'image/jpeg',
+  } as const;
+  async function begin() {
+    const app = await renderApp();
+    await findHome();
+    await press('Modifica Casa');
+    await measure('editor-grid');
+    await press('Ho bisogno di una pausa');
+    app.files.nextImage = { kind: 'imported', asset: first };
+    await press('Foto');
+    expect(screen.getByLabelText('Anteprima della carta')).toHaveProp(
+      'source',
+      { uri: `file:///images/${first.id}.png` },
+    );
+    return app;
+  }
+
+  test('select, save, reopen, preview and speak the full label despite a local image error', async () => {
+    const { files, view } = await begin();
+    expect(writes(files)).toEqual([]);
+    await press('Salva');
+    expect(stored(files).images).toEqual([first]);
+    expect(stored(files).grids[0].cards[1]).toMatchObject({
+      row: 0,
+      column: 2,
+      imageId: first.id,
+    });
+    await view.unmount();
+    files.restart();
+    const { speaker } = await renderApp({ files });
+    await findHome();
+    expect(screen.getByTestId('grid-preview-image', hidden)).toHaveProp(
+      'source',
+      { uri: `file:///images/${first.id}.png` },
+    );
+    await openForCommunication(tileName('Casa', 2, 3, 3));
+    const image = screen.getByTestId('communication-card-image', hidden);
+    expect(image).toHaveProp('resizeMode', 'contain');
+    await fireEvent(image, 'error', { nativeEvent: { error: 'unreadable' } });
+    expect(screen.getByTestId('image-unavailable', hidden)).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Sì' })).toHaveStyle({
+      justifyContent: 'center',
+    });
+    await press('Ho bisogno di una pausa');
+    expect(speaker.requests.map(r => r.text)).toEqual([
+      'Ho bisogno di una pausa',
+    ]);
+    expect(writes(files)).toEqual(['write current']);
+  });
+
+  test('picker cancellation, import failure and edit cancellation preserve the saved image and label', async () => {
+    const { files } = await begin();
+    await press('Salva');
+    await press('Ho bisogno di una pausa');
+    await fireEvent.changeText(
+      screen.getByLabelText(t('cardLabelField')),
+      'Bozza',
+    );
+    files.nextImage = { kind: 'cancelled' };
+    await press('File');
+    expect(screen.queryByRole('alert')).toBeNull();
+    files.nextImage = { kind: 'failed' };
+    await press('Foto');
+    expect(screen.getByRole('alert')).toBeOnTheScreen();
+    expect(screen.getByLabelText(t('cardLabelField'))).toHaveDisplayValue(
+      'Bozza',
+    );
+    expect(screen.getByLabelText('Anteprima della carta')).toHaveProp(
+      'source',
+      { uri: `file:///images/${first.id}.png` },
+    );
+    files.nextImage = { kind: 'imported', asset: second };
+    await press('File');
+    expect(screen.getByLabelText('Anteprima della carta')).toHaveProp(
+      'source',
+      { uri: `file:///images/${idNumber(0x9003)}.jpg` },
+    );
+    await press('Annulla');
+    expect(stored(files).images).toEqual([first]);
+    expect(stored(files).grids[0].cards[1].label).toBe(
+      'Ho bisogno di una pausa',
+    );
+    expect(writes(files)).toEqual(['write current']);
+  });
+
+  test('failed replacement and uncertain removal retain drafts without replay or collection', async () => {
+    const { files } = await begin();
+    await press('Salva');
+    await press('Ho bisogno di una pausa');
+    files.nextImage = { kind: 'imported', asset: second };
+    await press('File');
+    files.planWrite('current', { result: 'failed' });
+    await press('Salva');
+    expect(stored(files).images).toEqual([first]);
+    expect(screen.getByText(t('saveFailed'))).toBeOnTheScreen();
+    await press('Salva');
+    expect(stored(files).images).toEqual([second]);
+    await press('Ho bisogno di una pausa');
+    await press('Rimuovi immagine');
+    files.planWrite('current', { result: 'unknown', applied: false });
+    files.nextReadFails = true;
+    await press('Salva');
+    await screen.findByText(t('recoveryBodyUnconfirmedChange'));
+    expect(files.images).toEqual([`${first.id}.png`, `${second.id}.jpg`]);
+    await press(t('retry'));
+    await screen.findByText(t('saveNotApplied'));
+    expect(screen.queryByLabelText('Anteprima della carta')).toBeNull();
+    expect(stored(files).images).toEqual([second]);
+    await press('Salva');
+    expect(stored(files).images).toEqual([]);
+    expect(stored(files).grids[0].cards[1].imageId).toBeNull();
+    expect(files.files.recovery).toMatchObject({
+      text: expect.stringContaining(second.id),
+    });
+    expect(files.images).toHaveLength(2);
+  });
+
+  test('add with image waits for import and resumes the same asset after an unapplied write', async () => {
+    const { files } = await renderApp();
+    await findHome();
+    await press('Modifica Casa');
+    await measure('editor-grid');
+    await press(t('emptyCellName')(1, 2));
+    await fireEvent.changeText(
+      screen.getByLabelText(t('cardLabelField')),
+      'Ora',
+    );
+    files.hold();
+    files.nextImage = { kind: 'imported', asset: first };
+    // Do not await the held import inside fireEvent.
+    const choose = screen.getByRole('button', { name: 'File' }).props.onClick;
+    await act(async () => {
+      choose();
+    });
+    expect(screen.getByRole('button', { name: t('addAction') })).toBeDisabled();
+    expect(writes(files)).toEqual([]);
+    await act(async () => files.resume());
+    files.planWrite('current', { result: 'unknown', applied: false });
+    files.nextReadFails = true;
+    await press(t('addAction'));
+    await screen.findByText(t('recoveryBodyUnconfirmedChange'));
+    await press(t('retry'));
+    await screen.findByLabelText('Anteprima della carta');
+    expect(stored(files).images).toEqual([]);
+    await press(t('addAction'));
+    expect(stored(files).grids[0].cards[3]).toMatchObject({
+      imageId: first.id,
+      label: 'Ora',
+      row: 0,
+      column: 1,
+    });
+    expect(files.journal.filter(x => x.startsWith('import'))).toEqual([
+      'import files',
+    ]);
+  });
 });

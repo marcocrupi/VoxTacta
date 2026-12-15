@@ -13,7 +13,7 @@ import {
   createGrid,
   deleteCard,
   deleteGrid,
-  editCardLabel,
+  editCard,
   renameGrid,
   type OperationResult,
 } from '../operations';
@@ -213,7 +213,7 @@ describe('cards', () => {
       }),
     ).toEqual({ ok: false, reason: 'invalidLabel', problem });
     expect(
-      editCardLabel(sampleDocument(), { gridId: CASA, cardId: SI, label }),
+      editCard(sampleDocument(), { gridId: CASA, cardId: SI, label }),
     ).toEqual({ ok: false, reason: 'invalidLabel', problem });
   });
 
@@ -231,7 +231,7 @@ describe('cards', () => {
 
   test('editing a label keeps the identity and the cell', () => {
     const after = documentOf(
-      editCardLabel(sampleDocument(), {
+      editCard(sampleDocument(), {
         gridId: CASA,
         cardId: PAUSA,
         label: 'Pausa',
@@ -256,7 +256,7 @@ describe('cards', () => {
 
   test('a card is found only in its own grid', () => {
     expect(
-      editCardLabel(sampleDocument(), { gridId: VUOTA, cardId: SI, label: 'X' }),
+      editCard(sampleDocument(), { gridId: VUOTA, cardId: SI, label: 'X' }),
     ).toEqual({ ok: false, reason: 'cardNotFound' });
     expect(deleteCard(sampleDocument(), { gridId: VUOTA, cardId: SI })).toEqual(
       { ok: false, reason: 'cardNotFound' },
@@ -324,7 +324,7 @@ test('no sequence of operations moves a card or drops one silently', () => {
       case 4:
         result =
           g && c
-            ? editCardLabel(document, { gridId: g.id, cardId: c.id, label: `E${step}` })
+            ? editCard(document, { gridId: g.id, cardId: c.id, label: `E${step}` })
             : { ok: false, reason: 'cardNotFound' };
         break;
       default:

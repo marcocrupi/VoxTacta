@@ -233,8 +233,13 @@ function GridTile({
   onDelete,
 }: GridTileProps) {
   const { colors } = useTheme();
+  const store = useLibraryStore();
   const size = t('gridSize')(grid.rows, grid.columns);
   const count = t('cardCount')(grid.cards.length);
+  // Reserve a picture, one thumbnail line and cell spacing even at six rows.
+  const height = grid.cards.some(card => card.imageId !== null)
+    ? Math.max(150, grid.rows * 40)
+    : 150;
 
   return (
     <View
@@ -256,7 +261,7 @@ function GridTile({
           pressed ? { backgroundColor: colors.app.accentPressed } : null,
         ]}
       >
-        <View style={styles.preview}>
+        <View style={{ height }}>
           <GridPreview
             rows={grid.rows}
             columns={grid.columns}
@@ -265,6 +270,7 @@ function GridTile({
               row: card.row,
               column: card.column,
               label: card.label,
+              image: store.imageSource(card.imageId),
             }))}
             testID={`grid-preview-${grid.id}`}
           />
@@ -344,9 +350,6 @@ const styles = StyleSheet.create({
   open: {
     padding: spacing.md,
     gap: spacing.xs,
-  },
-  preview: {
-    height: 150,
   },
   name: {
     fontWeight: '600',

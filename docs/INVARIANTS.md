@@ -5,12 +5,12 @@ Mechanisms are in [DATA_MODEL.md](DATA_MODEL.md) and
 [ARCHITECTURE.md](ARCHITECTURE.md); product behavior is in
 [PRODUCT.md](PRODUCT.md). The presentation invariants (UI) are implemented by
 the DSF, the speech invariants (S) by M1, and the data integrity (DI) and
-persistence (P) invariants by M2A, except those about images (M4). An
+persistence (P) invariants by M2A, with image handling in M4A. An
 invariant is a requirement, not a guarantee, until
 its verification has passed in the milestone that [ROADMAP.md](ROADMAP.md)
 assigns it to.
 
-Each invariant names its source. A PO 00D.1, PO DSF, PO M1, PO M2A, decision (Dn) or
+Each invariant names its source. A PO 00D.1, PO DSF, PO M1, PO M2A, PO M4A, decision (Dn) or
 AGENTS.md source makes it Approved. "Derived from" makes it Recommended: it is needed to satisfy
 its source and changes only if the source still holds without it.
 
@@ -88,7 +88,8 @@ its source and changes only if the source still holds without it.
   commit. _Source: PO 00D.1 (failed or uncertain load); PO DSF (anomalous
   load); derived from P-11 for the rest._
 - **P-14:** a missing or unreadable image file never causes an automatic change
-  to a document. _Derived from P-9; AGENTS.md (no silent data loss)._
+  to a document. The full label remains available for communication and
+  speech. _Source: PO M4A, P-9, AGENTS.md (no silent data loss)._
 - **P-15:** a native storage call that has not settled, or settled late, never
   changes what a later read finds: storage calls run one at a time, in request
   order, on one queue for the whole process, and a read starts only after
@@ -236,11 +237,14 @@ are separate requirements.
   tested, the chain's result validates, and the first commit keeps the
   pre-migration file as the recovery document. _Covers P-2, P-7._
 - **V-R9:** a missing or unreadable image file shows a placeholder and leaves
-  the document unchanged. _Covers P-14._
+  both documents unchanged. Activation still requests the whole label and
+  the card keeps its cell and accessible name. _Covers P-14._
 - **V-R10:** replacing a card's image creates an asset with a new identifier
   and never writes to an existing asset file; a commit references an imported
   asset only after its import has completed; termination during an import
-  leaves at most an unreferenced file. _Covers P-10, P-11._
+  leaves at most an unreferenced file. Picker failure or cancellation keeps
+  the previous draft. Failed or uncertain saves preserve the assets needed
+  by both documents and any unresolved draft. _Covers P-10 to P-13._
 
 ### Presentation
 

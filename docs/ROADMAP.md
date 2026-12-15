@@ -15,8 +15,10 @@ only with its own PO task contract, which can refine its scope and gates. The
 DSF is implemented and visually approved by the PO. M1 is implemented,
 reviewed and committed, and awaits its physical iPad qualification. PO M2A
 authorized persistence and basic editing before that qualification, without
-waiving it: M2A is implemented and awaits focused re-review and its own
-physical iPad qualification.
+waiving it. M2A.2 was independently approved with notes and committed.
+PO M4A authorizes optional images before advanced editing. M4A awaits
+independent review. M1, M2A and image physical gates remain mandatory and
+NOT_RUN.
 
 ## Rules for every milestone
 
@@ -28,7 +30,7 @@ physical iPad qualification.
   starts.
 - A milestone leaves the app usable and keeps every earlier verification
   passing.
-- An independent review is recommended for M1, M2A and M4 (native code and
+- An independent review is recommended for M1, M2A and M4A (native code and
   data safety). It runs only when the PO authorizes it.
 - PO M2A allowed M2A to start before the physical qualification of M1. That
   qualification remains a gate: M1 and M2A are accepted only with their
@@ -41,9 +43,9 @@ physical iPad qualification.
 | DSF: Design System Foundation | PO approval of these documents | D14 (approved; revised by PO DSF.1)                     |
 | M1: Communication slice       | DSF                            | D9, D13; follow-ups of D6, D7, D17 (all decided, PO M1) |
 | M2A: Library and editor       | M1 implemented (PO M2A)        | D3, D4, D5, D8, D10, D11, D18 (decided, PO M2A)         |
-| M3: Editing                   | M2A                            | Follow-ups of D1, D2, D3, D8 and D11                    |
-| M4: Images                    | M3                             | D15; D18 image limits                                   |
-| M5: Settings                  | M2A; placed after M4           | D12                                                     |
+| M4A: Card images              | M2A.2 (PO M4A)                 | D15 and D18 image limits decided for this scope          |
+| M3: Editing                   | M2A, after M4A                 | Follow-ups of D1, D2, D3, D8 and D11                    |
+| M5: Settings                  | M2A, after images              | D12                                                     |
 | M6: Qualification             | M1 to M5                       | Assistive technology and device matrix                  |
 
 After M6 the MVP is complete. Backup and restore (D16) follow the MVP, after a
@@ -101,7 +103,7 @@ cleanup after system deactivations and across module instances, diagnostics,
 the voice rule and the Italian language of card labels for VoiceOver). The
 focused re-review of M1.1 approved it with notes; it is committed (`4697761`).
 Physical qualification remains mandatory on the integrated application.
-Image-specific checks remain pending until image cards are available.
+Image-specific physical checks remain pending under M4A.
 
 Scope, as approved by the PO M1 contract:
 
@@ -138,8 +140,8 @@ creates, opens, renames and deletes grids and adds, edits and deletes text
 cards; the first launch gives the starter grid.
 
 **Status:** implemented on 2026-12-12 under the PO M2A contract,
-uncommitted, with M2A.1 corrections awaiting focused re-review and physical iPad
-qualification. PO M2A replaced the earlier M2 (persistence) and took the
+committed through M2A.2 after focused re-review. Physical iPad qualification
+remains pending. PO M2A replaced the earlier M2 (persistence) and took the
 basic editing of M3 with it.
 
 Scope, as approved by the PO M2A contract:
@@ -177,6 +179,28 @@ Acceptance:
   accessibility, by the procedure in
   [TESTING.md](TESTING.md#physical-ipad-qualification-m2a).
 
+## M4A: Card images
+
+Goal: cards show local images.
+
+PO M4A on 2026-12-15 moves this scope ahead of M3. Add, replace or remove
+optional images in the existing editor. Use Photos and Files through
+VoxStorage, normalize and store them offline, display them in cards and
+previews, handle missing assets and collect orphans. No advanced editing,
+camera, search, catalog, generation, backup or migration.
+
+Acceptance:
+
+- V-R6, V-R9 and V-R10. Host checks, native XCTest, Debug build and
+  synthetic iPad simulator workflows in portrait and landscape.
+- [Physical and assistive qualification](TESTING.md#physical-ipad-qualification-m4a)
+  remains separate from simulator evidence.
+- Physical iPad: HEIC and large photos; cancelled picker; an image is
+  collected only after neither document references it. Check removal of
+  source metadata and absence of a photo library permission prompt.
+- `PrivacyInfo.xcprivacy` declares every required-reason API that the new
+  native code uses.
+
 ## M3: Editing
 
 Goal: the remaining editing: the user resizes grids and moves cards.
@@ -192,23 +216,6 @@ Acceptance:
   and save failures are shown as failures. V-R tests still pass.
 - Physical iPad: VoiceOver and Switch Control reach and operate the new
   editing controls; communication behaves as in M1.
-
-## M4: Images
-
-Goal: cards show local images.
-
-Scope: VoxStorage image import (picker, orientation, resizing, re-encoding,
-metadata per D15); display; placeholder for a missing image; image collection.
-
-Acceptance:
-
-- V-R6, V-R9 and V-R10.
-- Physical iPad: HEIC and large photos; cancelled picker; an image is
-  collected only after neither document references it; metadata removed if D15
-  requires it; no photo library permission request when the system picker is
-  used (Unverified until then).
-- `PrivacyInfo.xcprivacy` declares every required-reason API that the new
-  native code uses.
 
 ## M5: Settings
 

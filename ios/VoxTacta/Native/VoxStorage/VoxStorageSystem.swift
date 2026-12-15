@@ -1,6 +1,8 @@
 import Darwin
 import Foundation
 import os
+import PhotosUI
+import UniformTypeIdentifiers
 
 // The system side of VoxStorage: the library directory in Application
 // Support, the process-wide serial queue and the logs, wired to
@@ -20,6 +22,60 @@ final class VoxStorageNative: NSObject {
   private static let queue = DispatchQueue(
     label: "it.marcocrupi.voxtacta.storage", qos: .userInitiated)
   private static let engine: VoxStorageEngine? = makeEngine()
+
+  // Only the first pair read in this process can authorize collection.
+  // A reload, a second read or a write closes the window permanently.
+  private enum Collection { case initial, eligible, closed }
+  private static var collection = Collection.initial
+  // Picker UI never blocks the storage queue. If another caller (e.g. a
+  // reloaded bridge) reaches storage first, discard the stale selection.
+  private static var picking: String?
+
+  @objc static func imagesDirectory() -> String {
+    engine?.imagesDirectory.absoluteString ?? ""
+  }
+
+  @objc(collectImages:completion:)
+  static func collectImages(_ keep: String, completion: @escaping (NSDictionary) -> Void) {
+    queue.async {
+      picking = nil
+      defer { collection = .closed }
+      guard collection == .eligible, let engine,
+        let ids = try? JSONDecoder().decode([String].self, from: Data(keep.utf8))
+      else { completion(["status": "skipped"]); return }
+      engine.collectImages(keeping: Set(ids))
+      completion(["status": "attempted"])
+    }
+  }
+
+  @objc(importImage:id:completion:)
+  static func importImage(_ source: String, id: String, completion: @escaping (NSDictionary) -> Void) {
+    queue.async {
+      picking = id
+      collection = .closed
+      DispatchQueue.main.async {
+        CardImagePicker.present(source: source) { data, cancelled in
+          queue.async {
+            guard picking == id else {
+              completion(["status": "failed"])
+              return
+            }
+            picking = nil
+            guard let data else {
+              completion(["status": cancelled ? "cancelled" : "failed"])
+              return
+            }
+            guard let image = engine?.importImage(data, id: id) else {
+              completion(["status": "failed"])
+              return
+            }
+            completion(["status": "imported", "id": id, "mediaType": image.mediaType,
+                        "width": image.width, "height": image.height])
+          }
+        }
+      }
+    }
+  }
 
   private static func makeEngine() -> VoxStorageEngine? {
     guard
@@ -44,11 +100,13 @@ final class VoxStorageNative: NSObject {
 
   @objc static func readDocuments(_ completion: @escaping (NSDictionary) -> Void) {
     queue.async {
+      picking = nil
       guard let engine else {
         let unavailable: NSDictionary = ["status": "unreadable", "detail": "noDirectory"]
         completion(["current": unavailable, "recovery": unavailable])
         return
       }
+      collection = collection == .initial ? .eligible : .closed
       let confirming = engine.needsConfirmation
       let current = engine.read(.current)
       if engine.needsConfirmation {
@@ -70,6 +128,8 @@ final class VoxStorageNative: NSObject {
     _ kind: String, text: String, completion: @escaping (NSDictionary) -> Void
   ) {
     queue.async {
+      picking = nil
+      collection = .closed
       guard let engine, let document = document(kind) else {
         logger.error("write \(kind, privacy: .public) refused")
         completion(["status": "failed", "detail": "EINVAL"])
@@ -95,6 +155,8 @@ final class VoxStorageNative: NSObject {
     _ kind: String, evidenceId: String, completion: @escaping (NSDictionary) -> Void
   ) {
     queue.async {
+      picking = nil
+      collection = .closed
       guard let engine, let document = document(kind) else {
         logger.error("preserve \(kind, privacy: .public) refused")
         completion(["status": "failed", "detail": "EINVAL"])
@@ -121,6 +183,7 @@ final class VoxStorageNative: NSObject {
 
   @objc static func inspectStore(_ completion: @escaping (NSDictionary) -> Void) {
     queue.async {
+      picking = nil
       guard let engine else {
         completion(["status": "failed", "detail": "noDirectory"])
         return
@@ -216,3 +279,102 @@ final class VoxStorageNative: NSObject {
     }
   }
 #endif
+
+/// Only the picker and its single completion live on the main queue. Read
+/// provider bytes while their grants are valid, before entering VoxStorage.
+private final class CardImagePicker: NSObject, PHPickerViewControllerDelegate,
+  UIDocumentPickerDelegate, UIAdaptivePresentationControllerDelegate
+{
+  private static var current: CardImagePicker?
+  private var completion: ((Data?, Bool) -> Void)?
+  private var selected = false
+
+  static func present(source: String, completion: @escaping (Data?, Bool) -> Void) {
+    guard current == nil, let scene = UIApplication.shared.connectedScenes
+      .compactMap({ $0 as? UIWindowScene }).first(where: { $0.activationState == .foregroundActive }),
+      var presenter = scene.windows.first(where: { $0.isKeyWindow })?.rootViewController
+    else { completion(nil, false); return }
+    while let next = presenter.presentedViewController { presenter = next }
+    guard presenter.viewIfLoaded?.window != nil, !presenter.isBeingDismissed else {
+      completion(nil, false)
+      return
+    }
+    let delegate = CardImagePicker()
+    let picker: UIViewController
+    switch source {
+    case "photos":
+      var config = PHPickerConfiguration()
+      config.filter = .images
+      config.selectionLimit = 1
+      let photos = PHPickerViewController(configuration: config)
+      photos.delegate = delegate
+      picker = photos
+    case "files":
+      let files = UIDocumentPickerViewController(forOpeningContentTypes: [.image], asCopy: false)
+      files.delegate = delegate
+      picker = files
+    default:
+      completion(nil, false)
+      return
+    }
+    delegate.completion = completion
+    current = delegate
+    picker.presentationController?.delegate = delegate
+    presenter.present(picker, animated: true)
+    // Presentation is asynchronous. A missing presenter immediately after
+    // present() does not mean failure. Only abandon a released picker.
+    DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak picker, weak delegate] in
+      if picker == nil, let delegate, !delegate.selected { delegate.finish(nil) }
+    }
+  }
+
+  private func finish(_ bytes: Data?, cancelled: Bool = false) {
+    guard Self.current === self else { return }
+    Self.current = nil
+    completion?(bytes, cancelled)
+    completion = nil
+  }
+
+  func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+    if !selected { finish(nil, cancelled: true) }
+  }
+
+  func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+    finish(nil, cancelled: true)
+  }
+
+  private func beginRead() {
+    selected = true
+    DispatchQueue.main.asyncAfter(deadline: .now() + 60) { [weak self] in self?.finish(nil) }
+  }
+
+  func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+    picker.dismiss(animated: true)
+    guard let provider = results.first?.itemProvider else {
+      finish(nil, cancelled: true)
+      return
+    }
+    beginRead()
+    provider.loadFileRepresentation(forTypeIdentifier: UTType.image.identifier) { [weak self] url, error in
+      // The URL expires as soon as this callback returns.
+      let data = error == nil ? url.flatMap { try? VoxStorageEngine.boundedImageData($0) } : nil
+      DispatchQueue.main.async { self?.finish(data) }
+    }
+  }
+
+  func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+    guard let url = urls.first, url.isFileURL else { finish(nil); return }
+    beginRead()
+    DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+      let scoped = url.startAccessingSecurityScopedResource()
+      defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+      var error: NSError?
+      var bytes: Data?
+      NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &error) { file in
+        bytes = try? VoxStorageEngine.boundedImageData(file)
+      }
+      let data = error == nil ? bytes : nil
+      DispatchQueue.main.async { self?.finish(data) }
+    }
+  }
+}

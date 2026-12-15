@@ -67,6 +67,30 @@
   }];
 }
 
+- (void)importImage:(NSString *)source
+                 id:(NSString *)identifier
+            resolve:(RCTPromiseResolveBlock)resolve
+             reject:(RCTPromiseRejectBlock)reject
+{
+  [VoxStorageNative importImage:source id:identifier completion:^(NSDictionary *result) {
+    resolve(result);
+  }];
+}
+
+- (void)collectImages:(NSString *)keep
+              resolve:(RCTPromiseResolveBlock)resolve
+               reject:(RCTPromiseRejectBlock)reject
+{
+  [VoxStorageNative collectImages:keep completion:^(NSDictionary *result) {
+    resolve(result);
+  }];
+}
+
+- (NSString *)imagesDirectory
+{
+  return [VoxStorageNative imagesDirectory];
+}
+
 - (NSString *)generateIdentifier
 {
   return [VoxStorageNative generateIdentifier];

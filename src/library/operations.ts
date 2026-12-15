@@ -14,7 +14,14 @@
  */
 
 import { MAX_GRID_DIMENSION, MIN_GRID_DIMENSION } from './limits';
-import type { CardId, CardV1, GridId, GridV1, LibraryDocument } from './types';
+import type {
+  CardId,
+  CardV1,
+  GridId,
+  GridV1,
+  ImageAssetV1,
+  LibraryDocument,
+} from './types';
 import {
   checkCardLabel,
   checkGridName,
@@ -37,8 +44,24 @@ export type OperationResult =
   | { readonly ok: true; readonly document: LibraryDocument }
   | ({ readonly ok: false } & OperationFailure);
 
-function ok(document: LibraryDocument): OperationResult {
-  return { ok: true, document };
+function ok(
+  document: LibraryDocument,
+  image?: ImageAssetV1 | null,
+): OperationResult {
+  if (!image && !document.images.length) {
+    return { ok: true, document };
+  }
+  const referenced = new Set(
+    document.grids.flatMap(grid => grid.cards.map(card => card.imageId)),
+  );
+  const images = document.images.filter(asset => referenced.has(asset.id));
+  if (image) {
+    if (!isNewIdentifier(document, image.id)) {
+      return failure({ reason: 'duplicateId' });
+    }
+    images.push(image);
+  }
+  return { ok: true, document: { ...document, images } };
 }
 
 function failure(result: OperationFailure): OperationResult {
@@ -71,6 +94,7 @@ function withGrid(
   document: LibraryDocument,
   gridId: GridId,
   change: (grid: GridV1) => GridV1 | OperationFailure,
+  image?: ImageAssetV1 | null,
 ): OperationResult {
   const index = document.grids.findIndex(grid => grid.id === gridId);
   if (index < 0) {
@@ -82,7 +106,7 @@ function withGrid(
   }
   const grids = document.grids.slice();
   grids[index] = changed;
-  return ok({ ...document, grids });
+  return ok({ ...document, grids }, image);
 }
 
 /** Adds a named, empty grid after the existing ones (creation order, D3). */
@@ -137,7 +161,7 @@ export function deleteGrid(
   });
 }
 
-/** Adds a text card at an empty cell. */
+/** Adds a card at an empty cell. */
 export function addCard(
   document: LibraryDocument,
   card: {
@@ -146,6 +170,7 @@ export function addCard(
     row: number;
     column: number;
     label: string;
+    image?: ImageAssetV1 | null;
   },
 ): OperationResult {
   const label = normalizeText(card.label);
@@ -156,50 +181,74 @@ export function addCard(
   if (!isNewIdentifier(document, card.cardId)) {
     return failure({ reason: 'duplicateId' });
   }
-  return withGrid(document, card.gridId, grid => {
-    if (
-      !Number.isInteger(card.row) ||
-      !Number.isInteger(card.column) ||
-      card.row < 0 ||
-      card.row >= grid.rows ||
-      card.column < 0 ||
-      card.column >= grid.columns
-    ) {
-      return { reason: 'cellOutOfRange' };
-    }
-    if (grid.cards.some(c => c.row === card.row && c.column === card.column)) {
-      return { reason: 'cellOccupied' };
-    }
-    const added: CardV1 = {
-      id: card.cardId,
-      label,
-      row: card.row,
-      column: card.column,
-      imageId: null,
-    };
-    return { ...grid, cards: [...grid.cards, added] };
-  });
+  return withGrid(
+    document,
+    card.gridId,
+    grid => {
+      if (
+        !Number.isInteger(card.row) ||
+        !Number.isInteger(card.column) ||
+        card.row < 0 ||
+        card.row >= grid.rows ||
+        card.column < 0 ||
+        card.column >= grid.columns
+      ) {
+        return { reason: 'cellOutOfRange' };
+      }
+      if (
+        grid.cards.some(c => c.row === card.row && c.column === card.column)
+      ) {
+        return { reason: 'cellOccupied' };
+      }
+      const added: CardV1 = {
+        id: card.cardId,
+        label,
+        row: card.row,
+        column: card.column,
+        imageId: card.image?.id ?? null,
+      };
+      return { ...grid, cards: [...grid.cards, added] };
+    },
+    card.image,
+  );
 }
 
-/** Changes a card's label; its identity and cell stay. */
-export function editCardLabel(
+/** Omitted image keeps the reference, null removes it. Identity and cell stay. */
+export function editCard(
   document: LibraryDocument,
-  change: { gridId: GridId; cardId: CardId; label: string },
+  change: {
+    gridId: GridId;
+    cardId: CardId;
+    label: string;
+    image?: ImageAssetV1 | null;
+  },
 ): OperationResult {
   const label = normalizeText(change.label);
   const problem = checkCardLabel(label);
   if (problem) {
     return failure({ reason: 'invalidLabel', problem });
   }
-  return withGrid(document, change.gridId, grid => {
-    const index = grid.cards.findIndex(card => card.id === change.cardId);
-    if (index < 0) {
-      return { reason: 'cardNotFound' };
-    }
-    const cards = grid.cards.slice();
-    cards[index] = { ...cards[index], label };
-    return { ...grid, cards };
-  });
+  return withGrid(
+    document,
+    change.gridId,
+    grid => {
+      const index = grid.cards.findIndex(card => card.id === change.cardId);
+      if (index < 0) {
+        return { reason: 'cardNotFound' };
+      }
+      const cards = grid.cards.slice();
+      cards[index] = {
+        ...cards[index],
+        label,
+        imageId:
+          change.image === undefined
+            ? cards[index].imageId
+            : change.image?.id ?? null,
+      };
+      return { ...grid, cards };
+    },
+    change.image,
+  );
 }
 
 /** Removes one card; its cell becomes empty and no other card moves. */
