@@ -44,7 +44,7 @@ with optional card images, without changing the schema or dependencies.
 | `library`     | Document types, validation, pure operations, migrations and starter content (D10). The store that loads, commits and publishes the document and collects unused images. `LibraryFiles` and its native adapter. | The durable document and its load state |
 | `speech`      | The D6 policy, the playback state, `Speaker` and its native adapter.                                                                                                                                           | Which card is speaking                  |
 | `communicate` | Communication screen: shows grids and turns card activations into speech requests.                                                                                                                             | Ephemeral UI state                      |
-| `editor`      | Home, the list of grids, and the editing screens: creates, renames and deletes grids, adds, changes and deletes cards; imports images through `library`. Moving cards is deferred.                                 | Unsaved drafts                          |
+| `editor`      | Home, the list of grids, and the editing screens: creates, renames and deletes grids, adds, changes and deletes cards; imports images through `library`. Moves or swaps cards within one grid (M3A).                                 | Unsaved drafts                          |
 | `settings`    | Settings screen. Its content depends on D12 and D14.                                                                                                                                                           | Unsaved drafts                          |
 | `ui`          | Design tokens and shared presentational components, driven by plain props, including the grid geometry and the card grid, which both communication and editing show (PO DSF).                                  | Nothing                                 |
 | `i18n`        | Typed catalog of interface strings and its lookup function. Card labels are user content and never pass through it.                                                                                            | Nothing                                 |
@@ -375,6 +375,13 @@ its audible behavior is Unverified until the physical iPad qualification
   hands the submitted draft to `LibraryScreens` while the store retains the
   exact before and attempted documents. This survives replacement of the
   sheet by recovery. Only confirmed non-application resumes the form.
+- **Move (M3A)** uses this same path. The editor owns the source until
+  cancellation or submission. The store snapshots both cell expectations,
+  refuses overlapping moves and checks the request inside the mutation queue.
+  The editor hands off the submitted move and a readable summary in memory.
+  A read-only recovery retry never executes the command. Confirmed application
+  clears it. Confirmed non-application allows an explicit retry. No change
+  to communication, native adapters or image ownership.
 
 ## Interface strings
 

@@ -115,6 +115,20 @@ export type Strings = {
   /** Visible text of an empty cell in the editor. */
   emptyCellText: string;
   editCardHint: string;
+  moveAction: string;
+  moveHint: string;
+  moveDirty: string;
+  moveInstructions: string;
+  moveHere: string;
+  moveEmpty: (row: number, column: number) => string;
+  moveSource: (label: string, row: number, column: number) => string;
+  moveSwap: (label: string, row: number, column: number) => string;
+  moveSummary: (
+    source: string,
+    row: number,
+    column: number,
+    action: string,
+  ) => string;
   newCardTitle: string;
   editCardTitle: string;
   /** Where a card is, 1-based. */

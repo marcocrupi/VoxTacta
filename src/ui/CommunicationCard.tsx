@@ -31,6 +31,10 @@ export type CommunicationCardProps = {
   onPress?: () => void;
   /** What activating the card does, when it is not speaking its label. */
   accessibilityHint?: string;
+  /** Editor actions can name a location as well as the complete label. */
+  accessibilityLabel?: string;
+  selected?: boolean;
+  disabled?: boolean;
   /** Position and size, set by the grid. */
   style?: StyleProp<ViewStyle>;
   /**
@@ -77,12 +81,22 @@ export function CommunicationCard({
   image,
   onPress,
   accessibilityHint,
+  accessibilityLabel,
+  selected,
+  disabled,
   style,
   labelSize = typography.cardLabel.fontSize,
   speaking = false,
 }: CommunicationCardProps) {
   const { colors } = useTheme();
   const cardColors = (pressed: boolean) => {
+    if (selected) {
+      return {
+        surface: pressed ? colors.app.accentStrong : colors.app.accent,
+        border: colors.app.accent,
+        label: colors.app.onAccent,
+      };
+    }
     if (pressed) {
       return {
         surface: colors.card.pressedSurface,
@@ -107,7 +121,9 @@ export function CommunicationCard({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={selected ? { selected } : undefined}
+      disabled={disabled}
       accessibilityLanguage={labelLanguage}
       accessibilityHint={accessibilityHint}
       onPress={onPress}
@@ -123,6 +139,13 @@ export function CommunicationCard({
     >
       {({ pressed }) => (
         <>
+          {selected ? (
+            <View
+              pointerEvents="none"
+              accessible={false}
+              style={[styles.selection, { borderColor: colors.app.onAccent }]}
+            />
+          ) : null}
           {image ? (
             <View style={styles.imageArea}>
               <CardImage testID="communication-card-image" source={image} />
@@ -227,6 +250,16 @@ const styles = StyleSheet.create({
     borderRadius: radius.card,
     padding: cardMetrics.padding,
     overflow: 'hidden',
+  },
+  // An extra outline within the padding. Keep the label and image areas intact.
+  selection: {
+    position: 'absolute',
+    top: cardMetrics.borderWidth,
+    bottom: cardMetrics.borderWidth,
+    left: cardMetrics.borderWidth,
+    right: cardMetrics.borderWidth,
+    borderRadius: radius.control,
+    borderWidth: cardMetrics.borderWidth,
   },
   textOnly: {
     justifyContent: 'center',

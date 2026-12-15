@@ -53,6 +53,9 @@ export type GridCard = {
   column: number;
   label: string;
   image?: ImageSourcePropType;
+  accessibilityLabel?: string;
+  selected?: boolean;
+  disabled?: boolean;
 };
 
 type CardGridProps = {
@@ -79,6 +82,7 @@ export type EmptyCellAction = {
   /** Accessible name of the cell at a coordinate (0-based). */
   name: (row: number, column: number) => string;
   hint?: string;
+  disabled?: boolean;
   /** Short visible text, in the accent color. */
   text?: string;
   onPress: (row: number, column: number) => void;
@@ -317,6 +321,9 @@ export function CardGrid({
               speaking={card.key === speakingCardKey}
               onPress={onCardPress ? () => onCardPress(card.key) : undefined}
               accessibilityHint={cardAccessibilityHint}
+              accessibilityLabel={card.accessibilityLabel}
+              selected={card.selected}
+              disabled={card.disabled}
               style={frameStyle(frame)}
             />
           );
@@ -330,6 +337,7 @@ export function CardGrid({
               accessibilityRole="button"
               accessibilityLabel={emptyCell.name(row, column)}
               accessibilityHint={emptyCell.hint}
+              disabled={emptyCell.disabled}
               onPress={() => emptyCell.onPress(row, column)}
               style={({ pressed }) => [
                 styles.emptyCell,
@@ -346,6 +354,8 @@ export function CardGrid({
             >
               {emptyCell.text ? (
                 <Text
+                  adjustsFontSizeToFit
+                  numberOfLines={2}
                   dynamicTypeRamp={typography.button.dynamicTypeRamp}
                   style={[
                     textStyles.button,

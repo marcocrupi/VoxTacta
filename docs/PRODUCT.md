@@ -7,9 +7,9 @@ data, invariants and delivery order are in [ARCHITECTURE.md](ARCHITECTURE.md),
 [DATA_MODEL.md](DATA_MODEL.md), [INVARIANTS.md](INVARIANTS.md) and
 [ROADMAP.md](ROADMAP.md).
 
-Implemented through M2A.2: the Design System Foundation, communication,
-a persistent grid library and basic editing. M4A adds optional local images
-and awaits independent review. Physical gates remain open. Backup and
+Implemented through M4A, including communication, a persistent library,
+basic editing and optional local images. M3A adds moves and swaps within
+one grid and awaits independent review. Physical gates remain open. Backup and
 settings are still planned.
 
 ## Status labels
@@ -69,6 +69,7 @@ Authorities cited:
   documents and confirmation of uncertain writes (D8, D11).
 - **PO M4A** (2026-12-15) authorizes optional images before advanced editing,
   with the existing editor, schema and native storage module.
+- **PO M3A** (2026-12-15) approves explicit moves and swaps within a grid.
 
 Recommendations attached to open decisions come from the Phase 00D exploration.
 They are not approved.
@@ -90,6 +91,7 @@ Its scope is the planned feature list of AGENTS.md without backup, which PO
 | Capability                                                          | Decisions         | Authority               |
 | ------------------------------------------------------------------- | ----------------- | ----------------------- |
 | Multiple customizable grids with fixed cell positions               | D1, D2, D3        | AGENTS.md, PO 00D.1/DSF |
+| Explicit same-grid card moves and swaps                            | D1, D11           | PO M3A                  |
 | Letter, word and phrase cards with local images                     | D4, D15 (details) | AGENTS.md               |
 | Offline speech of the selected card's label, in Italian             | D5, D6, D7, D9    | AGENTS.md, PO 00D.1, M1 |
 | An editable Italian starter grid at first launch                    | D10               | PO 00D.1                |
@@ -111,7 +113,7 @@ Its scope is the planned feature list of AGENTS.md without backup, which PO
 ### Not decided
 
 Everything marked Open below, for example reordering grids, links from cards
-to other grids, grid pages, resizing a grid, moving cards, a choice of voice and
+to other grids, grid pages, resizing a grid, moving cards between grids, a choice of voice and
 Personal Voice. None of it is implemented unless the PO approves it.
 
 ## Decision register
@@ -149,10 +151,14 @@ follow-ups have no authority yet: only the PO can decide them.
   and empty cells are preserved when the orientation or the window size
   changes. Nothing is reordered automatically.
 - **M2A (PO M2A):** cards are added, edited and deleted at fixed cell
-  coordinates; empty cells are kept. There is no moving, drag and drop or
-  duplication of cards.
-- **Open:** what happens when a grid is full (grid pages are not approved);
-  moving a card onto an occupied cell (swap or refuse).
+  coordinates. Empty cells are kept.
+- **M3A (PO M3A):** in the editor choose an existing card and activate
+  Sposta. Highlight the source and explain both destinations. Tap an empty
+  cell to move, leaving the source empty, or another card to swap in one
+  operation, including on a full grid. Annulla, tapping the source again
+  or leaving before submission cancels without changes. No app speech,
+  dragging, long press, duplication, resizing or cross-grid moves.
+- **Open:** adding more cards to a full grid. Grid pages are not approved.
 
 ### D2: Grid dimensions
 
@@ -323,6 +329,10 @@ follow-ups have no authority yet: only the PO can decide them.
 - **M4A implementation:** changing or clearing the image edits only the draft.
   Add or Save confirms it. Cancel leaves the stored card unchanged. No file
   is deleted by the action. The existing card and grid confirmations remain.
+- **M3A (PO M3A):** a move preserves both cards, including their labels
+  and images. Submit once on destination activation. Reject stale requests
+  and follow the same confirmation, draft and recovery rules. Only a
+  confirmed unapplied, still valid move may be explicitly retried.
 - **Open:** undo and any further confirmation policy, a way forward when only stored
   data that is not a document survives (see
   [DATA_MODEL.md](DATA_MODEL.md#limitations-of-m2a)).

@@ -1,8 +1,8 @@
 /**
- * Pure operations on the library document (M2A). Each takes the latest
+ * Pure operations on the library document. Each takes the latest
  * durable document and returns a new one, or the reason it cannot apply;
- * the input is never changed. A card keeps its identity and its cell: no
- * operation moves a card (DI-4), and a card is removed only by deleting it
+ * the input is never changed. Only an explicit move changes cells
+ * (DI-4), and a card is removed only by deleting it
  * or its grid, both confirmed by the user (DI-5, D11). Names and labels are
  * stored without leading and trailing white space and are never truncated.
  *
@@ -33,6 +33,7 @@ import {
 export type OperationFailure =
   | { readonly reason: 'gridNotFound' }
   | { readonly reason: 'cardNotFound' }
+  | { readonly reason: 'staleMove' }
   | { readonly reason: 'cellOccupied' }
   | { readonly reason: 'cellOutOfRange' }
   | { readonly reason: 'invalidDimensions' }
@@ -161,6 +162,84 @@ export function deleteGrid(
   });
 }
 
+function inBounds(grid: GridV1, row: number, column: number) {
+  return (
+    Number.isInteger(row) &&
+    row >= 0 &&
+    row < grid.rows &&
+    Number.isInteger(column) &&
+    column >= 0 &&
+    column < grid.columns
+  );
+}
+
+/** Both cells as seen by the user. Only explicit null means empty. */
+export type CardMove = {
+  readonly gridId: GridId;
+  readonly source: CardV1;
+  readonly row: number;
+  readonly column: number;
+  readonly destination: CardV1 | null;
+};
+
+function matches(card: CardV1 | undefined, expected: CardV1) {
+  return (
+    card !== undefined &&
+    card.id === expected.id &&
+    card.row === expected.row &&
+    card.column === expected.column &&
+    card.label === expected.label &&
+    card.imageId === expected.imageId
+  );
+}
+
+/** Check again inside the queue even when the editor offered a retry. */
+export function moveProblem(
+  grid: GridV1,
+  move: CardMove,
+): OperationFailure | null {
+  const { gridId, source, row, column, destination } = move;
+  if (!inBounds(grid, row, column)) {
+    return { reason: 'cellOutOfRange' };
+  }
+  const from = grid.cards.find(card => card.id === source.id);
+  const to = grid.cards.find(
+    card => card.row === row && card.column === column,
+  );
+  if (
+    grid.id !== gridId ||
+    !matches(from, source) ||
+    from === to ||
+    (destination === null ? to !== undefined : !matches(to, destination))
+  ) {
+    return { reason: 'staleMove' };
+  }
+  return null;
+}
+
+/** Update only coordinates, retaining the durable cards and their array order. */
+export function moveCard(
+  document: LibraryDocument,
+  move: CardMove,
+): OperationResult {
+  const { gridId, source, row, column, destination } = move;
+  return withGrid(document, gridId, grid => {
+    const problem = moveProblem(grid, move);
+    if (problem) {
+      return problem;
+    }
+    const cards = grid.cards.map(card => {
+      if (card.id === source.id) {
+        return { ...card, row, column };
+      }
+      return card.id === destination?.id
+        ? { ...card, row: source.row, column: source.column }
+        : card;
+    });
+    return { ...grid, cards };
+  });
+}
+
 /** Adds a card at an empty cell. */
 export function addCard(
   document: LibraryDocument,
@@ -185,14 +264,7 @@ export function addCard(
     document,
     card.gridId,
     grid => {
-      if (
-        !Number.isInteger(card.row) ||
-        !Number.isInteger(card.column) ||
-        card.row < 0 ||
-        card.row >= grid.rows ||
-        card.column < 0 ||
-        card.column >= grid.columns
-      ) {
+      if (!inBounds(grid, card.row, card.column)) {
         return { reason: 'cellOutOfRange' };
       }
       if (

@@ -1090,3 +1090,219 @@ describe('card images (M4A)', () => {
     ]);
   });
 });
+
+describe('moving cards in the editor (M3A)', () => {
+  const button = (name: string) => screen.getByRole('button', { name });
+  const press = (name: string) => fireEvent.press(button(name));
+  const source = 'Sì, selezionata, riga 1, colonna 1. Annulla spostamento';
+  const empty = 'Sposta qui, riga 2, colonna 3';
+  const occupied = 'Scambia con No, riga 2, colonna 2';
+  async function begin() {
+    const app = await renderApp();
+    await findHome();
+    await press('Modifica Casa');
+    await measure('editor-grid');
+    await press('Sì');
+    await press('Sposta');
+    await measure('editor-grid');
+    return app;
+  }
+
+  test.each([source, 'Annulla', 'Le mie griglie'])(
+    'cancelling via %s is silent and leaves no selection',
+    async cancel => {
+      const { files, speaker } = await begin();
+      expect(button(source)).toBeSelected();
+      expect(button(occupied)).toBeEnabled();
+      expect(button(empty)).toBeEnabled();
+      expect(screen.getByText(/scambiare/)).toBeOnTheScreen();
+      await press(cancel);
+      if (cancel === 'Le mie griglie') {
+        await press('Modifica Casa');
+      }
+      await measure('editor-grid');
+      await press(t('emptyCellName')(2, 3));
+      expect(screen.getByText(t('newCardTitle'))).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: 'Sposta' })).toBeNull();
+      expect(writes(files)).toEqual([]);
+      expect(speaker.requests).toEqual([]);
+    },
+  );
+
+  test('move, reopen and speak only a deliberate communication tap', async () => {
+    const { files, speaker, view } = await begin();
+    await press(empty);
+    await measure('editor-grid');
+    expect(button(t('emptyCellName')(1, 1))).toBeEnabled();
+    expect(stored(files).grids[0].cards[0]).toEqual(card(2, 1, 2, 'Sì'));
+    expect(speaker.requests).toEqual([]);
+    await view.unmount();
+    files.restart();
+    const reopened = await renderApp({ files });
+    await findHome();
+    await openForCommunication(tileName('Casa', 2, 3, 3));
+    expect(screen.getAllByRole('button')).toHaveLength(4);
+    expect(button('Sì')).toHaveStyle({ top: 406, left: 2 * (1276 / 3 + 12) });
+    await press('Sì');
+    expect(reopened.speaker.requests.map(r => r.text)).toEqual(['Sì']);
+    expect(writes(files)).toEqual(['write current']);
+  });
+
+  test('a full 6 x 6 grid offers every swap in row order without image operations', async () => {
+    const asset = {
+      id: idNumber(100),
+      mediaType: 'image/png' as const,
+      width: 40,
+      height: 20,
+    };
+    const cards = Array.from({ length: 36 }, (_, i) => ({
+      ...card(i + 2, Math.floor(i / 6), i % 6, i ? 'No' : 'Sì'),
+      imageId: i % 2 ? null : asset.id,
+    }));
+    const files = storedFiles({
+      schemaVersion: 1,
+      grids: [grid(1, 'Casa', 6, 6, cards)],
+      images: [asset],
+    });
+    files.images = [`${asset.id}.png`];
+    const { speaker } = await renderApp({ files });
+    await findHome();
+    await press('Modifica Casa');
+    await measure('editor-grid');
+    files.journal.length = 0;
+    await press('Sì');
+    await press('Sposta');
+    await measure('editor-grid');
+    expect(
+      screen
+        .getAllByRole('button', { name: /^Scambia con No/ })
+        .map(b => b.props.accessibilityLabel),
+    ).toEqual(
+      cards.slice(1).map(c => t('moveSwap')(c.label, c.row + 1, c.column + 1)),
+    );
+    await press('Scambia con No, riga 6, colonna 6');
+    expect(files.journal).toEqual(['write current']);
+    expect(files.images).toEqual([`${asset.id}.png`]);
+    expect(stored(files).images).toEqual([asset]);
+    expect(stored(files).grids[0].cards).toEqual([
+      { ...cards[0], row: 5, column: 5 },
+      ...cards.slice(1, 35),
+      { ...cards[35], row: 0, column: 0 },
+    ]);
+    expect(speaker.requests).toEqual([]);
+  });
+
+  test('same-turn activations submit once, failure needs explicit retry', async () => {
+    const { files, speaker } = await begin();
+    files.planWrite('current', { result: 'failed' });
+    const submit = button(occupied).props.onClick;
+    const other = button(empty).props.onClick;
+    await act(async () => {
+      submit();
+      submit();
+      other();
+    });
+    expect(writes(files)).toEqual(['write current']);
+    expect(stored(files)).toEqual(sampleDocument());
+    await screen.findByText(t('saveFailed'));
+    await press('Riprova');
+    expect(stored(files).grids[0].cards[2]).toEqual(card(4, 0, 0, 'No'));
+    expect(writes(files)).toEqual(['write current', 'write current']);
+    expect(speaker.requests).toEqual([]);
+  });
+
+  test('a delayed destination from before failure cannot replace the retry', async () => {
+    const { files } = await begin();
+    const stale = button(empty).props.onClick;
+    files.planWrite('current', { result: 'failed' });
+    await press(occupied);
+    await screen.findByText(t('saveFailed'));
+    expect(button(empty)).toBeDisabled();
+    await act(async () => {
+      stale();
+    });
+    expect(writes(files)).toEqual(['write current']);
+    expect(stored(files)).toEqual(sampleDocument());
+    await press('Annulla');
+    await act(async () => {
+      stale();
+    });
+    expect(writes(files)).toEqual(['write current']);
+  });
+
+  test('delivered text or a pending image change cannot be discarded by Move', async () => {
+    const { files } = await renderApp();
+    await findHome();
+    await press('Modifica Casa');
+    await measure('editor-grid');
+    await press('Sì');
+    const move = button('Sposta').props.onClick;
+    const field = screen.getByLabelText(t('cardLabelField'));
+    await fireEvent.changeText(field, 'Forse');
+    expect(button('Sposta')).toBeDisabled();
+    await act(async () => {
+      move();
+    });
+    expect(field).toHaveDisplayValue('Forse');
+    await fireEvent.changeText(field, 'Sì');
+    expect(button('Sposta')).toBeEnabled();
+    files.nextImage = {
+      kind: 'imported',
+      asset: {
+        id: idNumber(0x9000),
+        mediaType: 'image/png',
+        width: 40,
+        height: 20,
+      },
+    };
+    await press('Foto');
+    expect(button('Sposta')).toBeDisabled();
+    await act(async () => {
+      move();
+    });
+    expect(screen.getByLabelText(t('imagePreview'))).toBeOnTheScreen();
+    expect(writes(files)).toEqual([]);
+  });
+
+  test('checking disables destinations and navigation until confirmation', async () => {
+    const { files } = await begin();
+    files.planWrite('current', { result: 'late', applied: true });
+    await press(occupied);
+    await screen.findByText(t('checkingSave'));
+    for (const name of [empty, occupied, source, 'Annulla', 'Le mie griglie']) {
+      expect(button(name)).toBeDisabled();
+    }
+    expect(stored(files)).toEqual(sampleDocument());
+    await act(async () => {
+      files.finishLate();
+    });
+    await screen.findByText(t('editorInstructions'));
+    expect(stored(files).grids[0].cards[0]).toEqual(card(2, 1, 1, 'Sì'));
+    expect(writes(files)).toEqual(['write current']);
+  });
+
+  test.each([true, false])(
+    'recovery Retry only reads after unknown swap, applied %s',
+    async applied => {
+      const { files, speaker } = await begin();
+      files.planWrite('current', { result: 'unknown', applied });
+      files.nextReadFails = true;
+      await press(occupied);
+      await screen.findByText(t('recoveryBodyUnconfirmedChange'));
+      expect(screen.getByText(/Sì.*No/)).toBeOnTheScreen();
+      await press('Riprova');
+      expect(writes(files)).toEqual(['write current']);
+      if (applied) {
+        await findHome();
+      } else {
+        await screen.findByText(t('saveNotApplied'));
+        expect(stored(files)).toEqual(sampleDocument());
+        await press('Riprova');
+      }
+      expect(writes(files)).toHaveLength(applied ? 1 : 2);
+      expect(stored(files).grids[0].cards[0]).toEqual(card(2, 1, 1, 'Sì'));
+      expect(stored(files).grids[0].cards[2]).toEqual(card(4, 0, 0, 'No'));
+      expect(speaker.requests).toEqual([]);
+    },
+  );
+});

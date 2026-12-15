@@ -16,8 +16,8 @@ DSF is implemented and visually approved by the PO. M1 is implemented,
 reviewed and committed, and awaits its physical iPad qualification. PO M2A
 authorized persistence and basic editing before that qualification, without
 waiving it. M2A.2 was independently approved with notes and committed.
-PO M4A authorizes optional images before advanced editing. M4A awaits
-independent review. M1, M2A and image physical gates remain mandatory and
+M4A was independently approved with notes and committed. M3A awaits
+independent review. M1, M2A, M4A and M3A physical gates remain mandatory and
 NOT_RUN.
 
 ## Rules for every milestone
@@ -44,7 +44,8 @@ NOT_RUN.
 | M1: Communication slice       | DSF                            | D9, D13; follow-ups of D6, D7, D17 (all decided, PO M1) |
 | M2A: Library and editor       | M1 implemented (PO M2A)        | D3, D4, D5, D8, D10, D11, D18 (decided, PO M2A)         |
 | M4A: Card images              | M2A.2 (PO M4A)                 | D15 and D18 image limits decided for this scope          |
-| M3: Editing                   | M2A, after M4A                 | Follow-ups of D1, D2, D3, D8 and D11                    |
+| M3A: Card positions           | M4A                            | D1 and D11 for same-grid moves and swaps (PO M3A)       |
+| M3: Editing                   | M3A                            | Follow-ups of D2, D3, D8 and D11                        |
 | M5: Settings                  | M2A, after images              | D12                                                     |
 | M6: Qualification             | M1 to M5                       | Assistive technology and device matrix                  |
 
@@ -201,11 +202,20 @@ Acceptance:
 - `PrivacyInfo.xcprivacy` declares every required-reason API that the new
   native code uses.
 
+## M3A: Move and swap cards
+
+PO M3A authorizes explicit moves and atomic swaps within the editor of one
+grid. Keep the saved dimensions and all card attributes. Require V-D2,
+the existing commit and recovery checks, host gates, Debug build and iPad
+simulator examples with images. Independent review and [physical and
+assistive qualification](TESTING.md#physical-ipad-qualification-m3a) remain
+separate. No resizing or gesture-based interaction.
+
 ## M3: Editing
 
-Goal: the remaining editing: the user resizes grids and moves cards.
+Further editing needs separate PO decisions and authorization.
 
-Scope: resizing grids (D2) and moving cards (D1) without silent removals;
+Possible scope: resizing grids (D2) without silent removals;
 the further editing decisions that the PO approves (for example reordering
 grids, protection against accidental editing, D3 and D8 follow-ups).
 Deletions stay confirmed and save failures reported (D11).

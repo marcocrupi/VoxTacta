@@ -39,7 +39,9 @@ import {
   deleteCard,
   deleteGrid,
   editCard,
+  moveCard,
   renameGrid,
+  type CardMove,
   type OperationFailure,
   type OperationResult,
 } from './operations';
@@ -161,6 +163,7 @@ export class LibraryStore {
   private recovery: RecoveryFile = { state: 'MISSING', text: null };
   /** A reconciliation is in progress: changes are refused. */
   private reconciling = false;
+  private moving = false;
   /** Grows with every unknown outcome; older pending changes are refused. */
   private epoch = 0;
   // Preserve the exact comparison across read or confirmation failures.
@@ -414,6 +417,24 @@ export class LibraryStore {
       cardId => addCard(this.latest(), { ...submitted, gridId, cardId }),
       true,
     );
+  }
+
+  async moveCard(move: CardMove): Promise<MutationOutcome> {
+    // A second activation must not become a queued retry if the first fails.
+    if (this.moving) {
+      return NOT_SAVED.blocked;
+    }
+    const submitted = {
+      ...move,
+      source: { ...move.source },
+      destination: move.destination === null ? null : { ...move.destination },
+    };
+    this.moving = true;
+    try {
+      return await this.mutate(() => moveCard(this.latest(), submitted));
+    } finally {
+      this.moving = false;
+    }
   }
 
   editCard(

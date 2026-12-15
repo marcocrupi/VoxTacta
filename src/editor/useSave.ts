@@ -11,6 +11,7 @@ import {
   useState,
 } from 'react';
 import type { GridId, CardId, ImageAssetV1 } from '../library/types';
+import type { CardMove } from '../library/operations';
 import type { MutationOutcome } from '../library/libraryStore';
 import { saveProblem, type SaveProblem } from './saveMessages';
 
@@ -23,7 +24,8 @@ export type CardDraft = { image?: ImageAssetV1 | null } & (
   | { kind: 'add'; text: string; gridId: GridId; row: number; column: number }
   | { kind: 'edit'; text: string; gridId: GridId; cardId: CardId }
 );
-export type Draft = GridDraft | CardDraft;
+export type MoveDraft = CardMove & { kind: 'move'; text: string };
+export type Draft = GridDraft | CardDraft | MoveDraft;
 
 export const RememberDraft = createContext<(draft: Draft | null) => void>(
   () => {},

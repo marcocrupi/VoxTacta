@@ -104,6 +104,19 @@ export const it: Strings = {
   emptyCellHint: 'Aggiunge una carta in questa cella',
   emptyCellText: '+ Aggiungi',
   editCardHint: 'Modifica la carta',
+  moveAction: 'Sposta',
+  moveHint: 'Scegli dove spostare la carta o con quale carta scambiarla',
+  moveDirty: 'Per spostare la carta, prima salva o annulla le modifiche.',
+  moveInstructions:
+    'Tocca una cella vuota per spostare la carta o un’altra carta per scambiare le posizioni.',
+  moveHere: 'Sposta qui',
+  moveEmpty: (row, column) => `Sposta qui, riga ${row}, colonna ${column}`,
+  moveSource: (label, row, column) =>
+    `${label}, selezionata, riga ${row}, colonna ${column}. Annulla spostamento`,
+  moveSwap: (label, row, column) =>
+    `Scambia con ${label}, riga ${row}, colonna ${column}`,
+  moveSummary: (source, row, column, action) =>
+    `${source}, riga ${row}, colonna ${column}. ${action}`,
   newCardTitle: 'Nuova carta',
   editCardTitle: 'Modifica carta',
   cellPosition: (row, column) => `Riga ${row}, colonna ${column}`,

@@ -1136,3 +1136,104 @@ test('reload cannot reclaim a completed import waiting for its document', async 
   await storeOver(files);
   expect(files.images).toEqual([]);
 });
+
+describe('move and swap through the serialized commit (M3A)', () => {
+  const [source, other, destination] = sampleDocument().grids[0].cards;
+  const swap = { gridId: CASA, source, row: 1, column: 1, destination };
+  const swapped = [
+    { ...source, row: 1, column: 1 },
+    other,
+    { ...destination, row: 0, column: 0 },
+  ];
+
+  test.each([true, false])(
+    'late swap applied %s, no replay or partial publication',
+    async applied => {
+      const files = savedFiles();
+      const store = await storeOver(files);
+      const seen = snapshotsOf(store);
+      files.journal.length = 0;
+      files.planWrite('current', { result: 'late', applied });
+      const requested = {
+        ...swap,
+        source: { ...source },
+        destination: { ...destination },
+      };
+      const result = store.moveCard(requested);
+      requested.row = 0;
+      requested.source.id = other.id;
+      requested.destination.id = source.id;
+      const queued = store.deleteCard(CASA, other.id);
+      await flush();
+      expect(store.getSnapshot()).toMatchObject({
+        activity: 'checking',
+        document: sampleDocument(),
+      });
+      expect(files.files.current).toEqual(SAMPLE);
+      expect(files.files.recovery).toEqual(SAMPLE);
+      expect(await store.moveCard(swap)).toMatchObject({ status: 'notSaved' });
+      files.finishLate();
+      expect(await result).toEqual(
+        applied
+          ? { status: 'saved' }
+          : { status: 'notSaved', reason: 'unchanged' },
+      );
+      expect(await queued).toEqual({ status: 'notSaved', reason: 'blocked' });
+      expect(changes(files)).toEqual(['write recovery', 'write current']);
+      for (const snapshot of seen.slice(0, -1)) {
+        expect(snapshot).toMatchObject({ document: sampleDocument() });
+      }
+      expect(shownDocument(store).grids[0].cards).toEqual(
+        applied ? swapped : sampleDocument().grids[0].cards,
+      );
+      files.restart();
+      expect(shownDocument(await storeOver(files))).toEqual(
+        shownDocument(store),
+      );
+    },
+  );
+
+  test('a duplicate cannot retry a failed write, a later explicit request can', async () => {
+    const files = savedFiles();
+    const store = await storeOver(files);
+    files.journal.length = 0;
+    files.planWrite('current', { result: 'failed' });
+    const first = store.moveCard(swap);
+    const second = store.moveCard(swap);
+    expect(await first).toEqual({ status: 'notSaved', reason: 'writeFailed' });
+    expect(await second).toMatchObject({ status: 'notSaved' });
+    expect(shownDocument(store)).toEqual(sampleDocument());
+    expect(changes(files)).toEqual(['write recovery', 'write current']);
+    expect(await store.moveCard(swap)).toEqual({ status: 'saved' });
+    expect(shownDocument(store).grids[0].cards).toEqual(swapped);
+    expect(await store.moveCard(swap)).toMatchObject({ status: 'rejected' });
+    expect(changes(files)).toEqual([
+      'write recovery',
+      'write current',
+      'write current',
+    ]);
+  });
+
+  test.each(['source', 'occupied', 'empty'])(
+    'rechecks a queued move after a change to the %s cell',
+    async cell => {
+      const files = savedFiles();
+      const store = await storeOver(files);
+      files.journal.length = 0;
+      const empty = cell === 'empty';
+      const editing = empty
+        ? store.addCard(CASA, { row: 1, column: 2, label: 'Altro' })
+        : store.deleteCard(
+            CASA,
+            cell === 'source' ? source.id : destination.id,
+          );
+      const moving = store.moveCard(
+        empty ? { ...swap, column: 2, destination: null } : swap,
+      );
+      expect(await editing).toMatchObject({ status: 'saved' });
+      expect(await moving).toMatchObject({ status: 'rejected' });
+      expect(changes(files)).toEqual(['write recovery', 'write current']);
+      expect(shownDocument(store)).toEqual(fileDocument(files.files.current));
+    },
+  );
+});

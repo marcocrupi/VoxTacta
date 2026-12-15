@@ -3,7 +3,7 @@
 How VoxTacta's tests work today: the JavaScript tests (toolchain, commands,
 conventions and the limits of what Jest can prove), the native unit tests, the
 storage evidence on the simulator, and the physical iPad qualification
-procedures of M1 and M2A. Project-wide rules for test-first changes,
+procedures for M1, M2A, M4A and M3A. Project-wide rules for test-first changes,
 gates and reports are in [AGENTS.md](../AGENTS.md); this document does not
 repeat them.
 
@@ -553,6 +553,40 @@ labels only; start from a fresh install (deleting the app deletes its data).
    save fails, verify retained input and explicit retry. If recovery occurs,
    verify the draft stays readable, only safe actions are available, and
    Retry never replays the change. Record unprovoked conditions separately.
+
+## Physical iPad qualification (M3A)
+
+Mandatory and NOT_RUN. Retain all M1, M2A and M4A gates. Use a reviewed
+integrated build and authorized synthetic data. Record device, iPadOS,
+native and JS identity, input method, settings and per-step results.
+The Jest app and library tests and iPad simulator examples do not prove
+physical access, audio or durability during interruptions.
+
+1. Prepare a sparse grid with two distinct local images and repeated labels,
+   and a full 6 × 6 grid. Preserve a permitted test snapshot. In the editor
+   choose a saved card and Sposta. Cancel by Annulla, the selected source and
+   Home separately. Check no change after reopening. Verify unsaved edits
+   cannot be silently discarded by Sposta.
+2. Move an image card to an empty corner and swap two image cards. Repeat
+   with text cards and on the full grid. Relaunch offline after each save.
+   Compare current and recovery documents, identities, dimensions, coordinates,
+   attributes and image hashes. Only the intended coordinates may change.
+   Check Home previews and communication. Only a deliberate communication
+   activation should request the complete spoken label.
+3. Repeat with VoiceOver and Switch Control item scanning. Check sheet focus
+   and return, selected state and outline, location and action names, row-major
+   access including empty destinations, cancellation, errors and retry.
+   Repeat with Voice Control and Full Keyboard Access. Record focus,
+   activation counts and successful single-action access without dragging.
+   In portrait, landscape, narrow windows, both appearances and largest
+   accessibility text, check labels, spacing, visible controls and no grid
+   scrolling, overlap or overflow.
+4. Activate a destination twice rapidly. Interrupt an authorized test save,
+   then reopen. Check whole arrangements only. Where authorized, inject
+   confirmed and uncertain failures using the M2A procedure. Verify blocked
+   interaction during checks, no replay on recovery Retry, and a single
+   explicit resubmission only after confirmed non-application. Record
+   unprovoked failures as untested.
 
 ## Physical iPad qualification (M4A)
 

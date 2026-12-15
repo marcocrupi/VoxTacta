@@ -5,11 +5,14 @@ app for tablets. It runs entirely on the device: no backend, no accounts, no
 analytics, no ads and no remote runtime dependencies.
 
 **Status:** communication (M1), library and basic editor (M2A.2), and
-optional images (M4A candidate awaiting review). Physical iPad and assistive
+optional images (M4A). Moving and swapping cards within a grid (M3A)
+awaits independent review. Physical iPad and assistive
 qualification remain pending. The app keeps a library of named grids on the device, opens
 any of them for communication, where cards speak their labels offline with
 an Italian system voice, and lets the user create, rename and delete grids and
-add, edit and delete cards. Choose an optional image from Photos or Files.
+add, edit and delete cards. In the editor, tap a card and choose Sposta.
+Tap an empty cell to move it or another card to swap their positions.
+Tap the selected card or Annulla to cancel. Choose an optional image from Photos or Files.
 The system provider may need connectivity during selection. The app keeps
 its own normalized copy for offline use. Optional backup is planned after the MVP.
 

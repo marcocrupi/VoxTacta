@@ -25,6 +25,8 @@ its source and changes only if the source still holds without it.
   of a grid share a cell. Empty cells have no entries. _Source: D1._
 - **DI-4:** a card changes cell only through an explicit move by the user.
   Orientation, window size and other edits of the grid never move cards.
+  M3A changes only the source coordinates and, for an occupied destination,
+  the destination coordinates in one atomic swap. Reject stale expectations.
   _Source: D1._
 - **DI-5:** no operation removes cards silently, including making a grid
   smaller. _Source: D11; AGENTS.md (no silent data loss)._
@@ -133,7 +135,10 @@ are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
   its label as name, read in row-major order. Images, empty cells and
   measurement layers are hidden from assistive technology. In the editor only,
   each empty cell is a button named by its row and column, which adds a card
-  there (PO M2A). Grid previews on Home are hidden from assistive technology;
+  there (PO M2A). During destination selection (PO M3A), buttons name the
+  action and coordinates, preserving full card labels. The source is selected
+  and cancels. Empty destinations move and occupied destinations swap.
+  Grid previews on Home are hidden from assistive technology;
   the tile that contains one names the grid, its dimensions and its number of
   cards. _Source: AGENTS.md (semantic accessibility); D14; PO M2A._
 - **UI-6:** every text and background pair in both appearances reaches at
@@ -203,7 +208,9 @@ are separate requirements.
   grid smaller never drops cards silently; every result passes validation. In
   M2A, which offers neither moving nor resizing: creating, renaming and
   deleting grids and adding, editing and deleting cards keep every other
-  card's identifier and cell. _Covers DI-4, DI-5, DI-7._
+  card's identifier and cell. In M3A check both move and swap, all preserved
+  fields, cancellation, stale input, duplicate submission, failure, explicit
+  retry, reconciliation without replay and reopening. _Covers DI-4, DI-5, DI-7._
 - **V-R1:** load matrix: every combination of `MISSING`, `UNREADABLE`,
   `CORRUPT` (not JSON), `CORRUPT` (invalid content), `UNSUPPORTED_VERSION` and
   `VALID` for the current and the recovery file, and for two missing files

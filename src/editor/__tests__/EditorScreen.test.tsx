@@ -347,3 +347,31 @@ test('"Le mie griglie" leaves the editor', async () => {
 
   expect(onDone).toHaveBeenCalledTimes(1);
 });
+
+test('M3A: retry disappears when a formerly empty destination becomes occupied', async () => {
+  const { files, store } = await renderEditor();
+  const press = (name: string) =>
+    fireEvent.press(screen.getByRole('button', { name }));
+  await press('Sì');
+  await press('Sposta');
+  await fireEvent.layout(screen.getByTestId('editor-grid'), {
+    width: 1200,
+    height: 700,
+  });
+  files.planWrite('current', { result: 'failed' });
+  await press('Sposta qui, riga 2, colonna 3');
+  await screen.findByText(t('saveFailed'));
+  expect(screen.getByRole('button', { name: t('retry') })).toBeEnabled();
+  await act(async () => {
+    expect(
+      await store.addCard(CASA, { row: 1, column: 2, label: 'Nuova' }),
+    ).toMatchObject({ status: 'saved' });
+  });
+  expect(screen.queryByRole('button', { name: t('retry') })).toBeNull();
+  expect(screen.getByText(t('saveConflict'))).toBeOnTheScreen();
+  await press(t('cancel'));
+  expect(storedGrid(files).cards[0]).toEqual(
+    sampleDocument().grids[0].cards[0],
+  );
+  expect(writes(files)).toEqual(['write current', 'write current']);
+});

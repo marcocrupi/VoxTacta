@@ -86,7 +86,9 @@ type ReadyScreensProps = {
 function ReadyScreens({ document, activity, initialDraft }: ReadyScreensProps) {
   const store = useLibraryStore();
   const cardDraft =
-    initialDraft?.kind === 'add' || initialDraft?.kind === 'edit'
+    initialDraft?.kind === 'add' ||
+    initialDraft?.kind === 'edit' ||
+    initialDraft?.kind === 'move'
       ? initialDraft
       : undefined;
   const gridDraft =

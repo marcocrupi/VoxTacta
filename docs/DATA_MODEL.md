@@ -241,6 +241,20 @@ stored data. The first matching row applies.
 - M2A does not use a readable document for communication while the library
   is in `RECOVERY_REQUIRED` or `UNSUPPORTED` (D11 follow-up, not decided).
 
+## Move and swap preconditions (M3A)
+
+A request identifies one grid and the original source card. The destination
+is an integer row and column in that grid plus the expected card or explicit
+`null` for an empty cell. Compare each expected card by ID, coordinates,
+label and image ID on the latest durable document. Reject mismatches and
+same-cell requests without writing. Tapping the source cancels in the UI.
+
+Only the coordinates change. An occupied destination takes the old source
+coordinates in the same candidate document. All other fields, array order,
+dimensions, image references, manifest and files stay intact. The ordinary
+commit and reconciliation rules below cover the entire operation. Neither
+selection nor a pending command adds a stored field or file.
+
 ## Commit protocol
 
 Implemented in M2A. Changes run one at a time from a single queue (P-4).

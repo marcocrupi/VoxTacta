@@ -28,11 +28,12 @@ type CardSheetProps = {
   onClose: () => void;
 } & (
   | { mode: 'add'; row: number; column: number }
-  | { mode: 'edit'; card: Card }
+  | { mode: 'edit'; card: Card; onMove: () => void }
 );
 
 /**
- * The sheet that adds a card to an empty cell, or changes or deletes a card.
+ * Adds, changes or deletes a card. Sposta leaves a clean sheet to choose
+ * a destination in the editor.
  * Letters, words and phrases are all one label (D4), shown and spoken as
  * written (D5). A card stays at its cell and keeps its identity: its label
  * and image are saved together. Deleting asks for confirmation first (D11). The sheet
@@ -48,6 +49,9 @@ export function CardSheet(props: CardSheetProps) {
     : { row: props.row, column: props.column };
   const initial = props.draftText ?? (editing ? props.card.label : '');
   const latest = useRef(initial);
+  const [changed, setChanged] = useState(
+    editing && initial !== props.card.label,
+  );
   const { pending, problem, setProblem, save, dismiss, isLocked } = useSave(
     props.draftText !== undefined,
   );
@@ -58,6 +62,7 @@ export function CardSheet(props: CardSheetProps) {
   const [picking, setPicking] = useState(false);
   const [importFailed, setImportFailed] = useState(false);
   const busy = pending || checking || picking;
+  const dirty = changed || image !== undefined;
   const source = store.imageSource(
     image === undefined ? (editing ? props.card.imageId : null) : image,
   );
@@ -157,6 +162,23 @@ export function CardSheet(props: CardSheetProps) {
         <>
           {editing ? (
             <Button
+              label={t('moveAction')}
+              accessibilityHint={t(dirty ? 'moveDirty' : 'moveHint')}
+              disabled={busy || dirty || activity !== 'idle'}
+              onPress={() => {
+                if (
+                  !importing.current &&
+                  activity === 'idle' &&
+                  latest.current === props.card.label &&
+                  latestImage.current === undefined
+                ) {
+                  dismiss(props.onMove);
+                }
+              }}
+            />
+          ) : null}
+          {editing ? (
+            <Button
               label={t('deleteCardAction')}
               tone="destructive"
               disabled={busy}
@@ -183,6 +205,7 @@ export function CardSheet(props: CardSheetProps) {
           initialValue={initial}
           onChangeText={text => {
             latest.current = text;
+            setChanged(editing && text !== props.card.label);
             if (problem?.field) {
               setProblem(null);
             }
@@ -242,6 +265,11 @@ export function CardSheet(props: CardSheetProps) {
           <Notice tone="error" text={t('imageError')} />
         ) : null}
       </View>
+      {editing && dirty ? (
+        <AppText variant="caption" tone="secondary">
+          {t('moveDirty')}
+        </AppText>
+      ) : null}
       {checking ? (
         <Notice tone="status" text={t('checkingSave')} />
       ) : pending ? (

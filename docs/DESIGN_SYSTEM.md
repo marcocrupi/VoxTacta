@@ -276,7 +276,24 @@ to leave room even at six rows. Text-only previews retain the 150 pt height.
 Only the list and form can scroll. The grid geometry and label probes stay
 unchanged.
 
-## Screens (M2A and M4A)
+## Moving a card (M3A)
+
+- The edit sheet offers Sposta for a saved card. Pending label or image
+  changes must be saved or cancelled first. The sheet explains the disabled
+  action. A new card cannot be moved before it is saved.
+- The editor replaces the heading with compact instructions and Annulla.
+  Keep the Home action and the existing measured grid. Give the source a
+  selected button state, accent fill, contrasting label and a second outline
+  inside the padding without reducing image or label space.
+- Each button names its action and one-based coordinates, including the
+  full label for occupied cells. The source cancels, other cards swap and
+  empty buttons show “Sposta qui”. Keep row-major order. Neither focus nor
+  activation requests app speech. Communication keeps its usual semantics.
+- Lock interaction while saving or checking. Report errors with the shared
+  notice. Distinguish checking storage from explicitly retrying the same
+  unapplied destination.
+
+## Screens (M2A, M4A and M3A)
 
 The demonstration screen of the DSF and M1, with its synthetic fixtures and
 format buttons, was removed by M2A (PO M2A). The screens are:
@@ -293,7 +310,7 @@ format buttons, was removed by M2A (PO M2A). The screens are:
   compact "Le mie griglie" button at the start of the bar above it; no title.
 - **Editor:** "Le mie griglie", the grid's name and dimensions, one line of
   instructions, then the grid with actionable empty cells. A card or an empty
-  cell opens a sheet; nothing is spoken.
+  cell opens a sheet outside destination selection. Nothing is spoken.
 - **Sheets:** new grid (name, rows and columns with steppers, an empty
   preview), rename, new card and edit card (a multiline label with a help
   line, optional image controls and "Elimina la carta" when editing). The primary action is the last

@@ -14,6 +14,7 @@ import {
   deleteCard,
   deleteGrid,
   editCard,
+  moveCard,
   renameGrid,
   type OperationResult,
 } from '../operations';
@@ -354,4 +355,83 @@ test('no sequence of operations moves a card or drops one silently', () => {
     expect(count).toBeGreaterThan(20);
   }
   expect(serializeDocument(document).length).toBeGreaterThan(200);
+});
+
+describe('explicit move within one grid (M3A)', () => {
+  const before = sampleDocument();
+  const [source, other, destination] = before.grids[0].cards;
+  const swap = { gridId: CASA, source, row: 1, column: 1, destination };
+
+  test('an empty destination leaves a hole, even across rows', () => {
+    const after = documentOf(
+      moveCard(before, {
+        ...swap,
+        column: 2,
+        destination: null,
+      }),
+    );
+    expect(after.grids[0].cards).toEqual([
+      { ...source, row: 1, column: 2 },
+      other,
+      destination,
+    ]);
+    expect(before).toEqual(sampleDocument());
+  });
+
+  test('one swap preserves both images, labels, identities and all other data', () => {
+    const images = [8, 9].map(n => ({
+      id: idNumber(n),
+      mediaType: 'image/png' as const,
+      width: 40,
+      height: 60,
+    }));
+    const first = { ...source, imageId: images[0].id };
+    const last = { ...destination, label: first.label, imageId: images[1].id };
+    const [grid, untouched] = before.grids;
+    const input = {
+      ...before,
+      images,
+      grids: [{ ...grid, cards: [first, other, last] }, untouched],
+    };
+    const original = serializeDocument(input);
+    expect(
+      documentOf(
+        moveCard(input, { ...swap, source: first, destination: last }),
+      ),
+    ).toEqual({
+      ...input,
+      grids: [
+        {
+          ...grid,
+          cards: [
+            { ...first, row: 1, column: 1 },
+            other,
+            { ...last, row: 0, column: 0 },
+          ],
+        },
+        untouched,
+      ],
+    });
+    expect(serializeDocument(input)).toBe(original);
+  });
+
+  test.each([
+    { row: -1 },
+    { column: 3 },
+    { row: 0.1 },
+    { column: NaN },
+    { row: 0, column: 0, destination: source },
+    { gridId: VUOTA, row: 0, column: 0, destination: null },
+    { gridId: NEW },
+    { source: { ...source, id: NO } },
+    { source: { ...source, row: 1 } },
+    { source: { ...source, label: 'old' } },
+    { destination: null },
+    { destination: other },
+    { destination: { ...destination, imageId: NEW } },
+    { row: 0, column: 1 },
+  ])('refuses invalid or stale input %j', change => {
+    expect(moveCard(before, { ...swap, ...change }).ok).toBe(false);
+    expect(before).toEqual(sampleDocument());
+  });
 });
