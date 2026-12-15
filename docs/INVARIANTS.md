@@ -25,8 +25,10 @@ its source and changes only if the source still holds without it.
   of a grid share a cell. Empty cells have no entries. _Source: D1._
 - **DI-4:** a card changes cell only through an explicit move by the user.
   Orientation, window size and other edits of the grid never move cards.
-  M3A changes only the source coordinates and, for an occupied destination,
-  the destination coordinates in one atomic swap. Reject stale expectations.
+  A move to an empty cell changes only the source coordinates. Insertion
+  shifts all slots through the occupied destination, including holes, one
+  place toward the source in reading order. Reject stale expectations and
+  commit the whole change atomically. A drag preview never writes.
   _Source: D1._
 - **DI-5:** no operation removes cards silently, including making a grid
   smaller. _Source: D11; AGENTS.md (no silent data loss)._
@@ -115,7 +117,9 @@ are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
   configuration. _Source: D1; D14._
 - **UI-2:** every cell of a grid is visible inside the available content area:
   the cells and gaps fill the area exactly, no cell extends beyond it or
-  overlaps another, and the grid never scrolls. _Source: D14 (PO DSF.1)._
+  overlaps another, and the grid never scrolls. The lifted card and sliding
+  preview in the editor are temporary overlays on these fixed hit areas.
+  _Source: D14 (PO DSF.1), D1 (PO reorder update)._
 - **UI-3:** cell dimensions follow the area, for every grid from 1 × 1 to
   6 × 6. 72 × 72 pt is recommended, not enforced; every current iPad at full
   screen gives at least that for all 36 grid sizes. Gaps keep the requested
@@ -137,7 +141,8 @@ are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
   each empty cell is a button named by its row and column, which adds a card
   there (PO M2A). During destination selection (PO M3A), buttons name the
   action and coordinates, preserving full card labels. The source is selected
-  and cancels. Empty destinations move and occupied destinations swap.
+  and cancels. An empty cell offers a direct move, an occupied cell
+  offers insertion.
   Grid previews on Home are hidden from assistive technology;
   the tile that contains one names the grid, its dimensions and its number of
   cards. _Source: AGENTS.md (semantic accessibility); D14; PO M2A._
@@ -208,8 +213,9 @@ are separate requirements.
   grid smaller never drops cards silently; every result passes validation. In
   M2A, which offers neither moving nor resizing: creating, renaming and
   deleting grids and adding, editing and deleting cards keep every other
-  card's identifier and cell. In M3A check both move and swap, all preserved
-  fields, cancellation, stale input, duplicate submission, failure, explicit
+  card's identifier and cell. In M3A check moves, insertion in both directions
+  across rows and holes, preview without writing, all preserved fields,
+  cancellation, stale input, duplicate submission, failure, explicit
   retry, reconciliation without replay and reopening. _Covers DI-4, DI-5, DI-7._
 - **V-R1:** load matrix: every combination of `MISSING`, `UNREADABLE`,
   `CORRUPT` (not JSON), `CORRUPT` (invalid content), `UNSUPPORTED_VERSION` and

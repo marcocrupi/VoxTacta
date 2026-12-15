@@ -118,7 +118,7 @@ appearance) or a light teal (dark appearance), far from the resting fill.
   acceptance of the request; also when the app ends speech whose end the
   device did not report (D6, PO M1.1). A card is activated only by a
   completed press. PO M1.1 keeps these colors for M1.
-- No state changes the card's frame, border width, label size, text or
+- No communication state changes the card's frame, border width, label size, text or
   accessible name.
 
 ## Typography
@@ -253,10 +253,10 @@ card was exposed by iOS as an unnamed element next to it.
 
 ## Motion
 
-There is no animation. Pressed and speaking states are immediate changes of
-fill, outline and label color, and nothing moves on its own, so Reduce Motion is respected by
-construction (D14). A future animation must check Reduce Motion before it
-runs.
+Pressed and speaking colors change immediately. Only an explicit drag in
+the editor can animate nearby cards. The lifted card tracks the finger.
+When Reduce Motion is enabled or unknown, the preview updates positions
+immediately without animating the transition (D14).
 
 ## Card images (M4A)
 
@@ -287,21 +287,33 @@ unchanged.
 
 ## Moving a card (M3A)
 
+- In the editor, hold a saved card and drag it. Show the selected card
+  under the finger, keeping it inside the grid. Outline the preview slot.
+  Use the original layout to identify the destination. Release on the
+  source, between cells or outside the grid to cancel. A system interruption cancels the preview.
 - The edit sheet offers Sposta for a saved card. Pending label or image
   changes must be saved or cancelled first. The sheet explains the disabled
   action. A new card cannot be moved before it is saved.
-- The editor replaces the grid heading and Fine with “Sposta carta”,
-  destination instructions and Annulla.
+- For Sposta the editor replaces the grid heading and Fine with “Sposta carta”,
+  instructions to drag the highlighted card or tap a destination, and Annulla.
+  The selected card alone can be dragged immediately, from anywhere on
+  its surface. Show a decorative grip in its padding. During the drag,
+  replace the instructions with a release cue without resizing the grid.
+  An interrupted gesture leaves the selection available for another try.
   Keep the Home action and the existing measured grid. Give the source a
   selected button state, accent fill, contrasting label and a second outline
   inside the padding without reducing image or label space.
 - Each button names its action and one-based coordinates, including the
-  full label for occupied cells. The source cancels, other cards swap and
-  empty buttons show “Sposta qui”. Keep row-major order. Neither focus nor
-  activation requests app speech. Communication keeps its usual semantics.
+  full label for occupied cells. Tapping the source cancels, occupied cells offer
+  insertion and empty buttons show “Sposta qui”. In either interaction,
+  an occupied destination shifts the intervening cards and holes one slot
+  toward the source. An empty destination moves only the selected card.
+  Keep row-major order. Neither focus nor activation requests app speech.
+  Communication keeps its usual semantics.
 - Lock interaction while saving or checking. Report errors with the shared
-  notice. Distinguish checking storage from explicitly retrying the same
-  unapplied destination.
+  notice. During a drop, show progress in the existing banner so the grid
+  stays in place. Distinguish checking storage from explicitly retrying
+  the same unapplied destination.
 
 ## Screens (M2A, M4A and M3A)
 

@@ -1254,7 +1254,7 @@ describe('moving cards in the editor (M3A)', () => {
   const press = (name: string) => fireEvent.press(button(name));
   const source = 'Sì, selezionata, riga 1, colonna 1. Annulla spostamento';
   const empty = 'Sposta qui, riga 2, colonna 3';
-  const occupied = 'Scambia con No, riga 2, colonna 2';
+  const occupied = 'Inserisci al posto di No, riga 2, colonna 2';
   async function begin() {
     const app = await renderApp();
     await findHome();
@@ -1271,11 +1271,13 @@ describe('moving cards in the editor (M3A)', () => {
     async cancel => {
       const { files, speaker } = await begin();
       expect(button(source)).toBeSelected();
-      expect(screen.getByRole('header', { name: 'Sposta carta' })).toBeVisible();
+      expect(
+        screen.getByRole('header', { name: 'Sposta carta' }),
+      ).toBeVisible();
       expect(screen.queryByRole('button', { name: 'Fine' })).toBeNull();
       expect(button(occupied)).toBeEnabled();
       expect(button(empty)).toBeEnabled();
-      expect(screen.getByText(/scambiare/)).toBeOnTheScreen();
+      expect(screen.getByText(/scorrono/)).toBeOnTheScreen();
       await press(cancel);
       if (cancel === 'Le mie griglie') {
         await press('Modifica Casa');
@@ -1309,7 +1311,7 @@ describe('moving cards in the editor (M3A)', () => {
     expect(writes(files)).toEqual(['write current']);
   });
 
-  test('a full 6 x 6 grid offers every swap in row order without image operations', async () => {
+  test('a full 6 x 6 grid offers every insertion in row order without image operations', async () => {
     const asset = {
       id: idNumber(100),
       mediaType: 'image/png' as const,
@@ -1336,19 +1338,24 @@ describe('moving cards in the editor (M3A)', () => {
     await measure('editor-grid');
     expect(
       screen
-        .getAllByRole('button', { name: /^Scambia con No/ })
+        .getAllByRole('button', { name: /^Inserisci al posto di No/ })
         .map(b => b.props.accessibilityLabel),
     ).toEqual(
-      cards.slice(1).map(c => t('moveSwap')(c.label, c.row + 1, c.column + 1)),
+      cards
+        .slice(1)
+        .map(c => t('moveInsert')(c.label, c.row + 1, c.column + 1)),
     );
-    await press('Scambia con No, riga 6, colonna 6');
+    await press('Inserisci al posto di No, riga 6, colonna 6');
     expect(files.journal).toEqual(['write current']);
     expect(files.images).toEqual([`${asset.id}.png`]);
     expect(stored(files).images).toEqual([asset]);
     expect(stored(files).grids[0].cards).toEqual([
       { ...cards[0], row: 5, column: 5 },
-      ...cards.slice(1, 35),
-      { ...cards[35], row: 0, column: 0 },
+      ...cards.slice(1).map((c, i) => ({
+        ...c,
+        row: Math.floor(i / 6),
+        column: i % 6,
+      })),
     ]);
     expect(speaker.requests).toEqual([]);
   });
@@ -1367,7 +1374,7 @@ describe('moving cards in the editor (M3A)', () => {
     expect(stored(files)).toEqual(sampleDocument());
     await screen.findByText(t('saveFailed'));
     await press('Riprova');
-    expect(stored(files).grids[0].cards[2]).toEqual(card(4, 0, 0, 'No'));
+    expect(stored(files).grids[0].cards[2]).toEqual(card(4, 1, 0, 'No'));
     expect(writes(files)).toEqual(['write current', 'write current']);
     expect(speaker.requests).toEqual([]);
   });
@@ -1443,7 +1450,7 @@ describe('moving cards in the editor (M3A)', () => {
   });
 
   test.each([true, false])(
-    'recovery Retry only reads after unknown swap, applied %s',
+    'recovery Retry only reads after unknown insertion, applied %s',
     async applied => {
       const { files, speaker } = await begin();
       files.planWrite('current', { result: 'unknown', applied });
@@ -1462,7 +1469,7 @@ describe('moving cards in the editor (M3A)', () => {
       }
       expect(writes(files)).toHaveLength(applied ? 1 : 2);
       expect(stored(files).grids[0].cards[0]).toEqual(card(2, 1, 1, 'Sì'));
-      expect(stored(files).grids[0].cards[2]).toEqual(card(4, 0, 0, 'No'));
+      expect(stored(files).grids[0].cards[2]).toEqual(card(4, 1, 0, 'No'));
       expect(speaker.requests).toEqual([]);
     },
   );

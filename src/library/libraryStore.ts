@@ -428,6 +428,7 @@ export class LibraryStore {
       ...move,
       source: { ...move.source },
       destination: move.destination === null ? null : { ...move.destination },
+      between: move.between.map(card => (card === null ? null : { ...card })),
     };
     this.moving = true;
     try {

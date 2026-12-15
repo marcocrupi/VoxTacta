@@ -173,18 +173,47 @@ function inBounds(grid: GridV1, row: number, column: number) {
   );
 }
 
-/** Both cells as seen by the user. Only explicit null means empty. */
+/** Cells as seen by the user. Only explicit null means empty. */
 export type CardMove = {
   readonly gridId: GridId;
   readonly source: CardV1;
   readonly row: number;
   readonly column: number;
   readonly destination: CardV1 | null;
+  /** Intervening slots in reading order. Empty for a direct move to a hole. */
+  readonly between: readonly (CardV1 | null)[];
 };
 
-function matches(card: CardV1 | undefined, expected: CardV1) {
+function slotIndex(grid: GridV1, cell: { row: number; column: number }) {
+  return cell.row * grid.columns + cell.column;
+}
+
+/** Snapshot exactly the slots that can change, independent of array order. */
+export function prepareMove(
+  grid: GridV1,
+  source: CardV1,
+  row: number,
+  column: number,
+): CardMove {
+  const slots = new Map(grid.cards.map(card => [slotIndex(grid, card), card]));
+  const start = slotIndex(grid, source);
+  const end = slotIndex(grid, { row, column });
+  const destination = slots.get(end) ?? null;
+  const between: (CardV1 | null)[] = [];
+  if (destination) {
+    for (let i = Math.min(start, end) + 1; i < Math.max(start, end); i++) {
+      between.push(slots.get(i) ?? null);
+    }
+  }
+  return { gridId: grid.id, source, row, column, destination, between };
+}
+
+function matches(card: CardV1 | null, expected: CardV1 | null) {
+  if (expected === null || card === null) {
+    return card === expected;
+  }
   return (
-    card !== undefined &&
+    expected !== undefined &&
     card.id === expected.id &&
     card.row === expected.row &&
     card.column === expected.column &&
@@ -203,40 +232,60 @@ export function moveProblem(
     return { reason: 'cellOutOfRange' };
   }
   const from = grid.cards.find(card => card.id === source.id);
-  const to = grid.cards.find(
-    card => card.row === row && card.column === column,
-  );
   if (
     grid.id !== gridId ||
-    !matches(from, source) ||
-    from === to ||
-    (destination === null ? to !== undefined : !matches(to, destination))
+    !matches(from ?? null, source) ||
+    (source.row === row && source.column === column)
+  ) {
+    return { reason: 'staleMove' };
+  }
+  const current = prepareMove(grid, source, row, column);
+  if (
+    !matches(current.destination, destination) ||
+    current.between.length !== move.between.length ||
+    current.between.some((card, i) => !matches(card, move.between[i]))
   ) {
     return { reason: 'staleMove' };
   }
   return null;
 }
 
-/** Update only coordinates, retaining the durable cards and their array order. */
+/** The same projection drives the live preview and the validated commit. */
+export function movedCards(grid: GridV1, move: CardMove): readonly CardV1[] {
+  const start = slotIndex(grid, move.source);
+  const end = slotIndex(grid, move);
+  const step = Math.sign(start - end);
+  return grid.cards.map(card => {
+    if (card.id === move.source.id) {
+      return { ...card, row: move.row, column: move.column };
+    }
+    const position = slotIndex(grid, card);
+    if (
+      !move.destination ||
+      position < Math.min(start, end) ||
+      position > Math.max(start, end)
+    ) {
+      return card;
+    }
+    const next = position + step;
+    return {
+      ...card,
+      row: Math.floor(next / grid.columns),
+      column: next % grid.columns,
+    };
+  });
+}
+
 export function moveCard(
   document: LibraryDocument,
   move: CardMove,
 ): OperationResult {
-  const { gridId, source, row, column, destination } = move;
-  return withGrid(document, gridId, grid => {
+  return withGrid(document, move.gridId, grid => {
     const problem = moveProblem(grid, move);
     if (problem) {
       return problem;
     }
-    const cards = grid.cards.map(card => {
-      if (card.id === source.id) {
-        return { ...card, row, column };
-      }
-      return card.id === destination?.id
-        ? { ...card, row: source.row, column: source.column }
-        : card;
-    });
-    return { ...grid, cards };
+    return { ...grid, cards: movedCards(grid, move) };
   });
 }
 

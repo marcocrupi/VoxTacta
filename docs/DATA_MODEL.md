@@ -241,16 +241,21 @@ stored data. The first matching row applies.
 - M2A does not use a readable document for communication while the library
   is in `RECOVERY_REQUIRED` or `UNSUPPORTED` (D11 follow-up, not decided).
 
-## Move and swap preconditions (M3A)
+## Move and insertion preconditions (M3A)
 
 A request identifies one grid and the original source card. The destination
 is an integer row and column in that grid plus the expected card or explicit
-`null` for an empty cell. Compare each expected card by ID, coordinates,
-label and image ID on the latest durable document. Reject mismatches and
-same-cell requests without writing. Tapping the source cancels in the UI.
+`null` for an empty cell. For an occupied destination, also snapshot every
+intermediate slot in row-major order, using explicit `null` for a hole.
+Compare each expected card by ID, coordinates, label and image ID and
+check all expected holes on the latest durable document. Reject mismatches
+and same-cell requests without writing.
 
-Only the coordinates change. An occupied destination takes the old source
-coordinates in the same candidate document. All other fields, array order,
+Only coordinates change. A move to an empty cell changes the source alone.
+For insertion at an occupied cell, shift the destination and every slot
+between it and the source one place toward the source. For example, moving
+A to D in `[A, _, B, C, D]` yields `[_, B, C, D, A]`. The linear index is
+temporary and uses this grid's column count. All other fields, array order,
 dimensions, image references, manifest and files stay intact. The ordinary
 commit and reconciliation rules below cover the entire operation. Neither
 selection nor a pending command adds a stored field or file.

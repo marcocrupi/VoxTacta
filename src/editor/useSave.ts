@@ -38,12 +38,17 @@ export const RememberDraft = createContext<(draft: Draft | null) => void>(
  * can be tried again as it is. A result that arrives after the component is
  * gone changes nothing.
  */
-export function useSave(resumed = false) {
+export function useSave(
+  resumed: boolean | SaveProblem = false,
+  afterSave: 'close' | 'stay' = 'close',
+) {
   const remember = useContext(RememberDraft);
   const locked = useRef(false);
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState<SaveProblem | null>(() =>
-    resumed ? saveProblem({ status: 'notSaved', reason: 'unchanged' }) : null,
+    resumed === true
+      ? saveProblem({ status: 'notSaved', reason: 'unchanged' })
+      : resumed || null,
   );
   const mounted = useRef(true);
   useLayoutEffect(() => {
@@ -77,7 +82,8 @@ export function useSave(resumed = false) {
         return;
       }
       // A successful sheet is closing. Keep it locked through unmount.
-      locked.current = draft !== null && outcome.status === 'saved';
+      locked.current =
+        afterSave === 'close' && draft !== null && outcome.status === 'saved';
       if (
         outcome.status !== 'notSaved' ||
         outcome.reason !== 'recoveryRequired'
@@ -92,7 +98,7 @@ export function useSave(resumed = false) {
         onSaved(outcome);
       }
     },
-    [remember],
+    [remember, afterSave],
   );
 
   function dismiss(close: () => void) {

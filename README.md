@@ -5,16 +5,20 @@ app for tablets. It runs entirely on the device: no backend, no accounts, no
 analytics, no ads and no remote runtime dependencies.
 
 **Status:** communication (M1), library and basic editor (M2A.2), and
-optional images (M4A). Moving and swapping cards within a grid (M3A)
-awaits independent review. Physical iPad and assistive
+optional images (M4A). The new card reordering interaction (M3A) awaits
+independent review. Physical iPad and assistive
 qualification remain pending. The app keeps a library of named grids on the device, opens
 any of them for communication, where cards speak their labels offline with
 an Italian system voice, and lets the user create, rename and delete grids and
 add, edit and delete cards. Tap Modifica at the top right of an open grid
 to edit it. Tap Fine to use that grid for communication again.
-In the editor, tap a card and choose Sposta.
-Tap an empty cell to move it or another card to swap their positions.
-Tap the selected card or Annulla to cancel. In a new or existing card,
+In the editor, touch and hold a card, then drag to preview its new position.
+Release over another card to insert it there. Cards and gaps in between
+shift one cell in reading order. Release over an empty cell to move just the
+selected card. Release on the starting cell or outside the grid to cancel.
+You can also tap the card and choose Sposta. Drag the highlighted card
+immediately or tap the destination. Tap the selected card or Annulla
+to cancel. In a new or existing card,
 choose Aggiungi immagine to open Photos. You can replace or remove the
 image before saving.
 The system provider may need connectivity during selection. The app keeps

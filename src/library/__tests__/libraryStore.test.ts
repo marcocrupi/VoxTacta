@@ -1137,17 +1137,24 @@ test('reload cannot reclaim a completed import waiting for its document', async 
   expect(files.images).toEqual([]);
 });
 
-describe('move and swap through the serialized commit (M3A)', () => {
+describe('move and insertion through the serialized commit (M3A)', () => {
   const [source, other, destination] = sampleDocument().grids[0].cards;
-  const swap = { gridId: CASA, source, row: 1, column: 1, destination };
-  const swapped = [
+  const insertion = {
+    gridId: CASA,
+    source,
+    row: 1,
+    column: 1,
+    destination,
+    between: [null, other, null],
+  };
+  const reordered = [
     { ...source, row: 1, column: 1 },
-    other,
-    { ...destination, row: 0, column: 0 },
+    { ...other, row: 0, column: 1 },
+    { ...destination, row: 1, column: 0 },
   ];
 
   test.each([true, false])(
-    'late swap applied %s, no replay or partial publication',
+    'late insertion applied %s, no replay or partial publication',
     async applied => {
       const files = savedFiles();
       const store = await storeOver(files);
@@ -1155,11 +1162,14 @@ describe('move and swap through the serialized commit (M3A)', () => {
       files.journal.length = 0;
       files.planWrite('current', { result: 'late', applied });
       const requested = {
-        ...swap,
+        ...insertion,
         source: { ...source },
         destination: { ...destination },
+        between: [null, { ...other }, null],
       };
       const result = store.moveCard(requested);
+      requested.between[1]!.label = 'Changed';
+      requested.between.length = 0;
       requested.row = 0;
       requested.source.id = other.id;
       requested.destination.id = source.id;
@@ -1171,7 +1181,9 @@ describe('move and swap through the serialized commit (M3A)', () => {
       });
       expect(files.files.current).toEqual(SAMPLE);
       expect(files.files.recovery).toEqual(SAMPLE);
-      expect(await store.moveCard(swap)).toMatchObject({ status: 'notSaved' });
+      expect(await store.moveCard(insertion)).toMatchObject({
+        status: 'notSaved',
+      });
       files.finishLate();
       expect(await result).toEqual(
         applied
@@ -1184,7 +1196,7 @@ describe('move and swap through the serialized commit (M3A)', () => {
         expect(snapshot).toMatchObject({ document: sampleDocument() });
       }
       expect(shownDocument(store).grids[0].cards).toEqual(
-        applied ? swapped : sampleDocument().grids[0].cards,
+        applied ? reordered : sampleDocument().grids[0].cards,
       );
       files.restart();
       expect(shownDocument(await storeOver(files))).toEqual(
@@ -1198,21 +1210,48 @@ describe('move and swap through the serialized commit (M3A)', () => {
     const store = await storeOver(files);
     files.journal.length = 0;
     files.planWrite('current', { result: 'failed' });
-    const first = store.moveCard(swap);
-    const second = store.moveCard(swap);
+    const first = store.moveCard(insertion);
+    const second = store.moveCard(insertion);
     expect(await first).toEqual({ status: 'notSaved', reason: 'writeFailed' });
     expect(await second).toMatchObject({ status: 'notSaved' });
     expect(shownDocument(store)).toEqual(sampleDocument());
     expect(changes(files)).toEqual(['write recovery', 'write current']);
-    expect(await store.moveCard(swap)).toEqual({ status: 'saved' });
-    expect(shownDocument(store).grids[0].cards).toEqual(swapped);
-    expect(await store.moveCard(swap)).toMatchObject({ status: 'rejected' });
+    expect(await store.moveCard(insertion)).toEqual({ status: 'saved' });
+    expect(shownDocument(store).grids[0].cards).toEqual(reordered);
+    expect(await store.moveCard(insertion)).toMatchObject({
+      status: 'rejected',
+    });
     expect(changes(files)).toEqual([
       'write recovery',
       'write current',
       'write current',
     ]);
   });
+
+  test.each(['intermediate card', 'intermediate hole'])(
+    'rejects a queued insertion after a change to an %s',
+    async cell => {
+      const files = savedFiles();
+      const store = await storeOver(files);
+      files.journal.length = 0;
+      const editing =
+        cell === 'intermediate card'
+          ? store.editCard(CASA, other.id, 'Nuova')
+          : store.addCard(CASA, { row: 0, column: 1, label: 'Altra' });
+      const moving = store.moveCard(insertion);
+      expect(await editing).toEqual(
+        cell === 'intermediate card'
+          ? { status: 'saved' }
+          : { status: 'saved', createdId: idNumber(0x9000) },
+      );
+      expect(await moving).toMatchObject({
+        status: 'rejected',
+        failure: { reason: 'staleMove' },
+      });
+      expect(changes(files)).toEqual(['write recovery', 'write current']);
+      expect(shownDocument(store)).toEqual(fileDocument(files.files.current));
+    },
+  );
 
   test.each(['source', 'occupied', 'empty'])(
     'rechecks a queued move after a change to the %s cell',
@@ -1228,7 +1267,9 @@ describe('move and swap through the serialized commit (M3A)', () => {
             cell === 'source' ? source.id : destination.id,
           );
       const moving = store.moveCard(
-        empty ? { ...swap, column: 2, destination: null } : swap,
+        empty
+          ? { ...insertion, column: 2, destination: null, between: [] }
+          : insertion,
       );
       expect(await editing).toMatchObject({ status: 'saved' });
       expect(await moving).toMatchObject({ status: 'rejected' });

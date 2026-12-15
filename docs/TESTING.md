@@ -574,8 +574,17 @@ physical access, audio or durability during interruptions.
    choose a saved card and Sposta. Cancel by Annulla, the selected source and
    Home separately. Check no change after reopening. Verify unsaved edits
    cannot be silently discarded by Sposta.
-2. Move an image card to an empty corner and swap two image cards. Repeat
-   with text cards and on the full grid. Relaunch offline after each save.
+2. Hold and drag an image card. Cross a row and reverse direction. Verify
+   the live preview, including with Reduce Motion. Cancel by returning to
+   the source, releasing outside the grid and interrupting the gesture.
+   Move to an empty corner, then insert at an occupied cell across a gap.
+   Only insertion shifts the intervening slots, including gaps. Repeat in
+   both directions on the full grid. Via Sposta, check the selection grip
+   and instructions, then drag immediately without holding. Only the
+   selected card can be dragged. Check the release cue, preview and save.
+   Interrupt a drag and verify that tapping a destination still works.
+   Repeat via Sposta without dragging.
+   Relaunch offline after each save.
    Compare current and recovery documents, identities, dimensions, coordinates,
    attributes and image hashes. Only the intended coordinates may change.
    Check Home previews and communication. Only a deliberate communication

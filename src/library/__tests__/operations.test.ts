@@ -360,14 +360,22 @@ test('no sequence of operations moves a card or drops one silently', () => {
 describe('explicit move within one grid (M3A)', () => {
   const before = sampleDocument();
   const [source, other, destination] = before.grids[0].cards;
-  const swap = { gridId: CASA, source, row: 1, column: 1, destination };
+  const insertion = {
+    gridId: CASA,
+    source,
+    row: 1,
+    column: 1,
+    destination,
+    between: [null, other, null],
+  };
 
   test('an empty destination leaves a hole, even across rows', () => {
     const after = documentOf(
       moveCard(before, {
-        ...swap,
+        ...insertion,
         column: 2,
         destination: null,
+        between: [],
       }),
     );
     expect(after.grids[0].cards).toEqual([
@@ -378,7 +386,7 @@ describe('explicit move within one grid (M3A)', () => {
     expect(before).toEqual(sampleDocument());
   });
 
-  test('one swap preserves both images, labels, identities and all other data', () => {
+  test('one insertion preserves both images, labels, identities and all other data', () => {
     const images = [8, 9].map(n => ({
       id: idNumber(n),
       mediaType: 'image/png' as const,
@@ -396,7 +404,7 @@ describe('explicit move within one grid (M3A)', () => {
     const original = serializeDocument(input);
     expect(
       documentOf(
-        moveCard(input, { ...swap, source: first, destination: last }),
+        moveCard(input, { ...insertion, source: first, destination: last }),
       ),
     ).toEqual({
       ...input,
@@ -405,8 +413,8 @@ describe('explicit move within one grid (M3A)', () => {
           ...grid,
           cards: [
             { ...first, row: 1, column: 1 },
-            other,
-            { ...last, row: 0, column: 0 },
+            { ...other, row: 0, column: 1 },
+            { ...last, row: 1, column: 0 },
           ],
         },
         untouched,
@@ -415,7 +423,32 @@ describe('explicit move within one grid (M3A)', () => {
     expect(serializeDocument(input)).toBe(original);
   });
 
+  test('reverse insertion shifts holes and ignores storage order', () => {
+    const [grid, untouched] = before.grids;
+    const input = {
+      ...before,
+      grids: [{ ...grid, cards: [other, destination, source] }, untouched],
+    };
+    const after = documentOf(
+      moveCard(input, {
+        ...insertion,
+        source: destination,
+        row: 0,
+        column: 0,
+        destination: source,
+      }),
+    );
+    expect(after.grids[0].cards).toEqual([
+      { ...other, row: 1, column: 0 },
+      { ...destination, row: 0, column: 0 },
+      { ...source, row: 0, column: 1 },
+    ]);
+  });
+
   test.each([
+    { between: [] },
+    { between: [null, { ...other, label: 'Old' }, null] },
+    { between: [null, null, null] },
     { row: -1 },
     { column: 3 },
     { row: 0.1 },
@@ -431,7 +464,7 @@ describe('explicit move within one grid (M3A)', () => {
     { destination: { ...destination, imageId: NEW } },
     { row: 0, column: 1 },
   ])('refuses invalid or stale input %j', change => {
-    expect(moveCard(before, { ...swap, ...change }).ok).toBe(false);
+    expect(moveCard(before, { ...insertion, ...change }).ok).toBe(false);
     expect(before).toEqual(sampleDocument());
   });
 });

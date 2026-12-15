@@ -113,6 +113,7 @@ export type Strings = {
   finishEditing: string;
   editorInstructions: string;
   editorEmpty: string;
+  editorSingle: string;
   editorFull: string;
   moveMode: string;
   /** Accessible name of an empty cell in the editor (1-based). */
@@ -125,10 +126,11 @@ export type Strings = {
   moveHint: string;
   moveDirty: string;
   moveInstructions: string;
+  moveRelease: string;
   moveHere: string;
   moveEmpty: (row: number, column: number) => string;
   moveSource: (label: string, row: number, column: number) => string;
-  moveSwap: (label: string, row: number, column: number) => string;
+  moveInsert: (label: string, row: number, column: number) => string;
   moveSummary: (
     source: string,
     row: number,

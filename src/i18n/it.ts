@@ -102,25 +102,27 @@ export const it: Strings = {
   editMode: 'Modalità modifica',
   finishEditing: 'Fine',
   editorInstructions:
-    'Tocca una carta per modificarla o una cella vuota per aggiungerne una.',
+    'Tocca una carta per modificarla o tieni premuto e trascina per spostarla. Tocca una cella vuota per aggiungere una carta.',
   editorEmpty: 'Tocca una cella per aggiungere una carta.',
-  editorFull: 'Tocca una carta per modificarla.',
+  editorSingle: 'Tocca una carta per modificarla.',
+  editorFull: 'Tocca una carta per modificarla o tieni premuto e trascina per spostarla.',
   moveMode: 'Sposta carta',
   emptyCellName: (row, column) => `Cella vuota, riga ${row}, colonna ${column}`,
   emptyCellHint: 'Aggiunge una carta in questa cella',
   emptyCellText: '+ Aggiungi',
   editCardHint: 'Modifica la carta',
   moveAction: 'Sposta',
-  moveHint: 'Scegli dove spostare la carta o con quale carta scambiarla',
+  moveHint: 'Seleziona la carta per trascinarla o toccare la destinazione',
   moveDirty: 'Per spostare la carta, prima salva o annulla le modifiche.',
   moveInstructions:
-    'Tocca una cella vuota per spostare la carta o un’altra carta per scambiare le posizioni.',
+    'Trascina la carta evidenziata o tocca la destinazione. Se è occupata, le altre carte e gli spazi vuoti scorrono.',
+  moveRelease: 'Rilascia la carta dove vuoi inserirla.',
   moveHere: 'Sposta qui',
   moveEmpty: (row, column) => `Sposta qui, riga ${row}, colonna ${column}`,
   moveSource: (label, row, column) =>
     `${label}, selezionata, riga ${row}, colonna ${column}. Annulla spostamento`,
-  moveSwap: (label, row, column) =>
-    `Scambia con ${label}, riga ${row}, colonna ${column}`,
+  moveInsert: (label, row, column) =>
+    `Inserisci al posto di ${label}, riga ${row}, colonna ${column}`,
   moveSummary: (source, row, column, action) =>
     `${source}, riga ${row}, colonna ${column}. ${action}`,
   newCardTitle: 'Nuova carta',

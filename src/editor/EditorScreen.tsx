@@ -9,7 +9,12 @@ import { Image, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { t } from '../i18n';
 import { useLibraryStore } from '../library/LibraryContext';
 import type { StoreActivity } from '../library/libraryStore';
-import { moveProblem } from '../library/operations';
+import {
+  movedCards,
+  moveProblem,
+  prepareMove,
+  type CardMove,
+} from '../library/operations';
 import type { Card, CardId, Grid } from '../library/types';
 import { SPEECH_LANGUAGE } from '../speech/speechController';
 import { AppText } from '../ui/AppText';
@@ -21,6 +26,8 @@ import { useTheme } from '../ui/theme';
 import { radius, spacing, typography } from '../ui/tokens';
 import { useSave, type CardDraft, type MoveDraft } from './useSave';
 import { CardSheet } from './CardSheet';
+import type { SaveProblem } from './saveMessages';
+import { useCardDrag } from './useCardDrag';
 
 type EditorScreenProps = {
   initialDraft?: CardDraft | MoveDraft;
@@ -33,6 +40,30 @@ type EditorScreenProps = {
 type EditorSheet =
   | { kind: 'add'; row: number; column: number }
   | { kind: 'edit'; cardId: CardId };
+
+function moveDraft(move: CardMove): MoveDraft {
+  const { source, row, column, destination } = move;
+  const action = destination
+    ? t('moveInsert')(destination.label, row + 1, column + 1)
+    : t('moveEmpty')(row + 1, column + 1);
+  return {
+    ...move,
+    kind: 'move',
+    text: t('moveSummary')(
+      source.label,
+      source.row + 1,
+      source.column + 1,
+      action,
+    ),
+  };
+}
+
+// A new document can render before the gesture cancellation effect runs.
+function previewCards(grid: Grid, proposal?: CardMove | null) {
+  return proposal && !moveProblem(grid, proposal)
+    ? movedCards(grid, proposal)
+    : grid.cards;
+}
 
 /**
  * Shows the grid as communication does, filling the screen without
@@ -72,27 +103,48 @@ export function EditorScreen({
     }
   }, [stale]);
   const open = sheet !== null && !stale;
+  const [drop, setDrop] = useState<MoveDraft | null>(null);
+  const dropSave = useSave(false, 'stay');
+  const busy = activity !== 'idle' || dropSave.pending;
+  const { drag, dragging, preview } = useCardDrag(
+    grid,
+    !busy && !open && !moving && !drop && grid.rows * grid.columns > 1,
+    move => {
+      if (dropSave.isLocked()) {
+        return;
+      }
+      const draft = moveDraft(move);
+      setDrop(draft);
+      dropSave.save(
+        () => store.moveCard(draft),
+        () => setDrop(null),
+        draft,
+      );
+    },
+  );
 
-  if (moving) {
+  const failed = drop && dropSave.problem ? drop : undefined;
+  const source = moving ?? failed?.source;
+  if (source) {
     return (
       <MoveGrid
         grid={grid}
         activity={activity}
-        source={moving}
-        resumed={initialDraft?.kind === 'move' ? initialDraft : undefined}
-        onCancel={() => setMoving(null)}
+        source={source}
+        resumed={
+          failed ?? (initialDraft?.kind === 'move' ? initialDraft : undefined)
+        }
+        initialProblem={failed ? dropSave.problem : null}
+        onCancel={() => {
+          setDrop(null);
+          setMoving(null);
+        }}
         onHome={onHome}
       />
     );
   }
 
-  // A sheet shows its own progress and problems.
-  let status = null;
-  if (!open && activity === 'checking') {
-    status = <Notice tone="status" text={t('checkingSave')} />;
-  } else if (!open && activity === 'saving') {
-    status = <Notice tone="status" text={t('saving')} />;
-  }
+  const cards = previewCards(grid, drop ?? preview);
 
   const heading = (
     <View style={compact ? styles.stackedHeading : styles.heading}>
@@ -113,6 +165,8 @@ export function EditorScreen({
   const instruction =
     grid.cards.length === 0
       ? t('editorEmpty')
+      : grid.rows * grid.columns === 1
+      ? t('editorSingle')
       : grid.cards.length === grid.rows * grid.columns
       ? t('editorFull')
       : t('editorInstructions');
@@ -124,6 +178,7 @@ export function EditorScreen({
           <Button
             label={t('backToHome')}
             accessibilityHint={t('backToHomeHint')}
+            disabled={dragging || busy}
             onPress={onHome}
           />
         </View>
@@ -134,32 +189,45 @@ export function EditorScreen({
             icon={require('../ui/icons/check.png')}
             emphasis="primary"
             accessibilityHint={t('openGridHint')}
-            disabled={activity !== 'idle' || open}
+            disabled={busy || open || dragging}
             onPress={onDone}
           />
         </View>
       </View>
       {compact && heading}
-      <ModeBanner instruction={instruction} />
-      {status ? <View style={styles.status}>{status}</View> : null}
+      <ModeBanner
+        instruction={instruction}
+        status={
+          !open && busy
+            ? t(activity === 'checking' ? 'checkingSave' : 'saving')
+            : undefined
+        }
+      />
       <CardGrid
         // A new grid starts with fresh measurements.
         key={grid.id}
         rows={grid.rows}
         columns={grid.columns}
-        cards={grid.cards.map(card => ({
+        drag={drag}
+        cards={cards.map(card => ({
           key: card.id,
           row: card.row,
           column: card.column,
           label: card.label,
           image: store.imageSource(card.imageId),
+          disabled: busy || (dragging && card.id !== drag?.lifted?.source.id),
         }))}
-        onCardPress={cardId => setSheet({ kind: 'edit', cardId })}
+        onCardPress={
+          dragging || busy
+            ? undefined
+            : cardId => setSheet({ kind: 'edit', cardId })
+        }
         cardAccessibilityHint={t('editCardHint')}
         emptyCell={{
           name: (row, column) => t('emptyCellName')(row + 1, column + 1),
           hint: t('emptyCellHint'),
           text: t('emptyCellText'),
+          disabled: dragging || busy,
           onPress: (row, column) => setSheet({ kind: 'add', row, column }),
         }}
         // The labels are Italian; VoiceOver reads them so too.
@@ -201,9 +269,11 @@ export function EditorScreen({
 
 function ModeBanner({
   instruction,
+  status,
   moving = false,
 }: {
   instruction: string;
+  status?: string;
   moving?: boolean;
 }) {
   const { app } = useTheme().colors;
@@ -229,18 +299,29 @@ function ModeBanner({
           {t(moving ? 'moveMode' : 'editMode')}
         </AppText>
       </View>
-      <AppText
-        variant="body"
+      <View
         style={[
           styles.hint,
-          {
-            color: app.onAccent,
-            flexBasis: 18 * typography.body.fontSize * fontScale,
-          },
+          { flexBasis: 18 * typography.body.fontSize * fontScale },
         ]}
       >
-        {instruction}
-      </AppText>
+        {/* Reserve the instruction's height so saving never resizes the grid. */}
+        <AppText
+          variant="body"
+          accessibilityElementsHidden={!!status}
+          style={[{ color: app.onAccent }, status ? styles.hidden : null]}
+        >
+          {instruction}
+        </AppText>
+        {status ? (
+          <AppText
+            variant="body"
+            style={[styles.status, { color: app.onAccent }]}
+          >
+            {status}
+          </AppText>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -251,6 +332,7 @@ function MoveGrid({
   activity,
   source,
   resumed,
+  initialProblem,
   onCancel,
   onHome,
 }: {
@@ -258,45 +340,41 @@ function MoveGrid({
   activity: StoreActivity;
   source: Card;
   resumed?: MoveDraft;
+  initialProblem: SaveProblem | null;
   onCancel: () => void;
   onHome: () => void;
 }) {
   const store = useLibraryStore();
-  const { save, dismiss, pending, problem, isLocked } = useSave(!!resumed);
+  const { save, dismiss, pending, problem, isLocked } = useSave(
+    initialProblem ?? !!resumed,
+  );
   const [attempt, setAttempt] = useState(resumed);
+  const [dropped, setDropped] = useState(false);
   const busy = pending || activity !== 'idle';
   const blocked = busy || !!attempt;
   const conflict = problem && attempt && moveProblem(grid, attempt);
+  const { drag, dragging, preview } = useCardDrag(
+    grid,
+    !blocked && grid.rows * grid.columns > 1,
+    move => submit(moveDraft(move), true),
+    { source, onCancel: () => dismiss(onCancel) },
+  );
+  const cards = previewCards(grid, dropped && pending ? attempt : preview);
 
-  function submit(draft: MoveDraft) {
+  function submit(draft: MoveDraft, fromDrag = false) {
     if (busy || isLocked()) {
       return;
     }
+    setDropped(fromDrag);
     setAttempt(draft);
     save(() => store.moveCard(draft), onCancel, draft);
   }
 
-  function choose(row: number, column: number, destination: Card | null) {
-    if (blocked) {
+  function choose(row: number, column: number) {
+    if (blocked || dragging) {
       return;
     }
-    const action = destination
-      ? t('moveSwap')(destination.label, row + 1, column + 1)
-      : t('moveEmpty')(row + 1, column + 1);
-    submit({
-      kind: 'move',
-      gridId: grid.id,
-      source,
-      row,
-      column,
-      destination,
-      text: t('moveSummary')(
-        source.label,
-        source.row + 1,
-        source.column + 1,
-        action,
-      ),
-    });
+    submit(moveDraft(prepareMove(grid, source, row, column)));
   }
 
   return (
@@ -304,12 +382,12 @@ function MoveGrid({
       <View style={styles.bar}>
         <Button
           label={t('backToHome')}
-          disabled={busy}
+          disabled={busy || dragging}
           onPress={() => dismiss(onHome)}
         />
         <Button
           label={t('cancel')}
-          disabled={busy}
+          disabled={busy || dragging}
           onPress={() => dismiss(onCancel)}
         />
         {attempt && problem && !conflict && !busy ? (
@@ -320,14 +398,9 @@ function MoveGrid({
           />
         ) : null}
       </View>
-      {busy ? (
-        <Notice
-          tone="status"
-          text={t(activity === 'checking' ? 'checkingSave' : 'saving')}
-        />
-      ) : conflict ? (
+      {!busy && conflict ? (
         <Notice tone="error" text={t('saveConflict')} />
-      ) : problem && attempt ? (
+      ) : !busy && problem && attempt ? (
         <>
           <Notice tone="error" text={problem.text} />
           <AppText variant="body" style={styles.instructions}>
@@ -335,38 +408,52 @@ function MoveGrid({
           </AppText>
         </>
       ) : (
-        <ModeBanner moving instruction={t('moveInstructions')} />
+        <ModeBanner
+          moving
+          instruction={t('moveInstructions')}
+          status={
+            busy
+              ? t(activity === 'checking' ? 'checkingSave' : 'saving')
+              : dragging
+              ? t('moveRelease')
+              : undefined
+          }
+        />
       )}
       <CardGrid
         rows={grid.rows}
         columns={grid.columns}
-        cards={grid.cards.map(card => ({
+        drag={drag}
+        cards={cards.map(card => ({
           key: card.id,
           row: card.row,
           column: card.column,
           label: card.label,
           image: store.imageSource(card.imageId),
           selected: card.id === source.id,
-          disabled: card.id === source.id ? busy : blocked,
+          disabled: card.id === source.id ? busy : blocked || dragging,
           accessibilityLabel: t(
-            card.id === source.id ? 'moveSource' : 'moveSwap',
+            card.id === source.id ? 'moveSource' : 'moveInsert',
           )(card.label, card.row + 1, card.column + 1),
         }))}
         onCardPress={id => {
+          if (dragging) {
+            return;
+          }
           if (id === source.id) {
             dismiss(onCancel);
             return;
           }
           const target = grid.cards.find(card => card.id === id);
           if (target) {
-            choose(target.row, target.column, target);
+            choose(target.row, target.column);
           }
         }}
         emptyCell={{
           name: (row, column) => t('moveEmpty')(row + 1, column + 1),
           text: t('moveHere'),
-          disabled: blocked,
-          onPress: (row, column) => choose(row, column, null),
+          disabled: blocked || dragging,
+          onPress: choose,
         }}
         labelLanguage={SPEECH_LANGUAGE}
         testID="editor-grid"
@@ -409,12 +496,11 @@ const styles = StyleSheet.create({
   },
   icon: { width: spacing.lg, height: spacing.lg },
   modeText: { flexShrink: 1, fontWeight: typography.title.fontWeight },
-  hint: { flexGrow: 1, maxWidth: '100%' },
+  hint: { flexGrow: 1, maxWidth: '100%', justifyContent: 'center' },
   instructions: {
     marginTop: spacing.xs,
     marginBottom: spacing.sm,
   },
-  status: {
-    marginBottom: spacing.sm,
-  },
+  hidden: { opacity: 0 },
+  status: { position: 'absolute', left: 0, right: 0 },
 });

@@ -4,11 +4,13 @@
 
 import { useLayoutEffect, useRef, useState } from 'react';
 import {
+  Animated,
   Pressable,
   StyleSheet,
   Text,
   View,
   useWindowDimensions,
+  type GestureResponderEvent,
   type ImageSourcePropType,
   type LayoutChangeEvent,
 } from 'react-native';
@@ -63,6 +65,7 @@ type CardGridProps = {
   columns: number;
   cards: readonly GridCard[];
   onCardPress?: (key: string) => void;
+  drag?: GridDrag;
   /** The card whose speech is playing, shown by colors only; or none. */
   speakingCardKey?: string | null;
   /** BCP 47 language of the card labels, for VoiceOver. */
@@ -76,6 +79,25 @@ type CardGridProps = {
   /** Hint of every card, telling what activating it does. */
   cardAccessibilityHint?: string;
   testID?: string;
+};
+
+export type GridDrag = {
+  /** When set, only this preselected card can move, without a long press. */
+  immediateKey?: string;
+  lifted: {
+    source: { id: string };
+    origin: CellFrame;
+    offset: Animated.ValueXY;
+  } | null;
+  onLift: (
+    key: string,
+    origin: CellFrame,
+    cells: readonly CellFrame[],
+    event: GestureResponderEvent,
+  ) => void;
+  onTouchMove: (event: GestureResponderEvent) => void;
+  onTouchEnd: (event: GestureResponderEvent) => void;
+  cancel: () => void;
 };
 
 export type EmptyCellAction = {
@@ -161,6 +183,7 @@ export function CardGrid({
   columns,
   cards,
   onCardPress,
+  drag,
   speakingCardKey = null,
   labelLanguage,
   emptyCell,
@@ -173,6 +196,8 @@ export function CardGrid({
   const [fit, setFit] = useState<Fit>({ key: '', sizes: new Map() });
 
   const byCoordinate = indexCards(rows, columns, cards);
+  const lifted = drag?.lifted;
+  const floating = lifted && cards.find(card => card.key === lifted.source.id);
   const geometry = viewport
     ? computeGridGeometry({ rows, columns, viewport, gap: layout.gridGap })
     : null;
@@ -211,6 +236,9 @@ export function CardGrid({
 
   const onLayout = (event: LayoutChangeEvent) => {
     const { width, height } = event.nativeEvent.layout;
+    if (lifted && (width !== viewport?.width || height !== viewport.height)) {
+      drag.cancel();
+    }
     setViewport(previous =>
       previous?.width === width && previous.height === height
         ? previous
@@ -271,7 +299,15 @@ export function CardGrid({
   };
 
   return (
-    <View testID={testID} style={styles.container} onLayout={onLayout}>
+    <View
+      testID={testID}
+      style={styles.container}
+      onLayout={onLayout}
+      onTouchStart={lifted ? drag.cancel : undefined}
+      onTouchMove={drag?.onTouchMove}
+      onTouchEnd={drag?.onTouchEnd}
+      onTouchCancel={drag?.cancel}
+    >
       <View
         testID={testID && `${testID}-measure`}
         style={styles.measureLayer}
@@ -311,6 +347,10 @@ export function CardGrid({
       {geometry?.cells.map(frame => {
         const card = byCoordinate.get(coordinate(frame.row, frame.column));
         if (card) {
+          const lift = drag
+            ? (event: GestureResponderEvent) =>
+                drag.onLift(card.key, frame, geometry.cells, event)
+            : undefined;
           return (
             <CommunicationCard
               key={card.key}
@@ -320,11 +360,13 @@ export function CardGrid({
               labelSize={shownSize(card)}
               speaking={card.key === speakingCardKey}
               onPress={onCardPress ? () => onCardPress(card.key) : undefined}
+              onLongPress={drag?.immediateKey === undefined ? lift : undefined}
+              onDragStart={drag?.immediateKey === card.key ? lift : undefined}
               accessibilityHint={cardAccessibilityHint}
               accessibilityLabel={card.accessibilityLabel}
-              selected={card.selected}
+              selected={card === floating || card.selected}
               disabled={card.disabled}
-              style={frameStyle(frame)}
+              style={[frameStyle(frame), card === floating && styles.hidden]}
             />
           );
         }
@@ -382,11 +424,47 @@ export function CardGrid({
           />
         );
       })}
+      {floating && lifted && geometry ? (
+        <>
+          <View
+            pointerEvents="none"
+            accessibilityElementsHidden
+            style={[
+              frameStyle(
+                geometry.cells[floating.row * columns + floating.column],
+              ),
+              styles.emptyCell,
+              {
+                borderColor: colors.app.accent,
+                backgroundColor: colors.app.accentPressed,
+              },
+            ]}
+          />
+          <Animated.View
+            testID={testID && `${testID}-lifted`}
+            pointerEvents="none"
+            accessibilityElementsHidden
+            style={[
+              frameStyle(lifted.origin),
+              { transform: lifted.offset.getTranslateTransform() },
+            ]}
+          >
+            <CommunicationCard
+              label={floating.label}
+              image={floating.image}
+              labelSize={shownSize(floating)}
+              selected
+              style={StyleSheet.absoluteFill}
+            />
+          </Animated.View>
+        </>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  hidden: { opacity: 0 },
   container: {
     flex: 1,
     overflow: 'hidden',

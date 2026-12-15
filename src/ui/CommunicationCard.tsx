@@ -7,6 +7,7 @@ import {
   StyleSheet,
   Text,
   View,
+  type GestureResponderEvent,
   type ImageSourcePropType,
   type LayoutChangeEvent,
   type StyleProp,
@@ -29,6 +30,10 @@ export type CommunicationCardProps = {
   /** A local image, shown above the label. Decorative for VoiceOver. */
   image?: ImageSourcePropType;
   onPress?: () => void;
+  /** Editor only. Make touch coordinates relative to the card itself. */
+  onLongPress?: (event: GestureResponderEvent) => void;
+  /** Sposta has already selected this card. Its entire surface is a grip. */
+  onDragStart?: (event: GestureResponderEvent) => void;
   /** What activating the card does, when it is not speaking its label. */
   accessibilityHint?: string;
   /** Editor actions can name a location as well as the complete label. */
@@ -80,6 +85,8 @@ export function CommunicationCard({
   labelLanguage,
   image,
   onPress,
+  onLongPress,
+  onDragStart,
   accessibilityHint,
   accessibilityLabel,
   selected,
@@ -127,6 +134,10 @@ export function CommunicationCard({
       accessibilityLanguage={labelLanguage}
       accessibilityHint={accessibilityHint}
       onPress={onPress}
+      pointerEvents={onLongPress || onDragStart ? 'box-only' : undefined}
+      onTouchStart={onDragStart}
+      onLongPress={onLongPress}
+      delayLongPress={onLongPress ? 350 : undefined}
       style={({ pressed }) => [
         styles.card,
         image ? styles.withImage : styles.textOnly,
@@ -145,6 +156,20 @@ export function CommunicationCard({
               accessible={false}
               style={[styles.selection, { borderColor: colors.app.onAccent }]}
             />
+          ) : null}
+          {onDragStart ? (
+            <View
+              pointerEvents="none"
+              accessibilityElementsHidden
+              style={[styles.grip, { backgroundColor: cardColors(pressed).surface }]}
+            >
+              {[0, 1, 2, 3, 4].map(dot => (
+                <View
+                  key={dot}
+                  style={[styles.dot, { backgroundColor: colors.app.onAccent }]}
+                />
+              ))}
+            </View>
           ) : null}
           {image ? (
             <View style={styles.imageArea}>
@@ -261,6 +286,18 @@ const styles = StyleSheet.create({
     borderRadius: radius.control,
     borderWidth: cardMetrics.borderWidth,
   },
+  // Interrupt only the inner outline. The dots fit in the existing padding.
+  grip: {
+    position: 'absolute',
+    top: 0,
+    alignSelf: 'center',
+    height: cardMetrics.padding,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 6,
+    gap: 4,
+  },
+  dot: { width: 4, height: 4, borderRadius: 2 },
   textOnly: {
     justifyContent: 'center',
   },
