@@ -80,7 +80,7 @@ falls below its target.
 | `app.textSecondary` on `app.background`              | 7.02:1  | 8.61:1  |
 | `app.accent` on `app.background` (button label)      | 5.73:1  | 8.25:1  |
 | `app.accent` on `app.accentPressed`                  | 5.15:1  | 5.80:1  |
-| `app.onAccent` on `app.accent` (selected button)     | 6.23:1  | 7.70:1  |
+| `app.onAccent` on `app.accent` (button, mode banner) | 6.23:1  | 7.70:1  |
 | `app.onAccent` on `app.accentStrong`                 | 8.15:1  | 5.83:1  |
 | `card.label` on `card.surface`                       | 15.13:1 | 14.03:1 |
 | `card.label` on `card.pressedSurface`                | 12.32:1 | 9.69:1  |
@@ -290,7 +290,8 @@ unchanged.
 - The edit sheet offers Sposta for a saved card. Pending label or image
   changes must be saved or cancelled first. The sheet explains the disabled
   action. A new card cannot be moved before it is saved.
-- The editor replaces the heading with compact instructions and Annulla.
+- The editor replaces the grid heading and Fine with “Sposta carta”,
+  destination instructions and Annulla.
   Keep the Home action and the existing measured grid. Give the source a
   selected button state, accent fill, contrasting label and a second outline
   inside the padding without reducing image or label space.
@@ -315,11 +316,17 @@ format buttons, was removed by M2A (PO M2A). The screens are:
   dimensions, followed by the buttons Modifica, Rinomina and Elimina (in the
   notice color), named with the grid's name. With no grid, Home says so and
   offers "Nuova griglia".
-- **Communication:** the grid fills the screen as before (D14), with a
-  compact "Le mie griglie" button at the start of the bar above it; no title.
-- **Editor:** "Le mie griglie", the grid's name and dimensions, one line of
-  instructions, then the grid with actionable empty cells. A card or an empty
-  cell opens a sheet outside destination selection. Nothing is spoken.
+- **Communication:** the grid fills the space below the controls (D14).
+  “Le mie griglie” is at the left and “Modifica” with a pencil is at the
+  right. There is no title. The controls stay outside the grid.
+- **Editor:** the top row keeps “Le mie griglie” and offers “Fine” with a
+  checkmark to resume communication on the same grid. The grid name and
+  dimensions move to a separate row when space is tight. The name takes
+  up to two lines and keeps its full accessibility label. A persistent
+  accent banner identifies “Modalità modifica” with a pencil and a heading.
+  Instructions reflect the available cells. A card or an empty cell opens a
+  sheet outside destination selection. Only explicit sheet actions commit
+  changes there. Editing is silent.
 - **Sheets:** new grid (name, rows and columns with steppers, an empty
   preview), rename, new card and edit card (a multiline label with a help
   line, optional image controls and "Elimina la carta" when editing). The primary action is the last
@@ -335,20 +342,18 @@ format buttons, was removed by M2A (PO M2A). The screens are:
 
 ### Speech error notice
 
-A speech failure shows an Italian message in the bar above the grid, after
-the "Le mie griglie" button, never over the grid: a bordered box (`app.notice`
-outline, screen text) with the `alert` role, announced to VoiceOver each time
-a failure happens. It stays until a later request starts speaking or the
-user leaves communication. A new visit starts without an error, even on the
-same grid. The
-messages are in the `i18n` catalog: no Italian voice (with where to add one),
+A speech failure shows an Italian message below the two controls and above
+the grid in a bordered box (`app.notice` outline, screen text) with the
+`alert` role. VoiceOver announces it on each failure. It stays until a later
+request starts speaking or the user leaves communication. A new visit starts
+without an error, even on the same grid. The `i18n` catalog covers a missing
+Italian voice (with where to add one),
 audio unavailable, and a generic failure. The generic message is also shown
 when the app ends speech whose end the device did not report, or that was
 still going at the ceiling (D6, PO M1.1): it never suggests that the card was
 spoken.
 
-The message wraps and is never truncated. When it needs more height than the
-button, the bar grows and the grid fits the space left, keeping every
+The message wraps and is never truncated. The grid fits the space left, keeping every
 card in its row and column with smaller cells, until the notice goes away.
 PO M1.1 keeps this behavior and the three messages for M1; a fixed notice
 area that avoids the change of size remains possible in a later task. The

@@ -5,7 +5,7 @@
  */
 
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { t } from '../i18n';
 import { useLibraryStore } from '../library/LibraryContext';
 import type { StoreActivity } from '../library/libraryStore';
@@ -17,7 +17,8 @@ import { Button } from '../ui/Button';
 import { CardGrid } from '../ui/CardGrid';
 import { Notice } from '../ui/Notice';
 import { Screen } from '../ui/Screen';
-import { spacing } from '../ui/tokens';
+import { useTheme } from '../ui/theme';
+import { radius, spacing, typography } from '../ui/tokens';
 import { useSave, type CardDraft, type MoveDraft } from './useSave';
 import { CardSheet } from './CardSheet';
 
@@ -25,6 +26,7 @@ type EditorScreenProps = {
   initialDraft?: CardDraft | MoveDraft;
   grid: Grid;
   activity: StoreActivity;
+  onHome: () => void;
   onDone: () => void;
 };
 
@@ -41,10 +43,15 @@ type EditorSheet =
 export function EditorScreen({
   grid,
   activity,
+  onHome,
   onDone,
   initialDraft,
 }: EditorScreenProps) {
   const store = useLibraryStore();
+  const { width, fontScale } = useWindowDimensions();
+  // Reserve equal space on both sides of the title. Below about ten em
+  // per action, give the title its own row and let the buttons wrap.
+  const compact = width < 40 * typography.button.fontSize * fontScale;
   const [sheet, setSheet] = useState<EditorSheet | CardDraft | null>(
     initialDraft?.kind === 'move' ? null : initialDraft ?? null,
   );
@@ -74,7 +81,7 @@ export function EditorScreen({
         source={moving}
         resumed={initialDraft?.kind === 'move' ? initialDraft : undefined}
         onCancel={() => setMoving(null)}
-        onDone={onDone}
+        onHome={onHome}
       />
     );
   }
@@ -87,26 +94,53 @@ export function EditorScreen({
     status = <Notice tone="status" text={t('saving')} />;
   }
 
+  const heading = (
+    <View style={compact ? styles.stackedHeading : styles.heading}>
+      <AppText
+        variant="title"
+        accessibilityRole="header"
+        accessibilityLabel={grid.name}
+        numberOfLines={2}
+        style={styles.centered}
+      >
+        {grid.name}
+      </AppText>
+      <AppText variant="caption" tone="secondary" style={styles.centered}>
+        {t('gridSize')(grid.rows, grid.columns)}
+      </AppText>
+    </View>
+  );
+  const instruction =
+    grid.cards.length === 0
+      ? t('editorEmpty')
+      : grid.cards.length === grid.rows * grid.columns
+      ? t('editorFull')
+      : t('editorInstructions');
+
   return (
     <Screen testID="editor-screen">
       <View style={styles.bar}>
-        <Button
-          label={t('backToHome')}
-          accessibilityHint={t('backToHomeHint')}
-          onPress={onDone}
-        />
-        <View style={styles.heading}>
-          <AppText variant="title" accessibilityRole="header">
-            {grid.name}
-          </AppText>
-          <AppText variant="caption" tone="secondary">
-            {t('gridSize')(grid.rows, grid.columns)}
-          </AppText>
+        <View style={!compact && styles.start}>
+          <Button
+            label={t('backToHome')}
+            accessibilityHint={t('backToHomeHint')}
+            onPress={onHome}
+          />
+        </View>
+        {!compact && heading}
+        <View style={compact ? styles.stackedEnd : styles.end}>
+          <Button
+            label={t('finishEditing')}
+            icon={require('../ui/icons/check.png')}
+            emphasis="primary"
+            accessibilityHint={t('openGridHint')}
+            disabled={activity !== 'idle' || open}
+            onPress={onDone}
+          />
         </View>
       </View>
-      <AppText variant="body" tone="secondary" style={styles.instructions}>
-        {t('editorInstructions')}
-      </AppText>
+      {compact && heading}
+      <ModeBanner instruction={instruction} />
       {status ? <View style={styles.status}>{status}</View> : null}
       <CardGrid
         // A new grid starts with fresh measurements.
@@ -165,6 +199,52 @@ export function EditorScreen({
   );
 }
 
+function ModeBanner({
+  instruction,
+  moving = false,
+}: {
+  instruction: string;
+  moving?: boolean;
+}) {
+  const { app } = useTheme().colors;
+  const { fontScale } = useWindowDimensions();
+  return (
+    <View style={[styles.banner, { backgroundColor: app.accent }]}>
+      <View style={styles.mode}>
+        <Image
+          accessible={false}
+          accessibilityElementsHidden
+          source={
+            moving
+              ? require('./icons/move.png')
+              : require('../ui/icons/pencil.png')
+          }
+          style={[styles.icon, { tintColor: app.onAccent }]}
+        />
+        <AppText
+          variant="body"
+          accessibilityRole="header"
+          style={[styles.modeText, { color: app.onAccent }]}
+        >
+          {t(moving ? 'moveMode' : 'editMode')}
+        </AppText>
+      </View>
+      <AppText
+        variant="body"
+        style={[
+          styles.hint,
+          {
+            color: app.onAccent,
+            flexBasis: 18 * typography.body.fontSize * fontScale,
+          },
+        ]}
+      >
+        {instruction}
+      </AppText>
+    </View>
+  );
+}
+
 /** One mounted selection owns one submission lock, including cancellation. */
 function MoveGrid({
   grid,
@@ -172,14 +252,14 @@ function MoveGrid({
   source,
   resumed,
   onCancel,
-  onDone,
+  onHome,
 }: {
   grid: Grid;
   activity: StoreActivity;
   source: Card;
   resumed?: MoveDraft;
   onCancel: () => void;
-  onDone: () => void;
+  onHome: () => void;
 }) {
   const store = useLibraryStore();
   const { save, dismiss, pending, problem, isLocked } = useSave(!!resumed);
@@ -221,11 +301,11 @@ function MoveGrid({
 
   return (
     <Screen testID="editor-screen">
-      <View style={[styles.bar, styles.moveBar]}>
+      <View style={styles.bar}>
         <Button
           label={t('backToHome')}
           disabled={busy}
-          onPress={() => dismiss(onDone)}
+          onPress={() => dismiss(onHome)}
         />
         <Button
           label={t('cancel')}
@@ -255,9 +335,7 @@ function MoveGrid({
           </AppText>
         </>
       ) : (
-        <AppText variant="body" style={styles.instructions}>
-          {t('moveInstructions')}
-        </AppText>
+        <ModeBanner moving instruction={t('moveInstructions')} />
       )}
       <CardGrid
         rows={grid.rows}
@@ -301,17 +379,37 @@ const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-  },
-  moveBar: {
+    gap: spacing.sm,
     flexWrap: 'wrap',
     justifyContent: 'space-between',
     marginBottom: spacing.xs,
   },
-  heading: {
-    flex: 1,
-    minWidth: 0,
+  start: { flex: 1, alignItems: 'flex-start' },
+  end: { flex: 1, alignItems: 'flex-end' },
+  heading: { flex: 2 },
+  stackedEnd: { marginLeft: 'auto', maxWidth: '100%' },
+  stackedHeading: { marginBottom: spacing.xs },
+  centered: { textAlign: 'center' },
+  banner: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: spacing.lg,
+    rowGap: spacing.xxs,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.control,
+    marginBottom: spacing.sm,
   },
+  mode: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    maxWidth: '100%',
+  },
+  icon: { width: spacing.lg, height: spacing.lg },
+  modeText: { flexShrink: 1, fontWeight: typography.title.fontWeight },
+  hint: { flexGrow: 1, maxWidth: '100%' },
   instructions: {
     marginTop: spacing.xs,
     marginBottom: spacing.sm,

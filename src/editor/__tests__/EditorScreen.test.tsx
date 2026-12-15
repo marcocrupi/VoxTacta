@@ -65,6 +65,7 @@ async function renderEditor() {
   files.files.current = textFile(text);
   files.files.recovery = textFile(text);
   const store = new LibraryStore(files);
+  const onHome = jest.fn();
   const onDone = jest.fn();
   function Harness() {
     const snapshot = useLibrarySnapshot();
@@ -73,7 +74,12 @@ async function renderEditor() {
     }
     const grid = snapshot.document.grids.find(g => g.id === CASA);
     return grid ? (
-      <EditorScreen grid={grid} activity={snapshot.activity} onDone={onDone} />
+      <EditorScreen
+        grid={grid}
+        activity={snapshot.activity}
+        onHome={onHome}
+        onDone={onDone}
+      />
     ) : null;
   }
   store.start();
@@ -87,7 +93,7 @@ async function renderEditor() {
     width: 1200,
     height: 700,
   });
-  return { files, store, onDone };
+  return { files, store, onHome, onDone };
 }
 
 function emptyCell(row: number, column: number) {
@@ -120,9 +126,11 @@ test('shows the grid name and size, its cards by label and its empty cells as pl
 
   expect(screen.getByText(t('gridSize')(2, 3))).toBeOnTheScreen();
   expect(screen.getByText(t('editorInstructions'))).toBeOnTheScreen();
-  // The grid's cells, after the back button (named by its visible text).
-  const [back, ...cells] = screen.getAllByRole('button');
+  // Neither navigation action belongs to the grid.
+  const [back, done, ...cells] = screen.getAllByRole('button');
   expect(back).toHaveAccessibleName(t('backToHome'));
+  expect(done).toHaveAccessibleName('Fine');
+  expect(done).toHaveProp('accessibilityHint', t('openGridHint'));
   const names = cells.map(button => button.props.accessibilityLabel);
   expect(names).toEqual([
     'Sì',
@@ -339,13 +347,14 @@ test('while a save is checked, the editor says so and no change can start', asyn
 
 test('"Le mie griglie" leaves the editor', async () => {
   const user = userEvent.setup();
-  const { onDone } = await renderEditor();
+  const { onHome, onDone } = await renderEditor();
 
   const back = screen.getByRole('button', { name: t('backToHome') });
   expect(back).toHaveProp('accessibilityHint', t('backToHomeHint'));
   await user.press(back);
 
-  expect(onDone).toHaveBeenCalledTimes(1);
+  expect(onHome).toHaveBeenCalledTimes(1);
+  expect(onDone).not.toHaveBeenCalled();
 });
 
 test('M3A: retry disappears when a formerly empty destination becomes occupied', async () => {

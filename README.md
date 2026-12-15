@@ -10,7 +10,9 @@ awaits independent review. Physical iPad and assistive
 qualification remain pending. The app keeps a library of named grids on the device, opens
 any of them for communication, where cards speak their labels offline with
 an Italian system voice, and lets the user create, rename and delete grids and
-add, edit and delete cards. In the editor, tap a card and choose Sposta.
+add, edit and delete cards. Tap Modifica at the top right of an open grid
+to edit it. Tap Fine to use that grid for communication again.
+In the editor, tap a card and choose Sposta.
 Tap an empty cell to move it or another card to swap their positions.
 Tap the selected card or Annulla to cancel. In a new or existing card,
 choose Aggiungi immagine to open Photos. You can replace or remove the

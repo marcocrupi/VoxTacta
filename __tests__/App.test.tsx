@@ -179,7 +179,7 @@ describe('startup', () => {
 });
 
 describe('communication', () => {
-  test('an opened grid has the screen: no title, a control back to Home and its cards', async () => {
+  test('an opened grid has no title and only Home and Edit outside its cards', async () => {
     await renderApp();
     await findHome();
 
@@ -193,8 +193,10 @@ describe('communication', () => {
     for (const label of ['Sì', 'Ho bisogno di una pausa', 'No']) {
       expect(screen.getByRole('button', { name: label })).toBeOnTheScreen();
     }
-    // Two controls besides the cards would be one too many.
-    expect(screen.getAllByRole('button')).toHaveLength(4);
+    const edit = screen.getByRole('button', { name: 'Modifica' });
+    expect(edit).toHaveProp('accessibilityHint', t('editGridHint'));
+    expect(screen.getByTestId('communication-grid')).not.toContainElement(edit);
+    expect(screen.getAllByRole('button')).toHaveLength(5);
     expect(
       screen.getAllByTestId(/^communication-grid-empty-/, {
         includeHiddenElements: true,
@@ -294,6 +296,96 @@ describe('communication', () => {
 });
 
 describe('editing', () => {
+  const button = (name: string) => screen.getByRole('button', { name });
+
+  test.each(['pending', 'speaking'] as const)(
+    'Modifica cancels %s speech and Fine returns silently to the same grid',
+    async phase => {
+      const { speaker, files } = await renderApp();
+      await findHome();
+      const user = await openForCommunication(tileName('Casa', 2, 3, 3));
+      await user.press(button('No'));
+      if (phase === 'speaking') {
+        speaker.start();
+        await act(() => speaker.deliver());
+      }
+
+      await user.press(button('Modifica'));
+      await measure('editor-grid');
+      expect(speaker.cancels).toEqual([speaker.requests[0].id]);
+      expect(speaker.currentRequest).toBeNull();
+      expect(screen.queryByTestId('communication-screen')).toBeNull();
+      expect(
+        screen.getByRole('header', { name: 'Modalità modifica' }),
+      ).toBeVisible();
+      expect(button(t('emptyCellName')(1, 2))).toBeEnabled();
+      await user.press(button('No'));
+      expect(
+        screen.getByRole('header', { name: 'Modifica carta' }),
+      ).toBeVisible();
+      await user.press(button('Annulla'));
+      await user.press(button('Fine'));
+      await measure('communication-grid');
+      await act(() => speaker.deliver());
+
+      expect(screen.queryByTestId('editor-screen')).toBeNull();
+      expect(screen.queryByText('Modalità modifica')).toBeNull();
+      expect(screen.queryByRole('button', { name: /^Cella vuota/ })).toBeNull();
+      expect(button('Modifica')).toBeEnabled();
+      expect(speaker.requests).toHaveLength(1);
+      expect(writes(files)).toEqual([]);
+      await user.press(button('Sì'));
+      expect(speaker.requests.map(r => r.text)).toEqual(['No', 'Sì']);
+    },
+  );
+
+  test('Modifica and Fine keep the opened grid identity even with duplicate names', async () => {
+    const files = storedFiles({
+      ...sampleDocument(),
+      grids: [grid(1, 'Casa', 2, 3), grid(2, 'Casa', 1, 1)],
+    });
+    const { speaker } = await renderApp({ files });
+    await findHome();
+    const user = await openForCommunication(tileName('Casa', 1, 1, 0));
+    await user.press(button('Modifica'));
+    await measure('editor-grid');
+    expect(
+      screen.getByText('Tocca una cella per aggiungere una carta.'),
+    ).toBeVisible();
+    await user.press(button(t('emptyCellName')(1, 1)));
+    await user.type(screen.getByLabelText(t('cardLabelField')), 'Acqua');
+    await user.press(button('Aggiungi'));
+    await screen.findByRole('button', { name: 'Acqua' });
+    expect(screen.getByText('Tocca una carta per modificarla.')).toBeVisible();
+    await user.press(button('Fine'));
+    await measure('communication-grid');
+    expect(button('Acqua')).toBeEnabled();
+    expect(
+      screen.queryByTestId(/^communication-grid-empty-/, {
+        includeHiddenElements: true,
+      }),
+    ).toBeNull();
+    expect(stored(files).grids.map(g => g.cards.length)).toEqual([0, 1]);
+    expect(writes(files)).toEqual(['write current']);
+    expect(speaker.requests).toEqual([]);
+  });
+
+  test('Modifica remains available after speech failure and Fine starts a fresh visit', async () => {
+    const { speaker } = await renderApp();
+    await findHome();
+    const user = await openForCommunication(tileName('Casa', 2, 3, 3));
+    await user.press(button('No'));
+    speaker.fail('voiceUnavailable');
+    await act(() => speaker.deliver());
+    expect(screen.getByRole('alert')).toHaveTextContent(t('speechErrorNoVoice'));
+    await user.press(button('Modifica'));
+    expect(screen.queryByRole('alert')).toBeNull();
+    await user.press(button('Fine'));
+    expect(screen.getByTestId('communication-screen')).toBeOnTheScreen();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(speaker.requests).toHaveLength(1);
+  });
+
   test('the editor never speaks', async () => {
     const user = userEvent.setup();
     const { speaker } = await renderApp();
@@ -301,6 +393,9 @@ describe('editing', () => {
 
     await user.press(screen.getByRole('button', { name: 'Modifica Casa' }));
     await measure('editor-grid');
+    expect(
+      screen.getByRole('header', { name: 'Modalità modifica' }),
+    ).toBeVisible();
     await user.press(screen.getByRole('button', { name: 'Sì' }));
 
     expect(
@@ -1176,6 +1271,8 @@ describe('moving cards in the editor (M3A)', () => {
     async cancel => {
       const { files, speaker } = await begin();
       expect(button(source)).toBeSelected();
+      expect(screen.getByRole('header', { name: 'Sposta carta' })).toBeVisible();
+      expect(screen.queryByRole('button', { name: 'Fine' })).toBeNull();
       expect(button(occupied)).toBeEnabled();
       expect(button(empty)).toBeEnabled();
       expect(screen.getByText(/scambiare/)).toBeOnTheScreen();
@@ -1204,7 +1301,8 @@ describe('moving cards in the editor (M3A)', () => {
     const reopened = await renderApp({ files });
     await findHome();
     await openForCommunication(tileName('Casa', 2, 3, 3));
-    expect(screen.getAllByRole('button')).toHaveLength(4);
+    expect(button('Modifica')).toBeEnabled();
+    expect(screen.getAllByRole('button')).toHaveLength(5);
     expect(button('Sì')).toHaveStyle({ top: 406, left: 2 * (1276 / 3 + 12) });
     await press('Sì');
     expect(reopened.speaker.requests.map(r => r.text)).toEqual(['Sì']);

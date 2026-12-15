@@ -108,7 +108,13 @@ export type Strings = {
   /** Returns to the grid list, from the editor or from communication. */
   backToHome: string;
   backToHomeHint: string;
+  editGridHint: string;
+  editMode: string;
+  finishEditing: string;
   editorInstructions: string;
+  editorEmpty: string;
+  editorFull: string;
+  moveMode: string;
   /** Accessible name of an empty cell in the editor (1-based). */
   emptyCellName: (row: number, column: number) => string;
   emptyCellHint: string;

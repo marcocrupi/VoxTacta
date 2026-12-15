@@ -72,6 +72,8 @@ Authorities cited:
 - **PO M3A** (2026-12-15) approves explicit moves and swaps within a grid.
 - **PO card editor update** (2026-12-15) chooses Photos as the only image
   picker for new and existing cards.
+- **PO grid mode update** (2026-12-15) adds direct access to editing from
+  the open grid and requires a prominent indication of editing (D8).
 
 Recommendations attached to open decisions come from the Phase 00D exploration.
 They are not approved.
@@ -129,7 +131,7 @@ Personal Voice. None of it is implemented unless the PO approves it.
 | D5  | Spoken text                               | Approved (PO M1, PO M2A)       |
 | D6  | Speech concurrency                        | Approved (PO M1, PO M1.1)      |
 | D7  | Audio                                     | Approved (completed by PO M1)  |
-| D8  | Entering editing                          | Partly approved (PO M2A)       |
+| D8  | Entering editing                          | Partly approved (revised D8)   |
 | D9  | Activation and feedback                   | Approved (PO M1, PO M1.1)      |
 | D10 | First-launch content                      | Approved (completed by PO M2A) |
 | D11 | Deletions and save failures               | Approved (completed by PO M2A) |
@@ -235,10 +237,10 @@ follow-ups have no authority yet: only the PO can decide them.
     and never replayed; the audio is released and the card can be activated
     again. A pause ends as an interruption; any other such end shows the
     generic error message.
-- **Open:** a stop control after M1. Editing is reached only from Home, and
-  leaving communication cancels speech (D8, PO M2A) and clears the error
-  for that visit. Neither the notice nor its announcement carries over, even
-  when reopening the same grid (PO M2A.1).
+  - Leaving communication for Home or editing cancels speech (D8) and
+    clears the error for that visit. Neither the notice nor its announcement
+    carries over, even when reopening the same grid (PO M2A.1).
+- **Open:** a stop control after M1.
 - Technical definitions: [INVARIANTS.md](INVARIANTS.md#speech-s).
 
 ### D7: Audio
@@ -265,10 +267,11 @@ follow-ups have no authority yet: only the PO can decide them.
 
 ### D8: Entering editing
 
-- **Status:** Partly approved. **Authority:** PO M2A.
-- **Contract:** editing is reached from Home, never from a communication grid,
-  whose only control returns to Home. Nothing is spoken while editing.
-  Leaving communication cancels active or pending speech.
+- **Status:** Partly approved. **Authority:** PO M2A, revised by the PO grid mode update.
+- **Contract:** editing is available from Home and through “Modifica” at
+  the top right of a communication grid. It opens the same grid in a clearly
+  marked editing mode. “Le mie griglie” still returns to Home. Leaving
+  communication cancels active or pending speech. Nothing is spoken while editing.
 - **Open:** further protection against accidental entry (a confirmation, or
   guidance on iPadOS Guided Access).
 

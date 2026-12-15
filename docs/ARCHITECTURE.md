@@ -358,11 +358,11 @@ its audible behavior is Unverified until the physical iPad qualification
   committed first, then Home; or a screen that explains the problem and
   offers Retry and, when possible, a confirmed restore
   (`LibraryProblemScreen.tsx`, [DATA_MODEL.md](DATA_MODEL.md#recovery-actions)).
-- **Navigation** (implemented in M2A, without a library, ADR-0002): Home
-  opens a grid for communication or editing. A communication grid fills the
-  screen, with one compact control back to Home; leaving it unmounts the
-  communication screen, which cancels speech and clears its transient error. A new grid
-  opens in the editor after it is created.
+- **Navigation** (ADR-0002, D8): Home opens a grid for communication or
+  editing. A new grid opens in the editor. “Modifica” and “Fine” switch
+  between these screens using the same grid ID. Either screen also offers
+  a direct return to Home. Leaving communication unmounts the screen,
+  which cancels speech and clears its transient error.
 - **Card activation:** `communicate` asks the speech controller to speak the
   card. The controller applies D6 and calls `Speaker`; settlement updates the
   playback state.

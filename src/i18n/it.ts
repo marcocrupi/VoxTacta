@@ -98,8 +98,14 @@ export const it: Strings = {
 
   backToHome: 'Le mie griglie',
   backToHomeHint: "Torna all'elenco delle griglie",
+  editGridHint: 'Apre la griglia in modalità modifica e interrompe la voce',
+  editMode: 'Modalità modifica',
+  finishEditing: 'Fine',
   editorInstructions:
-    'Tocca una cella vuota per aggiungere una carta, o una carta per modificarla.',
+    'Tocca una carta per modificarla o una cella vuota per aggiungerne una.',
+  editorEmpty: 'Tocca una cella per aggiungere una carta.',
+  editorFull: 'Tocca una carta per modificarla.',
+  moveMode: 'Sposta carta',
   emptyCellName: (row, column) => `Cella vuota, riga ${row}, colonna ${column}`,
   emptyCellHint: 'Aggiunge una carta in questa cella',
   emptyCellText: '+ Aggiungi',

@@ -449,12 +449,14 @@ device, record any `via watchdog.…` line seen during these procedures.
    to one other than Italian (for example English) and repeat the focus
    moves: VoiceOver reads the card names with an Italian voice
    (`accessibilityLanguage`). Repeat for each grid size. Record how it reads
-   Home tiles, the back control and the error notice (no explicit language).
+   Home tiles, the back control, “Modifica” and the error notice (no
+   explicit language).
 9. **Switch Control:** with item scanning, select a card: it is spoken once.
    Scanning over cards speaks nothing. With the error notice of procedure 10
    shown, record whether the scanning stops on it and how many steps it adds
-   before the grid. Count from the back control, with and without the
-   notice. Record the scan order and count for each grid size.
+   before the grid. Include “Modifica” in the count from the back control,
+   with and without the notice. Record the scan order and count for each
+   grid size.
 10. **No Italian voice:** if the device allows removing every Italian voice
     (Settings › Accessibility › Spoken Content › Voices), remove them and tap a
     card: the Italian message about the missing voice appears above the grid
@@ -529,11 +531,16 @@ labels only; start from a fresh install (deleting the app deletes its data).
    including when a card is tapped there. In communication, tap a long card
    and tap "Le mie griglie" while it is spoken: the speech stops at once and
    is not replayed; ducked music returns to its volume. Repeat while pending.
+   Repeat both cases with “Modifica” at the top right. Verify that the
+   editor identifies the mode, opens the same grid and stays silent. Use
+   “Fine” to return to communication. Check that no error or speech carries
+   over and only a fresh card activation speaks.
    Follow M1 step 10 for error isolation on another grid and on reopening
    the same grid, recording visible notices and announcements independently.
 6. **VoiceOver:** on Home, each tile reads the grid's name, dimensions and
    number of cards, the preview is not read, and the three actions are read
-   with the grid's name. In the editor, empty cells read as "Cella vuota, riga
+   with the grid's name. Check “Modifica”, the “Modalità modifica” heading
+   and “Fine” separately. In the editor, empty cells read as "Cella vuota, riga
    …, colonna …" and add a card on a double tap; cards read their label and
    the editing hint. In each sheet the focus stays inside the sheet; a
    refused name or label and a failed save are announced. Deleting a grid

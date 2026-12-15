@@ -109,6 +109,9 @@ function ReadyScreens({ document, activity, initialDraft }: ReadyScreensProps) {
     }
   }, [lost]);
   const goHome = () => setRoute(HOME);
+  const communicate = (gridId: GridId) =>
+    setRoute({ screen: 'communicate', gridId });
+  const edit = (gridId: GridId) => setRoute({ screen: 'edit', gridId });
 
   if (grid && route.screen === 'communicate') {
     return (
@@ -126,11 +129,21 @@ function ReadyScreens({ document, activity, initialDraft }: ReadyScreensProps) {
           })),
         }}
         controls={
-          <Button
-            label={t('backToHome')}
-            accessibilityHint={t('backToHomeHint')}
-            onPress={goHome}
-          />
+          <>
+            <Button
+              label={t('backToHome')}
+              accessibilityHint={t('backToHomeHint')}
+              onPress={goHome}
+            />
+            <View style={styles.edit}>
+              <Button
+                label={t('editAction')}
+                icon={require('../ui/icons/pencil.png')}
+                accessibilityHint={t('editGridHint')}
+                onPress={() => edit(grid.id)}
+              />
+            </View>
+          </>
         }
       />
     );
@@ -142,7 +155,8 @@ function ReadyScreens({ document, activity, initialDraft }: ReadyScreensProps) {
         initialDraft={cardDraft}
         grid={grid}
         activity={activity}
-        onDone={goHome}
+        onHome={goHome}
+        onDone={() => communicate(grid.id)}
       />
     );
   }
@@ -151,13 +165,14 @@ function ReadyScreens({ document, activity, initialDraft }: ReadyScreensProps) {
       initialDraft={gridDraft}
       document={document}
       activity={activity}
-      onOpenGrid={gridId => setRoute({ screen: 'communicate', gridId })}
-      onEditGrid={gridId => setRoute({ screen: 'edit', gridId })}
+      onOpenGrid={communicate}
+      onEditGrid={edit}
     />
   );
 }
 
 const styles = StyleSheet.create({
+  edit: { marginLeft: 'auto', maxWidth: '100%' },
   center: {
     flex: 1,
     alignItems: 'center',

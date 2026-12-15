@@ -31,7 +31,7 @@ export type CommunicationGrid = {
 
 type CommunicationScreenProps = {
   grid: CommunicationGrid;
-  /** Shown at the start of the top bar, e.g. the control back to Home. */
+  /** Navigation actions above the grid, separate from a speech error. */
   controls?: ReactNode;
 };
 
@@ -87,20 +87,16 @@ export function CommunicationScreen({
 
   return (
     <Screen testID="communication-screen">
-      <View style={styles.bar}>
-        {controls}
-        <View style={styles.status}>
-          {message ? (
-            <View
-              accessible
-              accessibilityRole="alert"
-              style={[styles.notice, { borderColor: colors.app.notice }]}
-            >
-              <AppText variant="body">{message}</AppText>
-            </View>
-          ) : null}
+      <View style={styles.bar}>{controls}</View>
+      {message ? (
+        <View
+          accessible
+          accessibilityRole="alert"
+          style={[styles.notice, { borderColor: colors.app.notice }]}
+        >
+          <AppText variant="body">{message}</AppText>
         </View>
-      </View>
+      ) : null}
       <CardGrid
         // A new grid starts with fresh measurements.
         key={grid.id}
@@ -120,16 +116,14 @@ export function CommunicationScreen({
 const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: spacing.xs,
     marginBottom: spacing.sm,
-  },
-  status: {
-    flex: 1,
-    minWidth: 0,
   },
   notice: {
     alignSelf: 'flex-start',
+    marginBottom: spacing.sm,
     borderWidth: 2,
     borderRadius: radius.control,
     paddingHorizontal: spacing.sm,
