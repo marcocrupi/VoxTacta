@@ -19,6 +19,7 @@ function fakeNativeModule() {
   const calls: string[] = [];
   const handlers = new Set<Handler>();
   const module: Spec = {
+    voiceStatus: async () => 'available',
     speak: (requestId, text, language) => {
       calls.push(`speak ${requestId} ${text} ${language}`);
     },
@@ -287,4 +288,27 @@ describe('without a native module', () => {
       { type: 'failed', requestId: 'r1', error: 'moduleUnavailable' },
     ]);
   });
+});
+
+test('voice preference and actual fallback cross the native boundary unchanged', async () => {
+  const native = fakeNativeModule();
+  const speak = jest.spyOn(native.module, 'speak');
+  const status = jest
+    .spyOn(native.module, 'voiceStatus')
+    .mockResolvedValue('fallback');
+  const speaker = createNativeSpeaker(native.module);
+  const options = { language: 'de-DE', voice: 'female' } as const;
+  expect(await speaker.voiceStatus(options)).toBe('fallback');
+  expect(status).toHaveBeenCalledWith('de-DE', 'female');
+  speaker.speak({ id: 's', text: 'Hallo', ...options });
+  expect(speak).toHaveBeenCalledWith('s', 'Hallo', 'de-DE', 'female');
+  expect(
+    parseSpeakerEvent({
+      type: 'started',
+      requestId: 's',
+      voiceFallback: 'true',
+    }),
+  ).toEqual({ requestId: 's', type: 'started', voiceFallback: true });
+  status.mockRejectedValue(new Error('no reply'));
+  expect(await speaker.voiceStatus(options)).toBe('unknown');
 });

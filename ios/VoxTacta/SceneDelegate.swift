@@ -32,6 +32,7 @@ class SceneDelegate: RCTDefaultReactNativeFactoryDelegate, UIWindowSceneDelegate
     reactNativeFactory?.startReactNative(
       withModuleName: "VoxTacta",
       in: window,
+      initialProperties: ["deviceLanguage": Locale.preferredLanguages.first ?? "it"],
       connectionOptions: connectionOptions
     )
 

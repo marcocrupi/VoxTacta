@@ -1,24 +1,43 @@
-/**
- * Interface strings and their lookup (ADR-0002: no i18n library). The
- * interface is Italian (D13); another language is added as another catalog
- * implementing Strings.
- *
- * @format
- */
-
+/** Typed catalog selection. The React tree owns the current language. */
+import { createContext, useContext } from 'react';
+import { locales, type Language } from '../preferences';
 import { it } from './it';
+import { en } from './en';
+import { es } from './es';
+import { fr } from './fr';
+import { de } from './de';
 import type { Strings } from './strings';
 
 export type { Strings } from './strings';
-
-export type InterfaceLanguage = 'it';
-
-/** The language of the interface: always Italian for now (D13). */
-export const interfaceLanguage: InterfaceLanguage = 'it';
-
-const catalogs: Readonly<Record<InterfaceLanguage, Strings>> = { it };
-
-/** The message for a key in the interface language. */
-export function t<K extends keyof Strings>(key: K): Strings[K] {
-  return catalogs[interfaceLanguage][key];
+export const catalogs: Readonly<Record<Language, Strings>> = {
+  it,
+  en,
+  es,
+  fr,
+  de,
+};
+export const languageNames = {
+  it: 'Italiano',
+  en: 'English',
+  es: 'Español',
+  fr: 'Français',
+  de: 'Deutsch',
+};
+export const LanguageContext = createContext<Language>('it');
+export type Translate = <K extends keyof Strings>(key: K) => Strings[K];
+export function translator(language: Language): Translate {
+  return key => catalogs[language][key];
+}
+const translations = {
+  it: translator('it'),
+  en: translator('en'),
+  es: translator('es'),
+  fr: translator('fr'),
+  de: translator('de'),
+};
+/** Default Italian catalog for isolated tests. */
+export const t = translations.it;
+export function useI18n() {
+  const language = useContext(LanguageContext);
+  return { language, locale: locales[language], t: translations[language] };
 }

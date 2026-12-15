@@ -9,6 +9,13 @@
  * @format
  */
 
+import type { Voice } from '../preferences';
+export type VoiceStatus = 'available' | 'missing' | 'fallback' | 'unknown';
+export type SpeechOptions = {
+  readonly language: string;
+  readonly voice: Voice;
+};
+
 /** One utterance to speak. The id identifies it in every event. */
 export type SpeechRequest = {
   /**
@@ -21,6 +28,7 @@ export type SpeechRequest = {
   readonly text: string;
   /** BCP 47 tag of the only voice language allowed, for example it-IT. */
   readonly language: string;
+  readonly voice?: Voice;
 };
 
 /** Why a request ended before it was spoken to its end. */
@@ -76,7 +84,11 @@ export type SpeechError =
  * produced them, and may concern a request that is no longer current.
  */
 export type SpeakerEvent =
-  | { readonly type: 'started'; readonly requestId: string }
+  | {
+      readonly type: 'started';
+      readonly requestId: string;
+      readonly voiceFallback?: boolean;
+    }
   | { readonly type: 'finished'; readonly requestId: string }
   | {
       readonly type: 'cancelled';
@@ -92,6 +104,7 @@ export type SpeakerEvent =
 export type SpeakerListener = (event: SpeakerEvent) => void;
 
 export interface Speaker {
+  voiceStatus(options: SpeechOptions): Promise<VoiceStatus>;
   /**
    * Speaks a request. A request still in progress is replaced: it settles as
    * cancelled ('replaced') before any event of the new one. At most one

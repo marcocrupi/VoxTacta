@@ -45,6 +45,7 @@ import {
   type OperationFailure,
   type OperationResult,
 } from './operations';
+import type { Language, Preferences } from '../preferences';
 import { createStarterDocument } from './starter';
 import type { CardId, GridId, ImageAssetV1, LibraryDocument } from './types';
 import {
@@ -175,7 +176,10 @@ export class LibraryStore {
     conflictText: string | null;
   } | null = null;
 
-  constructor(private readonly files: LibraryFiles) {}
+  constructor(
+    private readonly files: LibraryFiles,
+    private readonly initialLanguage: Language = 'it',
+  ) {}
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
@@ -345,6 +349,17 @@ export class LibraryStore {
       'restoreUnconfirmed',
     );
     return 'unconfirmed';
+  }
+
+  updateSettings(change: Partial<Preferences>): Promise<MutationOutcome> {
+    const submitted = { ...change };
+    return this.mutate(() => {
+      const latest = this.latest();
+      return {
+        ok: true,
+        document: { ...latest, settings: { ...latest.settings, ...submitted } },
+      };
+    });
   }
 
   createGrid(grid: {
@@ -625,7 +640,10 @@ export class LibraryStore {
    * written as the current document; there is no recovery document yet.
    */
   private async commitStarter(): Promise<void> {
-    const document = createStarterDocument(() => this.newIdentifier());
+    const document = createStarterDocument(
+      () => this.newIdentifier(),
+      this.initialLanguage,
+    );
     const check = validateDocument(document);
     if (!check.ok) {
       this.publish({ status: 'starterFailed' });

@@ -22,11 +22,18 @@ import {
 } from './limits';
 import {
   SCHEMA_VERSION,
+  type LibraryDocumentV1,
   type CardV1,
   type GridV1,
   type ImageAssetV1,
   type LibraryDocument,
 } from './types';
+import {
+  defaultPreferences,
+  languages,
+  voices,
+  type Preferences,
+} from '../preferences';
 
 /** Why a name or a label cannot be stored. */
 export type TextProblem =
@@ -202,13 +209,8 @@ const GRID_KEYS = ['id', 'name', 'rows', 'columns', 'cards'] as const;
 const CARD_KEYS = ['id', 'label', 'row', 'column', 'imageId'] as const;
 const IMAGE_KEYS = ['id', 'mediaType', 'width', 'height'] as const;
 
-/** Builds a copy of a v1 document with its fields in the schema order. */
-function readDocumentV1(value: unknown): LibraryDocument {
-  const raw = record(value, DOCUMENT_KEYS, 'the document');
-  if (raw.schemaVersion !== SCHEMA_VERSION) {
-    fail('the document is not schema version 1');
-  }
-
+/** Both versions share identical grid and image constraints. */
+function readContents(raw: Record<string, unknown>) {
   const imageIds = new Set<string>();
   const images: ImageAssetV1[] = list(raw.images, 'images').map((item, i) => {
     const what = `image ${i}`;
@@ -292,24 +294,58 @@ function readDocumentV1(value: unknown): LibraryDocument {
       fail(`image ${image.id} is not referenced by any card`);
     }
   }
-  const document: LibraryDocument = { schemaVersion: 1, grids, images };
+  return { grids, images };
+}
+
+function checkSize(document: LibraryDocumentV1 | LibraryDocument) {
   if (utf8ByteLength(JSON.stringify(document)) > MAX_DOCUMENT_BYTES) {
     fail('the document is larger than the size limit');
   }
-  return document;
 }
 
 export type DocumentCheck =
   | { readonly ok: true; readonly document: LibraryDocument }
   | { readonly ok: false; readonly reason: string };
 
-/**
- * Checks a whole v1 document (DI-7). On success returns a copy that holds
- * exactly the schema's fields.
- */
+function readSettings(value: unknown): Preferences {
+  const raw = record(
+    value,
+    ['language', 'voice', 'keyboardAudioEnabled'],
+    'settings',
+  );
+  const language = languages.find(item => item === raw.language);
+  const voice = voices.find(item => item === raw.voice);
+  const { keyboardAudioEnabled } = raw;
+  if (!language || !voice || typeof keyboardAudioEnabled !== 'boolean') {
+    fail('invalid settings');
+  }
+  return { language, voice, keyboardAudioEnabled };
+}
+
+/** Only the file reader accepts v1. A mutation must always produce a complete v2. */
+export function migrateV1(document: LibraryDocumentV1): LibraryDocument {
+  // Grids and images have already passed the identical v1/v2 content checks.
+  return {
+    ...document,
+    schemaVersion: SCHEMA_VERSION,
+    settings: readSettings(defaultPreferences()),
+  };
+}
+
 export function validateDocument(value: unknown): DocumentCheck {
   try {
-    return { ok: true, document: readDocumentV1(value) };
+    const raw = record(value, [...DOCUMENT_KEYS, 'settings'], 'the document');
+    if (raw.schemaVersion !== SCHEMA_VERSION) fail('invalid schema version');
+    const settings = readSettings(raw.settings);
+    const { grids, images } = readContents(raw);
+    const document: LibraryDocument = {
+      schemaVersion: 2,
+      grids,
+      images,
+      settings,
+    };
+    checkSize(document);
+    return { ok: true, document };
   } catch (error) {
     if (error instanceof Invalid) {
       return { ok: false, reason: error.message };
@@ -410,7 +446,7 @@ export function parseDocumentText(text: string): ParsedDocument {
   const version = (value as Record<string, unknown>).schemaVersion;
   if (typeof version === 'number') {
     // JSON.parse can round to 1 or overflow. A recognized newer integer
-    // always blocks writes. Only the exact v1 token can authorize v1.
+    // always blocks writes. Only the exact token can authorize a known version.
     if (!Number.isSafeInteger(version)) {
       return unknown;
     }
@@ -425,7 +461,7 @@ export function parseDocumentText(text: string): ParsedDocument {
       return unknown;
     }
   }
-  if (version !== SCHEMA_VERSION) {
+  if (version !== 1 && version !== SCHEMA_VERSION) {
     return oversized
       ? unknown
       : { state: 'CORRUPT', reason: 'no known schema version' };
@@ -435,6 +471,22 @@ export function parseDocumentText(text: string): ParsedDocument {
       state: 'CORRUPT',
       reason: oversized ? 'larger than the size limit' : 'byte order mark',
     };
+  }
+  if (version === 1) {
+    try {
+      // Preserve readable legacy libraries even at the 16 MiB boundary.
+      // Every subsequent write still has to fit in the v2 document limit.
+      const legacy: LibraryDocumentV1 = {
+        schemaVersion: 1,
+        ...readContents(record(value, DOCUMENT_KEYS, 'the document')),
+      };
+      checkSize(legacy);
+      return { state: 'VALID', document: migrateV1(legacy) };
+    } catch (error) {
+      if (error instanceof Invalid)
+        return { state: 'CORRUPT', reason: error.message };
+      throw error;
+    }
   }
   const check = validateDocument(value);
   return check.ok
@@ -449,6 +501,11 @@ export function parseDocumentText(text: string): ParsedDocument {
 export function serializeDocument(document: LibraryDocument): string {
   return JSON.stringify({
     schemaVersion: document.schemaVersion,
+    settings: {
+      language: document.settings.language,
+      voice: document.settings.voice,
+      keyboardAudioEnabled: document.settings.keyboardAudioEnabled,
+    },
     grids: document.grids.map(grid => ({
       id: grid.id,
       name: grid.name,

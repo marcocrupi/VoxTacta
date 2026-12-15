@@ -377,6 +377,7 @@ export function CardGrid({
               key={`empty-${coordinate(row, column)}`}
               testID={testID && `${testID}-empty-${row}-${column}`}
               accessibilityRole="button"
+              accessibilityLanguage={labelLanguage}
               accessibilityLabel={emptyCell.name(row, column)}
               accessibilityHint={emptyCell.hint}
               disabled={emptyCell.disabled}

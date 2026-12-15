@@ -9,8 +9,7 @@ data, invariants and delivery order are in [ARCHITECTURE.md](ARCHITECTURE.md),
 
 Implemented through M4A, including communication, a persistent library,
 basic editing and optional local images. The revised M3A card reordering
-interaction awaits independent review. Physical gates remain open. Backup and
-settings are still planned.
+interaction awaits independent review. Physical gates remain open. M5 adds settings and keyboard speech. Backup is still planned.
 
 ## Status labels
 
@@ -78,6 +77,10 @@ Authorities cited:
   the open grid and requires a prominent indication of editing (D8).
 - **PO keyboard update** (2026-12-15) replaces the direct opening of the
   grid list with two choices and adds a minimal large-key keyboard (D3).
+- **PO M5** (2026-12-15) approves the multilingual settings and speaking keyboard
+  plan, including the language-specific layouts, voice preference, persistent
+  letter switch and v1 to v2 migration. It supersedes the earlier single-language,
+  two-choice and silent keyboard rules.
 
 Recommendations attached to open decisions come from the Phase 00D exploration.
 They are not approved.
@@ -87,7 +90,7 @@ They are not approved.
 A person communicates by selecting cards arranged in grids. VoxTacta speaks the
 selected card's label with a voice on the device, without a network
 connection. Grids and cards are created and changed in the app. A separate
-keyboard lets the user write words for someone to read on the screen.
+keyboard lets the user show a message and read it aloud.
 
 ## MVP scope
 
@@ -103,8 +106,8 @@ Its scope is the planned feature list of AGENTS.md without backup, which PO
 | Start screen and large on-screen keyboard                           | D3                | PO keyboard update      |
 | Explicit same-grid card moves and insertion                         | D1, D11           | PO M3A, reorder update  |
 | Letter, word and phrase cards with local images                     | D4, D15 (details) | AGENTS.md               |
-| Offline speech of the selected card's label, in Italian             | D5, D6, D7, D9    | AGENTS.md, PO 00D.1, M1 |
-| An editable Italian starter grid at first launch                    | D10               | PO 00D.1                |
+| Offline speech of the selected card's label, in the chosen language             | D5, D6, D7, D9    | AGENTS.md, PO 00D.1, M1 |
+| An editable localized starter grid at first launch                    | D10               | PO 00D.1                |
 | Local persistence with recovery                                     | D11, D18, D19     | PO 00D.1                |
 | Confirmed destructive deletions; truthful reporting of failed saves | D11               | PO 00D.1                |
 | Separate communication, editing and settings features               | D8, D12           | PO 00D.1 (architecture) |
@@ -123,7 +126,7 @@ Its scope is the planned feature list of AGENTS.md without backup, which PO
 ### Not decided
 
 Everything marked Open below, for example reordering grids, links from cards
-to other grids, grid pages, resizing a grid, moving cards between grids, a choice of voice and
+to other grids, grid pages, resizing a grid, moving cards between grids, and
 Personal Voice. None of it is implemented unless the PO approves it.
 
 ## Decision register
@@ -141,8 +144,8 @@ Personal Voice. None of it is implemented unless the PO approves it.
 | D9  | Activation and feedback                   | Approved (PO M1, PO M1.1)      |
 | D10 | First-launch content                      | Approved (completed by PO M2A) |
 | D11 | Deletions and save failures               | Approved (completed by PO M2A) |
-| D12 | Voice                                     | Open; M1 rule by PO M1.1       |
-| D13 | Interface language                        | Approved (PO M1, PO M1.1)      |
+| D12 | Voice                                     | Approved (PO M5)       |
+| D13 | Interface language                        | Approved (PO M5)      |
 | D14 | Presentation                              | Approved (revised by PO DSF.1) |
 | D15 | Images                                    | Approved (PO M4A)              |
 | D16 | Backup and restore                        | Partly approved                |
@@ -192,12 +195,10 @@ follow-ups have no authority yet: only the PO can decide them.
 - **Status:** Partly approved. **Authority:** AGENTS.md, PO DSF, PO M2A and
   PO keyboard update.
 - **Contract:** multiple customizable grids are an MVP requirement.
-- **Entry (PO keyboard update).** The start screen offers two cards.
-  “Tastiera” opens a minimal keyboard with very large letter keys for
-  writing words. “Le mie griglie” opens the existing grid list, called
-  Home below. The implemented keyboard uses alphabetical order following
-  the PO's latest preference. See [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)
-  for the layout and session behavior.
+- **Entry (PO M5).** Start offers Keyboard, My grids (Home below) and
+  Settings, with no app title. The alphabetical keyboard supports explicit
+  message reading and optional automatic letter pronunciation. The message
+  survives navigation in memory only. See [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 - **Library (PO M2A):**
   - Home, "Le mie griglie", lists every grid with its
     name, its dimensions and a preview. Home may scroll; a communication grid
@@ -225,7 +226,7 @@ follow-ups have no authority yet: only the PO can decide them.
 - **Status:** Approved. **Authority:** AGENTS.md, PO M1; PO M2A for the
   question PO M1.1 left open.
 - **Contract:** the app speaks the card's original label, exactly as shown,
-  with an offline Italian voice. A card has no spoken text separate from its
+  with an offline voice in the selected language. A card has no spoken text separate from its
   label (PO M2A).
 
 ### D6: Speech concurrency
@@ -266,14 +267,14 @@ follow-ups have no authority yet: only the PO can decide them.
 
 - **Status:** Approved. **Authority:** PO 00D.1, completed by PO M1.
 - **Contract:**
-  - Speech uses an offline Italian voice. It is audible when the device is in
+  - Speech uses an offline voice in the selected language. It is audible when the device is in
     silent mode and follows the system volume.
   - Other audio is ducked temporarily while VoxTacta speaks; afterwards the
     app releases its audio resources so the other audio returns (PO M1).
   - System interruptions are respected. Speech in the background is not
     required.
-  - Without a suitable local Italian voice, the app shows a comprehensible
-    Italian error. There is no automatic fallback to another language or to a
+  - Without a suitable local voice for the selected locale, the app shows a comprehensible
+    localized error. There is no automatic fallback to another language or to a
     remote voice (PO M1).
   - VoiceOver focus alone never makes VoxTacta speak; an explicit accessible
     activation (VoiceOver double tap, Switch Control) activates the card like
@@ -313,16 +314,16 @@ follow-ups have no authority yet: only the PO can decide them.
 ### D10: First-launch content
 
 - **Status:** Approved. **Authority:** PO 00D.1.
-- **Contract:** at first launch the app provides an editable Italian starter
-  grid.
+- **Contract:** at first launch the app provides an editable starter grid in the initial language.
 - **First launch** needs positive evidence that no data exists: both
   documents missing and no image asset stored. Missing documents next to
   existing image assets, or an unknown state, are an anomaly, not a first
   launch: the assets are kept and nothing is initialized or collected
   automatically (PO DSF; [DATA_MODEL.md](DATA_MODEL.md#reading)).
-- **Starter grid (PO M2A):** one editable 2 x 3 grid, "Comunicazione
-  quotidiana", with the cards Sì, No, Aiutami, Ho sete, Ho dolore and Sono
-  stanco, without images. It is written only when the absence of data is
+- **Starter grid (PO M2A, M5)** uses one editable 2 x 3 grid without images.
+  In Italian, "Comunicazione quotidiana" contains Sì, No, Aiutami, Ho sete,
+  Ho dolore and Sono stanco. Other supported languages use localized
+  equivalents. It is written only when the absence of data is
   positively established, and it is not recreated when the user deletes the
   last grid (D3).
 - **Open:** starter images. M4A leaves the starter unchanged.
@@ -348,8 +349,7 @@ follow-ups have no authority yet: only the PO can decide them.
     file and a valid recovery copy permit confirmed restore, with no pending
     edit or unknown version. The app keeps the damaged file as
     evidence ([DATA_MODEL.md](DATA_MODEL.md#recovery-actions)).
-  - There is no automatic destructive reset. The wording is in the Italian
-    catalog (`src/i18n/it.ts`).
+  - There is no automatic destructive reset. The wording is in the localized catalogs.
 - **M4A implementation:** changing or clearing the image edits only the draft.
   Add or Save confirms it. Cancel leaves the stored card unchanged. No file
   is deleted by the action. The existing card and grid confirmations remain.
@@ -364,35 +364,31 @@ follow-ups have no authority yet: only the PO can decide them.
 
 ### D12: Voice
 
-- **Status:** Open; the M1 rule is approved. **Authority:** PO M1.1 for the
-  M1 rule.
-- **Open:** the system's default Italian voice or a choice; one voice or one
-  per grid; speech rate. Customization belongs to M5 (PO M1.1). Personal
-  Voice (iPadOS 17 and later) is not approved.
-- **M1 rule (PO M1.1):** the voice that the system proposes for `it-IT`, if it
-  is eligible; otherwise an installed eligible voice of `it-IT`, chosen
-  deterministically (the highest quality, then the identifier). Eligible: its
-  language is exactly `it-IT`, and, where iPadOS reports voice traits, it is
-  neither a Personal Voice nor a novelty voice. No voice of another language
-  or region and no remote voice. Default rate.
-- **Unverified:** the iOS 27.0 SDK documents that the proposed voice is an
-  enhanced voice when one is available, otherwise a default one; it does not
-  say that it is the voice chosen in Spoken Content, nor that a listed voice
-  is fully on the device. The physical qualification records the voice used
-  and tests it offline ([TESTING.md](TESTING.md#physical-ipad-qualification-m1)).
+- **Approved (PO M5).** One global preference for cards, letter names and
+  explicit message reading. Automatic is the default. Male and female use
+  the system's gender metadata. Unspecified does not match either preference.
+- Use only the exact locale, without Personal Voice or novelty voices where
+  traits are available. Prefer the system proposal within the matching set,
+  then highest quality with identifier as tie-breaker. If unavailable, warn
+  and use automatic selection in the same locale for now. Recheck each request
+  and keep the original preference. Never use another locale or remote voice.
+  A missing voice produces a localized error with Accessibility guidance.
+- Default rate. Physical offline availability and audible results require
+  device qualification. A voice listing alone cannot establish them.
 
 ### D13: Interface language
 
-- **Status:** Approved. **Authority:** PO M1; PO M1.1 for the native
-  localization and the language of card labels.
-- **Contract:** the interface is Italian. Its strings are in a
-  translation-ready catalog without additional libraries
-  ([ARCHITECTURE.md](ARCHITECTURE.md#interface-strings)). Card labels are user
-  content and are never translated. The iOS project declares Italian as its
-  development region and only localization (PO M1.1). Card labels are
-  Italian: VoiceOver reads them in Italian whatever the device language
-  (`accessibilityLanguage` `it-IT`, PO M1.1).
-- **Open:** whether and when other interface languages are added.
+- **Approved (PO M5).** Italian (it-IT), English (en-US), Spanish (es-ES),
+  French (fr-FR) and German (de-DE). Use the primary device language at
+  first launch, defaulting to Italian if unsupported. Existing v1 libraries
+  retain Italian. A saved change updates the interface, keyboard, accessibility
+  language and speech together. User content, including the existing starter,
+  is never translated. The iOS project declares all five languages.
+- The letter switch defaults on and persists. Each inserted letter,
+  including a repeat, replaces the previous utterance immediately. Space
+  and deletion are silent. Editing cancels message reading. Muting stops
+  letter feedback only. Read speaks the entire message on explicit activation.
+  Leaving the keyboard or an interruption ends speech without replay.
 
 ### D14: Presentation
 

@@ -231,13 +231,11 @@ Acceptance:
 
 ## M5: Settings
 
-Goal: the settings approved under D12 and D14.
-
-Scope: the settings screen; settings stored in the library document. If schema
-v1 is frozen by then, the change needs a new version and a migration.
-
-Acceptance: Jest for the settings logic; V-R8 if the schema changes; physical
-iPad speech with each voice option that D12 approves.
+PO M5 approves global language and voice preferences and a speaking
+alphabetical keyboard with an independent letter switch (D3, D5–D7,
+D10, D12–D14). Implemented with schema v2. Acceptance requires Jest,
+V-R8 and physical iPad speech with each approved voice option. Device
+qualification remains open.
 
 ## M6: Qualification
 

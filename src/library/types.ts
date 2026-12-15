@@ -1,13 +1,15 @@
 /**
- * The library document, schema v1 (docs/DATA_MODEL.md#library-document-v1).
+ * The library document, schemas v1 and v2 (docs/DATA_MODEL.md#library-document-v1).
  *
  * Pure types: no React, React Native or native imports.
  *
  * @format
  */
 
+import type { Preferences } from '../preferences';
+
 /** The schema version this build reads and writes. */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 /** Lower-case random (version 4) UUID; see docs/DATA_MODEL.md#identifiers. */
 export type GridId = string;
@@ -59,6 +61,9 @@ export type LibraryDocumentV1 = {
 };
 
 /** The current schema. */
-export type LibraryDocument = LibraryDocumentV1;
+export type LibraryDocument = Omit<LibraryDocumentV1, 'schemaVersion'> & {
+  readonly schemaVersion: 2;
+  readonly settings: Preferences;
+};
 export type Grid = GridV1;
 export type Card = CardV1;

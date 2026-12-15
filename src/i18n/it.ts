@@ -1,5 +1,5 @@
 /**
- * Italian interface strings, the only catalog (D13).
+ * Italian interface strings (D13).
  *
  * @format
  */
@@ -11,7 +11,27 @@ function plural(count: number, one: string, many: string): string {
 }
 
 export const it: Strings = {
-  appName: 'VoxTacta',
+  settings: 'Impostazioni',
+  language: 'Lingua',
+  voice: 'Voce',
+  automatic: 'Automatica',
+  male: 'Maschile',
+  female: 'Femminile',
+  read: 'Leggi',
+  moreLetters: 'Altre lettere',
+  keyboardAudio: 'Audio lettere',
+  audioHint:
+    'Attiva o disattiva la pronuncia delle lettere. Leggi resta disponibile.',
+  voiceFallbackTitle: 'Altra voce',
+  saveFailedTitle: 'Non salvato',
+  settingsUnavailableTitle: 'Verifica i dati',
+  speechErrorNoVoiceTitle: 'Voce assente',
+  speechErrorAudioTitle: 'Audio assente',
+  speechErrorGenericTitle: 'Lettura fallita',
+  voiceFallback:
+    'La voce scelta non è disponibile. Per ora verrà usata un’altra voce italiana.',
+  settingsUnavailable:
+    'Apri Le mie griglie per verificare i dati salvati prima di cambiare le impostazioni.',
   start: 'Inizio',
   keyboard: 'Tastiera',
   keyboardPrompt: 'Tocca le lettere',
@@ -31,12 +51,15 @@ export const it: Strings = {
   starterFailedBody:
     'Non è stato possibile salvare la prima griglia su questo iPad. Controlla lo spazio disponibile e riprova.',
   recoveryTitle: 'Le griglie non possono essere aperte',
-  draftConflict: 'Le griglie salvate sono cambiate. Puoi riprovare la verifica o aprire le griglie senza applicare la modifica.',
-  inconsistentFiles: 'I file delle griglie non corrispondono al salvataggio previsto.',
+  draftConflict:
+    'Le griglie salvate sono cambiate. Puoi riprovare la verifica o aprire le griglie senza applicare la modifica.',
+  inconsistentFiles:
+    'I file delle griglie non corrispondono al salvataggio previsto.',
   heldDraft: 'Bozza conservata finché l’app resta aperta',
   discardDraft: 'Scarta la bozza e riapri le griglie',
   openStored: 'Apri le griglie salvate',
-  versionUnknown: 'Riprova per verificare la versione dei file senza sostituirli.',
+  versionUnknown:
+    'Riprova per verificare la versione dei file senza sostituirli.',
   recoveryBodyDamaged:
     'I dati salvati delle griglie sono danneggiati o non possono essere letti.',
   recoveryBodyMissingCurrent:
@@ -57,7 +80,7 @@ export const it: Strings = {
   restoreAction: 'Ripristina la copia di sicurezza',
   restoreConfirmTitle: 'Ripristinare la copia di sicurezza?',
   restoreConfirmBody:
-    "Le griglie torneranno all'ultima copia di sicurezza valida: le modifiche successive potrebbero non esserci. I dati attuali restano conservati su questo iPad.",
+    "Le griglie e le impostazioni torneranno all'ultima copia di sicurezza valida: le modifiche successive potrebbero non esserci. I dati attuali restano conservati su questo iPad.",
   restoreConfirmAction: 'Ripristina',
   restoreInProgress: 'Ripristino in corso…',
   restoreUnconfirmed:
@@ -72,7 +95,11 @@ export const it: Strings = {
   homeEmptyTitle: 'Nessuna griglia',
   homeEmptyBody: 'Crea una nuova griglia per iniziare.',
   gridSize: (rows, columns) =>
-    `${plural(rows, 'riga', 'righe')}, ${plural(columns, 'colonna', 'colonne')}`,
+    `${plural(rows, 'riga', 'righe')}, ${plural(
+      columns,
+      'colonna',
+      'colonne',
+    )}`,
   cardCount: count =>
     count === 0 ? 'Nessuna carta' : plural(count, 'carta', 'carte'),
   openGridHint: 'Apre la griglia per comunicare',
@@ -113,7 +140,8 @@ export const it: Strings = {
     'Tocca una carta per modificarla o tieni premuto e trascina per spostarla. Tocca una cella vuota per aggiungere una carta.',
   editorEmpty: 'Tocca una cella per aggiungere una carta.',
   editorSingle: 'Tocca una carta per modificarla.',
-  editorFull: 'Tocca una carta per modificarla o tieni premuto e trascina per spostarla.',
+  editorFull:
+    'Tocca una carta per modificarla o tieni premuto e trascina per spostarla.',
   moveMode: 'Sposta carta',
   emptyCellName: (row, column) => `Cella vuota, riga ${row}, colonna ${column}`,
   emptyCellHint: 'Aggiunge una carta in questa cella',
@@ -146,7 +174,8 @@ export const it: Strings = {
   imagePreview: 'Anteprima della carta',
   imageMissing: 'Immagine non disponibile',
   imageLoading: 'Importazione in corso…',
-  imageError: 'Impossibile importare questa immagine. Riprova o scegline un’altra.',
+  imageError:
+    'Impossibile importare questa immagine. Riprova o scegline un’altra.',
   addAction: 'Aggiungi',
   deleteCardAction: 'Elimina la carta',
   deleteCardTitle: 'Eliminare la carta?',
@@ -160,7 +189,7 @@ export const it: Strings = {
   checkingSave: "Verifica dell'ultimo salvataggio in corso…",
   saveFailed: 'Non è stato possibile salvare la modifica. Riprova.',
   saveNotApplied:
-    "Non è stato possibile verificare il salvataggio: la modifica non è stata salvata. Riprova.",
+    'Non è stato possibile verificare il salvataggio: la modifica non è stata salvata. Riprova.',
   saveBlocked:
     'È in corso la verifica di un salvataggio. Attendi qualche istante e riprova.',
   saveConflict:

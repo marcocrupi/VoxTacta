@@ -5,6 +5,7 @@
  * @format
  */
 
+import { defaultPreferences } from '../../preferences';
 import {
   MAX_CARD_LABEL_LENGTH,
   MAX_DOCUMENT_BYTES,
@@ -16,6 +17,7 @@ import {
   checkCardLabel,
   checkGridName,
   isIdentifier,
+  migrateV1,
   normalizeText,
   parseDocumentText,
   serializeDocument,
@@ -33,14 +35,41 @@ function expectInvalid(value: unknown) {
   expect(result.ok).toBe(false);
 }
 
+test('V-R8: migration is pure, repeatable and produces a valid current document', () => {
+  const { grids, images } = sampleDocument();
+  const legacy = Object.freeze({ schemaVersion: 1 as const, grids, images });
+  const original = JSON.stringify(legacy);
+  const migrated = migrateV1(legacy);
+  expect(JSON.stringify(legacy)).toBe(original);
+  expect(migrateV1(legacy)).toEqual(migrated);
+  expect(validateDocument(migrated)).toEqual({ ok: true, document: migrated });
+  expect(parseDocumentText(original)).toEqual({
+    state: 'VALID',
+    document: migrated,
+  });
+  expect(parseDocumentText(serializeDocument(migrated))).toEqual({
+    state: 'VALID',
+    document: migrated,
+  });
+});
+
 describe('valid documents', () => {
   test.each([
-    ['an empty library', { schemaVersion: 1, grids: [], images: [] }],
+    [
+      'an empty library',
+      {
+        schemaVersion: 2,
+        settings: defaultPreferences(),
+        grids: [],
+        images: [],
+      },
+    ],
     ['grids with cards and empty cells', sampleDocument()],
     [
       'a 1 x 1 and a 6 x 6 grid, with cards in the far corners',
       {
-        schemaVersion: 1,
+        schemaVersion: 2,
+        settings: defaultPreferences(),
         grids: [
           grid(1, 'Uno', 1, 1, [card(2, 0, 0, 'A')]),
           grid(3, 'Grande', 6, 6, [card(4, 0, 0, 'B'), card(5, 5, 5, 'C')]),
@@ -51,7 +80,8 @@ describe('valid documents', () => {
     [
       'names and labels at their limits, with repeated names and labels',
       {
-        schemaVersion: 1,
+        schemaVersion: 2,
+        settings: defaultPreferences(),
         grids: [
           grid(1, 'n'.repeat(MAX_GRID_NAME_LENGTH), 1, 2, [
             card(2, 0, 0, 'l'.repeat(MAX_CARD_LABEL_LENGTH)),
@@ -65,7 +95,8 @@ describe('valid documents', () => {
     [
       'a card that references an image of the document',
       {
-        schemaVersion: 1,
+        schemaVersion: 2,
+        settings: defaultPreferences(),
         grids: [
           grid(1, 'Foto', 1, 1, [
             { id: idNumber(2), label: 'Mela', row: 0, column: 0, imageId: idNumber(3) },
@@ -100,6 +131,7 @@ describe('valid documents', () => {
       'schemaVersion',
       'grids',
       'images',
+      'settings',
     ]);
     expect(Object.keys(result.document.grids[0])).toEqual([
       'id',
@@ -136,7 +168,26 @@ describe('rejected documents', () => {
     ['grids is absent', d => delete d.grids],
     ['grids is not an array', d => (d.grids = {})],
     ['images is absent', d => delete d.images],
-    ['the document has an unknown field', d => (d.settings = {})],
+    ['the document has an unknown field', d => (d.other = {})],
+    ['missing settings', d => delete d.settings],
+    ['incomplete settings', d => (d.settings = {})],
+    [
+      'unknown language',
+      d => (d.settings = { ...defaultPreferences(), language: 'ja' }),
+    ],
+    [
+      'unavailable preference',
+      d => (d.settings = { ...defaultPreferences(), voice: 'personal' }),
+    ],
+    [
+      'null audio flag',
+      d =>
+        (d.settings = { ...defaultPreferences(), keyboardAudioEnabled: null }),
+    ],
+    [
+      'unknown setting',
+      d => (d.settings = { ...defaultPreferences(), other: true }),
+    ],
     ['a grid has an unknown field', d => (d.grids[0].color = 'red')],
     ['a card has an unknown field', d => (d.grids[0].cards[0].kind = 'word')],
     ['a card has no imageId', d => delete d.grids[0].cards[0].imageId],
@@ -228,7 +279,12 @@ describe('rejected documents', () => {
       grids.push(grid(gridId, 'Griglia', 6, 6, cards));
       bytes += 36 * 2 * MAX_CARD_LABEL_LENGTH;
     }
-    const document: LibraryDocument = { schemaVersion: 1, grids, images: [] };
+    const document: LibraryDocument = {
+      schemaVersion: 2,
+      settings: defaultPreferences(),
+      grids,
+      images: [],
+    };
     expect(utf8ByteLength(serializeDocument(document))).toBeGreaterThan(
       MAX_DOCUMENT_BYTES,
     );
@@ -262,7 +318,7 @@ describe('parsing a stored file', () => {
   });
 
   test.each([
-    ['a known shape', '{"schemaVersion":2,"grids":[],"images":[]}', 2],
+    ['a known shape', '{"schemaVersion":3,"grids":[],"images":[]}', 3],
     ['content this build cannot judge', '{"schemaVersion":7,"whatever":true}', 7],
   ])('a newer version with %s is unsupported, never corrupt', (_n, text, v) => {
     expect(parseDocumentText(text)).toEqual({
@@ -288,7 +344,8 @@ describe('parsing a stored file', () => {
         name: g.name,
         id: g.id,
       })),
-      schemaVersion: 1 as const,
+      schemaVersion: 2 as const,
+      settings: defaultPreferences(),
     };
     expect(serializeDocument(reordered)).toBe(serializeDocument(document));
     const parsed = parseDocumentText(serializeDocument(document));
@@ -348,9 +405,9 @@ describe('names and labels', () => {
 
 test('W-V1: read the actual top-level version before applying the v1 byte limit', () => {
   const pad = 'x'.repeat(MAX_DOCUMENT_BYTES);
-  expect(parseDocumentText(JSON.stringify({ schemaVersion: 2, pad }))).toEqual({
+  expect(parseDocumentText(JSON.stringify({ schemaVersion: 3, pad }))).toEqual({
     state: 'UNSUPPORTED_VERSION',
-    version: 2,
+    version: 3,
   });
   expect(
     parseDocumentText(
@@ -381,6 +438,9 @@ test('ambiguous or excessively nested versions cannot authorize replacement', ()
 });
 
 test.each([
+  '2.0',
+  '2e0',
+  '2.00000000000000000001',
   '1.5',
   '1.0',
   '1e0',
@@ -392,7 +452,7 @@ test.each([
   '1.0000000000000000001',
   '9'.repeat(310),
 ])(
-  'an ambiguous or noncanonical numeric version %s cannot authorize v1',
+  'an ambiguous or noncanonical numeric version %s cannot authorize migration or writing',
   token => {
     const text =
       '{"grids":[],"images":[],"schema\\u0056ersion" : \n' + token + ' }';
@@ -405,7 +465,7 @@ test('the canonical token accepts JSON spacing and escaped keys, and newer versi
     parseDocumentText('{"grids":[],"images":[],"schema\\u0056ersion" : \n1 }')
       .state,
   ).toBe('VALID');
-  expect(parseDocumentText('{"schemaVersion":2e0}').state).toBe(
+  expect(parseDocumentText('{"schemaVersion":3e0}').state).toBe(
     'UNSUPPORTED_VERSION',
   );
 });

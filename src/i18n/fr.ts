@@ -1,0 +1,180 @@
+import type { Strings } from './strings';
+const rowsValue = (n: number) => n + ' ' + (n === 1 ? 'ligne' : 'lignes');
+const columnsValue = (n: number) =>
+  n + ' ' + (n === 1 ? 'colonne' : 'colonnes');
+const cardCount = (n: number) =>
+  n === 0 ? 'Aucune carte' : n + ' ' + (n === 1 ? 'carte' : 'cartes');
+export const fr: Strings = {
+  rowsValue,
+  columnsValue,
+  cardCount,
+  gridSize: (rows, columns) => rowsValue(rows) + ', ' + columnsValue(columns),
+  start: 'Accueil',
+  keyboard: 'Clavier',
+  keyboardPrompt: 'Touchez les lettres',
+  space: 'Espace',
+  backspace: 'Effacer',
+  backspaceHint: 'Efface uniquement le dernier caractère.',
+  settings: 'Réglages',
+  language: 'Langue',
+  voice: 'Voix',
+  automatic: 'Automatique',
+  male: 'Masculine',
+  female: 'Féminine',
+  read: 'Lire',
+  moreLetters: 'Autres lettres',
+  keyboardAudio: 'Lecture des lettres',
+  audioHint:
+    'Active ou désactive la lecture des lettres. Le bouton Lire reste disponible.',
+  voiceFallbackTitle: 'Autre voix',
+  saveFailedTitle: 'Non enregistré',
+  settingsUnavailableTitle: 'Données à vérifier',
+  speechErrorNoVoiceTitle: 'Aucune voix',
+  speechErrorAudioTitle: 'Pas de son',
+  speechErrorGenericTitle: 'Échec de lecture',
+  voiceFallback:
+    'La voix choisie est indisponible. Une autre voix française sera utilisée pour le moment.',
+  settingsUnavailable:
+    'Ouvrez Mes grilles pour vérifier les données avant de modifier les réglages.',
+  speechErrorNoVoice:
+    'Aucune voix française (France) sur cet iPad. Ajoutez-en une dans les réglages d’accessibilité.',
+  speechErrorAudio: 'Le son est indisponible. Réessayez dans un instant.',
+  speechErrorGeneric: 'Impossible de lire le message. Réessayez.',
+  libraryLoading: 'Ouverture des grilles…',
+  starterFailedTitle: 'Impossible de préparer les grilles',
+  starterFailedBody:
+    'Impossible d’enregistrer la première grille. Vérifiez l’espace disponible sur cet iPad et réessayez.',
+  recoveryTitle: 'Impossible d’ouvrir les grilles',
+  draftConflict:
+    'Les grilles enregistrées ont changé. Vérifiez à nouveau ou ouvrez les grilles sans appliquer la modification.',
+  inconsistentFiles:
+    'Les fichiers des grilles ne correspondent pas aux données attendues.',
+  heldDraft: 'Brouillon conservé tant que l’app reste ouverte',
+  discardDraft: 'Abandonner le brouillon et rouvrir les grilles',
+  openStored: 'Ouvrir les grilles enregistrées',
+  versionUnknown:
+    'Réessayez pour vérifier la version des fichiers sans les remplacer.',
+  recoveryBodyDamaged:
+    'Les données des grilles sont endommagées ou illisibles.',
+  recoveryBodyMissingCurrent:
+    'Le fichier principal des grilles est introuvable.',
+  recoveryBodyPolicy:
+    'VoxTacta ne supprime ni ne remplace de données sans votre confirmation.',
+  recoveryBodyMissingWithData:
+    'La liste des grilles est introuvable, mais cet iPad contient d’autres données VoxTacta. Aucune grille n’a été créée pour les protéger.',
+  recoveryBodyMissingUnknown:
+    'Impossible de vérifier la présence de données sur cet iPad. Par précaution, aucune grille n’a été créée.',
+  recoveryBodyUnconfirmedChange:
+    'Impossible de vérifier la dernière modification. Elle n’a peut-être pas été enregistrée.',
+  recoveryBodyCanRestore: 'Une copie de sauvegarde valide est disponible.',
+  unsupportedTitle: 'Données d’une version plus récente',
+  unsupportedBody:
+    'Ces grilles ont été enregistrées avec une version plus récente de VoxTacta. Mettez l’app à jour pour les ouvrir. Les données sont intactes.',
+  retry: 'Réessayer',
+  restoreAction: 'Restaurer la sauvegarde',
+  restoreConfirmTitle: 'Restaurer la sauvegarde ?',
+  restoreConfirmBody:
+    'Les grilles et réglages reviendront à la dernière sauvegarde valide. Les modifications ultérieures pourraient manquer. Les données actuelles seront conservées sur cet iPad.',
+  restoreConfirmAction: 'Restaurer',
+  restoreInProgress: 'Restauration…',
+  restoreUnconfirmed:
+    'La restauration n’est pas encore confirmée. Touchez Réessayer pour vérifier les fichiers sans les modifier.',
+  restoreFailed: 'Échec de la restauration. Aucune donnée n’a été supprimée.',
+  restoreUnavailable:
+    'La sauvegarde n’est plus disponible. Aucune donnée n’a été modifiée.',
+  homeTitle: 'Mes grilles',
+  newGrid: 'Nouvelle grille',
+  homeEmptyTitle: 'Aucune grille',
+  homeEmptyBody: 'Créez une grille pour commencer.',
+  openGridHint: 'Ouvre la grille pour communiquer',
+  editAction: 'Modifier',
+  renameAction: 'Renommer',
+  deleteAction: 'Supprimer',
+  editGridName: name => `Modifier ${name}`,
+  renameGridName: name => `Renommer ${name}`,
+  deleteGridName: name => `Supprimer ${name}`,
+  deleteGridTitle: name => `Supprimer « ${name} » ?`,
+  deleteGridBody:
+    'La grille et toutes ses cartes seront supprimées de cet iPad. Cette action est irréversible.',
+  cancel: 'Annuler',
+  newGridTitle: 'Nouvelle grille',
+  renameGridTitle: 'Renommer la grille',
+  gridNameField: 'Nom de la grille',
+  rowsField: 'Lignes',
+  columnsField: 'Colonnes',
+  fewerRows: 'Retirer une ligne',
+  moreRows: 'Ajouter une ligne',
+  fewerColumns: 'Retirer une colonne',
+  moreColumns: 'Ajouter une colonne',
+  createAction: 'Créer',
+  saveAction: 'Enregistrer',
+  gridNameBlank: 'Saisissez un nom pour la grille.',
+  gridNameTooLong: max => `Le nom peut contenir jusqu’à ${max} caractères.`,
+  gridNameMalformed: 'Le nom contient des caractères non valides.',
+  backToHome: 'Mes grilles',
+  backToHomeHint: 'Revient à la liste des grilles',
+  editGridHint: 'Ouvre le mode édition et arrête la lecture',
+  editMode: 'Mode édition',
+  finishEditing: 'Terminé',
+  editorInstructions:
+    'Touchez une carte pour la modifier ou maintenez-la et faites-la glisser pour la déplacer. Touchez une case vide pour ajouter une carte.',
+  editorEmpty: 'Touchez une case pour ajouter une carte.',
+  editorSingle: 'Touchez la carte pour la modifier.',
+  editorFull:
+    'Touchez une carte pour la modifier ou maintenez-la et faites-la glisser pour la déplacer.',
+  moveMode: 'Déplacer la carte',
+  emptyCellName: (row, column) => `Case vide, ligne ${row}, colonne ${column}`,
+  emptyCellHint: 'Ajoute une carte dans cette case',
+  emptyCellText: '+ Ajouter',
+  editCardHint: 'Modifie la carte',
+  moveAction: 'Déplacer',
+  moveHint:
+    'Sélectionnez la carte pour la faire glisser ou touchez sa destination',
+  moveDirty:
+    'Enregistrez ou annulez les modifications avant de déplacer la carte.',
+  moveInstructions:
+    'Faites glisser la carte sélectionnée ou touchez sa destination. Si elle est occupée, les cartes et les cases vides intermédiaires se décaleront.',
+  moveRelease: 'Relâchez la carte pour la placer.',
+  moveHere: 'Déplacer ici',
+  moveEmpty: (row, column) => `Déplacer ici, ligne ${row}, colonne ${column}`,
+  moveSource: (label, row, column) =>
+    `${label}, sélectionnée, ligne ${row}, colonne ${column}. Annuler le déplacement`,
+  moveInsert: (label, row, column) =>
+    `Insérer à la place de ${label}, ligne ${row}, colonne ${column}`,
+  moveSummary: (source, row, column, action) =>
+    `${source}, ligne ${row}, colonne ${column}. ${action}`,
+  newCardTitle: 'Nouvelle carte',
+  editCardTitle: 'Modifier la carte',
+  cellPosition: (row, column) => `Ligne ${row}, colonne ${column}`,
+  cardLabelField: 'Texte de la carte',
+  cardLabelHelp: 'La carte affichera et lira ce texte à voix haute.',
+  cardActions: 'Autres actions',
+  imageAdd: 'Ajouter une image',
+  imageReplace: 'Remplacer l’image',
+  imagePickerHint: 'Ouvre Photos.',
+  imageRemove: 'Retirer l’image',
+  imagePreview: 'Aperçu de la carte',
+  imageMissing: 'Image indisponible',
+  imageLoading: 'Importation…',
+  imageError:
+    'Impossible d’importer cette image. Réessayez ou choisissez-en une autre.',
+  addAction: 'Ajouter',
+  deleteCardAction: 'Supprimer la carte',
+  deleteCardTitle: 'Supprimer cette carte ?',
+  deleteCardBody: label =>
+    `La carte « ${label} » sera supprimée de cette grille. Cette action est irréversible.`,
+  cardLabelBlank: 'Saisissez le texte de la carte.',
+  cardLabelTooLong: max => `Le texte peut contenir jusqu’à ${max} caractères.`,
+  cardLabelMalformed: 'Le texte contient des caractères non valides.',
+  saving: 'Enregistrement…',
+  checkingSave: 'Vérification du dernier enregistrement…',
+  saveFailed: 'Impossible d’enregistrer la modification. Réessayez.',
+  saveNotApplied:
+    'La vérification confirme que la modification n’a pas été enregistrée. Réessayez.',
+  saveBlocked: 'Vérification en cours. Patientez et réessayez.',
+  saveConflict:
+    'Impossible d’appliquer la modification car la grille a changé.',
+  saveInvalid: 'Cette modification ne peut pas être enregistrée.',
+  saveRecoveryRequired:
+    'La modification n’a pas été enregistrée. Vérifiez les données.',
+};

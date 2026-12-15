@@ -7,6 +7,7 @@
  * @format
  */
 
+import { defaultPreferences } from '../../preferences';
 import { MAX_CARD_LABEL_LENGTH, MAX_GRID_NAME_LENGTH } from '../limits';
 import {
   addCard,
@@ -140,7 +141,12 @@ describe('grids', () => {
   test('deleting the last grid leaves an empty, valid library', () => {
     const one = documentOf(deleteGrid(sampleDocument(), { gridId: CASA }));
     const none = documentOf(deleteGrid(one, { gridId: VUOTA }));
-    expect(none).toEqual({ schemaVersion: 1, grids: [], images: [] });
+    expect(none).toEqual({
+      schemaVersion: 2,
+      settings: defaultPreferences(),
+      grids: [],
+      images: [],
+    });
   });
 
   test('an unknown grid is reported, never created or ignored', () => {

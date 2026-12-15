@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useI18n } from '../i18n';
 import type { GridId, CardId, ImageAssetV1 } from '../library/types';
 import type { CardMove } from '../library/operations';
 import type { MutationOutcome } from '../library/libraryStore';
@@ -42,12 +43,13 @@ export function useSave(
   resumed: boolean | SaveProblem = false,
   afterSave: 'close' | 'stay' = 'close',
 ) {
+  const { t } = useI18n();
   const remember = useContext(RememberDraft);
   const locked = useRef(false);
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState<SaveProblem | null>(() =>
     resumed === true
-      ? saveProblem({ status: 'notSaved', reason: 'unchanged' })
+      ? saveProblem(t, { status: 'notSaved', reason: 'unchanged' })
       : resumed || null,
   );
   const mounted = useRef(true);
@@ -91,14 +93,14 @@ export function useSave(
         remember(null);
       }
       setPending(false);
-      const found = saveProblem(outcome);
+      const found = saveProblem(t, outcome);
       if (found) {
         setProblem(found);
       } else {
         onSaved(outcome);
       }
     },
-    [remember, afterSave],
+    [remember, afterSave, t],
   );
 
   function dismiss(close: () => void) {

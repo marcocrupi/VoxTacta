@@ -9,7 +9,24 @@
 
 export type Strings = {
   // Start screen and keyboard
-  appName: string;
+  settings: string;
+  language: string;
+  voice: string;
+  automatic: string;
+  male: string;
+  female: string;
+  read: string;
+  moreLetters: string;
+  keyboardAudio: string;
+  audioHint: string;
+  voiceFallbackTitle: string;
+  saveFailedTitle: string;
+  settingsUnavailableTitle: string;
+  speechErrorNoVoiceTitle: string;
+  speechErrorAudioTitle: string;
+  speechErrorGenericTitle: string;
+  voiceFallback: string;
+  settingsUnavailable: string;
   start: string;
   keyboard: string;
   keyboardPrompt: string;
@@ -17,7 +34,7 @@ export type Strings = {
   backspace: string;
   backspaceHint: string;
 
-  /** No installed voice for the speech language (it-IT). */
+  /** No installed voice for the speech language. */
   speechErrorNoVoice: string;
   /** The audio session could not be activated. */
   speechErrorAudio: string;

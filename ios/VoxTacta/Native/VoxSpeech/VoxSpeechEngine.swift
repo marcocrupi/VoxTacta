@@ -43,7 +43,7 @@ enum VoxSpeechError: String {
 }
 
 enum VoxSpeechEvent: Equatable {
-  case started(String)
+  case started(String, fallback: Bool = false)
   case finished(String)
   case cancelled(String, VoxSpeechCancelReason)
   case failed(String, VoxSpeechError)
@@ -51,8 +51,10 @@ enum VoxSpeechEvent: Equatable {
   /// The event as JavaScript receives it (SpeechEventPayload).
   var payload: [String: String] {
     switch self {
-    case .started(let id):
-      return ["requestId": id, "type": "started"]
+    case .started(let id, let fallback):
+      var event = ["requestId": id, "type": "started"]
+      if fallback { event["voiceFallback"] = "true" }
+      return event
     case .finished(let id):
       return ["requestId": id, "type": "finished"]
     case .cancelled(let id, let reason):
@@ -65,7 +67,7 @@ enum VoxSpeechEvent: Equatable {
   /// The event as the diagnostic log names it.
   var diagnostic: String {
     switch self {
-    case .started(let id):
+    case .started(let id, _):
       return "started \(id)"
     case .finished(let id):
       return "finished \(id)"
@@ -91,7 +93,7 @@ enum VoxSpeechSynthesizerActivity: String {
 /// the current one.
 protocol VoxSpeechSynthesizing: AnyObject {
   /// An installed voice whose language is exactly `language`, never another.
-  func voiceIdentifier(exactlyFor language: String) -> String?
+  func selectVoice(_ language: String, preference: String) -> VoxSpeechChoice?
   /// Enqueues `text`; nil when that voice is no longer available.
   func speak(_ text: String, voiceIdentifier: String) -> AnyObject?
   /// Stops at once and removes every queued utterance.
@@ -213,10 +215,31 @@ struct VoxSpeechVoice: Equatable {
   /// False for a voice that must not speak cards: a Personal Voice (not
   /// approved, D12) or a novelty voice, where the system reports voice traits.
   let eligible: Bool
+  var gender = "unspecified"
 }
 
-/// The voice rule approved by PO M1.1.
+struct VoxSpeechChoice: Equatable {
+  let identifier: String
+  let fallback: Bool
+}
+
+/// Apply the preference within the exact locale. Unspecified is never a gender match.
 enum VoxSpeechVoiceSelection {
+  static func select(
+    for language: String, preference: String, proposed: VoxSpeechVoice?, installed: [VoxSpeechVoice]
+  ) -> VoxSpeechChoice? {
+    let automatic = preference == "automatic"
+    if !automatic, let id = identifier(
+      for: language, proposed: proposed?.gender == preference ? proposed : nil,
+      installed: installed.filter { $0.gender == preference }
+    ) {
+      return VoxSpeechChoice(identifier: id, fallback: false)
+    }
+    return identifier(for: language, proposed: proposed, installed: installed).map {
+      VoxSpeechChoice(identifier: $0, fallback: !automatic)
+    }
+  }
+
   /// The voice that the system proposes for `language`, if it is eligible
   /// and of exactly that language; otherwise, among the listed eligible
   /// voices of exactly that language, the highest quality, ties broken by
@@ -247,6 +270,7 @@ final class VoxSpeechEngine {
   private struct Request {
     let id: String
     let utterance: AnyObject
+    let fallback: Bool
     var started = false
     /// Watchdog readings since the start.
     var readings = 0
@@ -303,17 +327,17 @@ final class VoxSpeechEngine {
   /// Speaks `text` with the voice of exactly `language`. A request in
   /// progress first settles as cancelled ('replaced') and leaves the
   /// synthesizer. Every request settles with exactly one terminal event.
-  func speak(id: String, text: String, language: String) {
+  func speak(id: String, text: String, language: String, preference: String = "automatic") {
     guard !invalidated else { return }
     replaceCurrent()
     // A release scheduled before this request must not cut it.
     releaseGeneration += 1
 
-    guard !id.isEmpty, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+    guard ["automatic", "male", "female"].contains(preference), !id.isEmpty, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
       fail(id, .invalidRequest, via: "request.invalid")
       return
     }
-    guard let voice = synthesizer.voiceIdentifier(exactlyFor: language) else {
+    guard let voice = synthesizer.selectVoice(language, preference: preference) else {
       fail(id, .voiceUnavailable, via: "voice.missing")
       return
     }
@@ -325,12 +349,12 @@ final class VoxSpeechEngine {
       fail(id, .audioSessionFailed, via: "session.activation")
       return
     }
-    guard let utterance = synthesizer.speak(text, voiceIdentifier: voice) else {
+    guard let utterance = synthesizer.speak(text, voiceIdentifier: voice.identifier) else {
       fail(id, .voiceUnavailable, via: "voice.unavailable")
       return
     }
-    current = Request(id: id, utterance: utterance)
-    log("speaking \(id) with \(voice)")
+    current = Request(id: id, utterance: utterance, fallback: voice.fallback)
+    log("speaking \(id) with \(voice.identifier)")
     scheduler.schedule(after: timing.startTimeout) { [weak self] in
       self?.startTimeoutElapsed(for: utterance)
     }
@@ -355,7 +379,7 @@ final class VoxSpeechEngine {
     request.started = true
     current = request
     log("event \(VoxSpeechEvent.started(request.id).diagnostic)")
-    emit(.started(request.id))
+    emit(.started(request.id, fallback: request.fallback))
     scheduleWatchdogReading(for: utterance)
     scheduler.schedule(after: timing.speakingCeiling) { [weak self] in
       self?.speakingCeilingReached(for: utterance)

@@ -3,13 +3,14 @@
  */
 
 import {
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
   View,
   useWindowDimensions,
 } from 'react-native';
-import { t } from '../i18n';
+import { useI18n } from '../i18n';
 import { AppText } from '../ui/AppText';
 import { Screen } from '../ui/Screen';
 import { useTheme } from '../ui/theme';
@@ -18,13 +19,16 @@ import { layout, radius, spacing, typography } from '../ui/tokens';
 type StartProps = {
   onKeyboard: () => void;
   onGrids: () => void;
+  onSettings: () => void;
 };
 
-export function StartScreen({ onKeyboard, onGrids }: StartProps) {
-  const { width, height } = useWindowDimensions();
-  const stacked = height > width || width < 720;
+export function StartScreen({ onKeyboard, onGrids, onSettings }: StartProps) {
+  const { t } = useI18n();
+  const { width, height, fontScale } = useWindowDimensions();
+  const stacked = height > width || width < 920 || fontScale > 1.3;
   // Leave room for two lines of scaled text below each symbol.
-  const compact = width < 600 || height < (stacked ? 960 : 600);
+  const compact =
+    width < 600 || height < (stacked ? 920 : 500) || fontScale > 1.3;
   return (
     <Screen>
       <ScrollView
@@ -34,21 +38,25 @@ export function StartScreen({ onKeyboard, onGrids }: StartProps) {
         ]}
         alwaysBounceVertical={false}
       >
-        <AppText
-          variant="title"
-          accessibilityRole="header"
-          style={styles.title}
-        >
-          {t('appName')}
-        </AppText>
         <View style={[styles.choices, !stacked && styles.sideBySide]}>
           <Choice
             compact={compact}
-            keyboard
+            icon="keyboard"
             label={t('keyboard')}
             onPress={onKeyboard}
           />
-          <Choice compact={compact} label={t('homeTitle')} onPress={onGrids} />
+          <Choice
+            compact={compact}
+            label={t('homeTitle')}
+            onPress={onGrids}
+            icon="grid"
+          />
+          <Choice
+            compact={compact}
+            label={t('settings')}
+            onPress={onSettings}
+            icon="settings"
+          />
         </View>
       </ScrollView>
     </Screen>
@@ -57,20 +65,21 @@ export function StartScreen({ onKeyboard, onGrids }: StartProps) {
 
 function Choice({
   compact,
-  keyboard,
+  icon,
   label,
   onPress,
 }: {
   compact: boolean;
-  keyboard?: boolean;
+  icon: 'keyboard' | 'grid' | 'settings';
   label: string;
   onPress: () => void;
 }) {
   const { app } = useTheme().colors;
+  const { locale } = useI18n();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLanguage="it-IT"
+      accessibilityLanguage={locale}
       accessibilityLabel={label}
       onPress={onPress}
       style={({ pressed }) => [
@@ -82,7 +91,16 @@ function Choice({
         },
       ]}
     >
-      {!compact && <ChoiceIcon keyboard={keyboard} />}
+      {!compact &&
+        (icon === 'settings' ? (
+          <Image
+            source={require('../ui/icons/settings.png')}
+            accessible={false}
+            style={[styles.gear, { tintColor: app.accent }]}
+          />
+        ) : (
+          <ChoiceIcon keyboard={icon === 'keyboard'} />
+        ))}
       <AppText variant="title" style={compact ? styles.title : styles.label}>
         {label}
       </AppText>
@@ -145,12 +163,12 @@ const styles = StyleSheet.create({
     maxHeight: 840,
     gap: spacing.lg,
   },
-  sideBySide: { flexDirection: 'row', maxWidth: 1120, maxHeight: 480 },
+  sideBySide: { flexDirection: 'row', maxWidth: 1370, maxHeight: 480 },
   choice: {
     flexGrow: 1,
     flexBasis: 0,
-    minHeight: 240,
-    padding: spacing.lg,
+    minHeight: 226,
+    padding: spacing.sm,
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xl,
@@ -163,10 +181,11 @@ const styles = StyleSheet.create({
     padding: spacing.xs,
   },
   label: {
-    fontSize: typography.title.fontSize * 1.5,
-    lineHeight: typography.title.lineHeight * 1.5,
+    fontSize: typography.title.fontSize * 1.2,
+    lineHeight: typography.title.lineHeight * 1.2,
     textAlign: 'center',
   },
+  gear: { width: 108, height: 108 },
   grid: { width: 104, flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   cell: { width: 48, height: 48, borderRadius: radius.control },
   keyboard: {

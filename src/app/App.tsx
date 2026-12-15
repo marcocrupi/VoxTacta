@@ -8,6 +8,7 @@
  */
 
 import { useEffect, useLayoutEffect, useState } from 'react';
+import { initialLanguage } from '../preferences';
 import { StatusBar } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { LibraryProvider } from '../library/LibraryContext';
@@ -22,16 +23,18 @@ import { useTheme } from '../ui/theme';
 import { LibraryScreens } from './LibraryScreens';
 
 type AppProps = {
+  deviceLanguage?: string;
   /** Fixed for the lifetime of the app. */
   speaker: Speaker;
   /** Fixed for the lifetime of the app. */
   files: LibraryFiles;
 };
 
-export function App({ speaker, files }: AppProps) {
+export function App({ speaker, files, deviceLanguage }: AppProps) {
+  const language = initialLanguage(deviceLanguage);
   const theme = useTheme();
   const [controller] = useState(() => new SpeechController(speaker));
-  const [store] = useState(() => new LibraryStore(files));
+  const [store] = useState(() => new LibraryStore(files, language));
   // Listens before any user input can reach the screen; detaching cancels
   // the speech in progress.
   useLayoutEffect(() => controller.attach(), [controller]);
@@ -43,7 +46,7 @@ export function App({ speaker, files }: AppProps) {
       <StatusBar barStyle={theme.statusBarStyle} />
       <SpeechProvider controller={controller}>
         <LibraryProvider store={store}>
-          <LibraryScreens />
+          <LibraryScreens initial={language} />
         </LibraryProvider>
       </SpeechProvider>
     </SafeAreaProvider>
@@ -51,8 +54,14 @@ export function App({ speaker, files }: AppProps) {
 }
 
 /** The app as index.js registers it, with the native adapters. */
-export default function VoxTactaApp() {
+export default function VoxTactaApp({
+  deviceLanguage,
+}: {
+  deviceLanguage?: string;
+}) {
   const [speaker] = useState(() => createNativeSpeaker());
   const [files] = useState(() => createNativeLibraryFiles());
-  return <App speaker={speaker} files={files} />;
+  return (
+    <App speaker={speaker} files={files} deviceLanguage={deviceLanguage} />
+  );
 }

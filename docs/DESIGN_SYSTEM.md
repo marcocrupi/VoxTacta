@@ -320,16 +320,22 @@ unchanged.
 The demonstration screen of the DSF and M1, with its synthetic fixtures and
 format buttons, was removed by M2A (PO M2A). The screens are:
 
-- **Start** shows two large buttons. They stack in portrait and narrow
-  windows. In compact windows, the buttons omit their decorative symbols
-  to make room for the labels. “Inizio” returns here from either section.
-- **Keyboard** uses six fixed columns and five rows. A–Z are followed by
-  two double-width keys. “Spazio” separates words and is unavailable at
-  the start or after a space. “Cancella” removes one character per
-  completed press. Holding a key never repeats it. The message wraps and
-  scrolls to the latest input while the keys stay in place. The message
-  survives navigation in memory only. There is no system keyboard, speech
-  or grid edit in this view.
+- **Start** has three large cards in order (Keyboard, My grids, Settings)
+  with no title. Stack them in portrait, narrow windows or large text.
+  Compact cards omit the decorative icons.
+- **Settings** shows each language in its own language, followed by voice
+  choices. Selection uses a checkmark, fill and semantic selected state.
+  Groups sit side by side in wide landscape and stack otherwise.
+- **Keyboard** places Read directly below Start beside the scrolling
+  message. Show the alphabet in reading order with up to seven keys per row.
+  Italian uses 21 primary letters with J K W X Y in the extra panel.
+  Spanish places Ñ after N. English, French and German show A–Z.
+  The visible extra key opens accented and language-specific letters
+  when available. Choose one to return or use ABC. The bottom row includes
+  Space, a narrower Delete and an icon-only, labeled letter feedback switch.
+  Prevent leading and consecutive spaces and remove one character per press.
+  A held key does not repeat. Text survives navigation in memory only.
+  Read works even when letters are muted (D13). No system keyboard here.
 - **Home** ("Le mie griglie"): "Inizio", the title and the primary "Nuova griglia"
   button, then the grids as tiles in creation order, as many columns as fit
   (tiles at least 300 pt wide, up to four columns), scrolling when needed. A
@@ -364,12 +370,12 @@ format buttons, was removed by M2A (PO M2A). The screens are:
 
 ### Speech error notice
 
-A speech failure shows an Italian message below the two controls and above
+A speech failure shows a localized message below the two controls and above
 the grid in a bordered box (`app.notice` outline, screen text) with the
 `alert` role. VoiceOver announces it on each failure. It stays until a later
 request starts speaking or the user leaves communication. A new visit starts
 without an error, even on the same grid. The `i18n` catalog covers a missing
-Italian voice (with where to add one),
+voice for the chosen locale (with where to add one),
 audio unavailable, and a generic failure. The generic message is also shown
 when the app ends speech whose end the device did not report, or that was
 still going at the ceiling (D6, PO M1.1): it never suggests that the card was

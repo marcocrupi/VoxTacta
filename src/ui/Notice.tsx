@@ -2,6 +2,7 @@
  * @format
  */
 
+import { useAccessibilityLocale } from './accessibilityLocale';
 import { useEffect } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
@@ -26,6 +27,7 @@ type NoticeProps = {
  */
 export function Notice({ text, tone, testID }: NoticeProps) {
   const { colors } = useTheme();
+  const locale = useAccessibilityLocale();
   useEffect(() => {
     if (tone === 'error') {
       AccessibilityInfo.announceForAccessibility(text);
@@ -34,6 +36,7 @@ export function Notice({ text, tone, testID }: NoticeProps) {
 
   return (
     <View
+      accessibilityLanguage={locale}
       testID={testID}
       accessible
       accessibilityRole={tone === 'error' ? 'alert' : 'text'}

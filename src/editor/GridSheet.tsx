@@ -4,7 +4,7 @@
 
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { t } from '../i18n';
+import { useI18n } from '../i18n';
 import { useLibraryStore } from '../library/LibraryContext';
 import type { MutationOutcome, StoreActivity } from '../library/libraryStore';
 import {
@@ -49,6 +49,7 @@ type GridSheetProps = {
  * change saved, and keeps the draft otherwise.
  */
 export function GridSheet(props: GridSheetProps) {
+  const { t } = useI18n();
   const { activity, onCancel } = props;
   const store = useLibraryStore();
   const creating = props.mode === 'create';
@@ -75,7 +76,7 @@ export function GridSheet(props: GridSheetProps) {
     const name = latest.current;
     const nameProblem = checkGridName(name);
     if (nameProblem) {
-      setProblem({ field: true, text: gridNameProblem(nameProblem) });
+      setProblem({ field: true, text: gridNameProblem(t, nameProblem) });
       return;
     }
     if (props.mode === 'create') {

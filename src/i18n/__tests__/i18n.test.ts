@@ -2,27 +2,31 @@
  * @format
  */
 
-import { interfaceLanguage, t } from '..';
+import { catalogs, t } from '..';
 import { it } from '../it';
 
-test('the interface is Italian', () => {
-  expect(interfaceLanguage).toBe('it');
+test('Italian is the legacy default', () => {
+  expect(Object.keys(catalogs)).toEqual(['it', 'en', 'es', 'fr', 'de']);
   expect(t('speechErrorGeneric')).toBe(it.speechErrorGeneric);
 });
 
-test('every message has Italian text', () => {
-  for (const [key, value] of Object.entries(it)) {
-    // Every message with values takes numbers or text; 4 and 6 stand for both.
-    const text =
-      typeof value === 'function'
-        ? (value as (...values: number[]) => string)(4, 6)
-        : value;
-    expect(typeof text).toBe('string');
-    expect(text.trim().length).toBeGreaterThan(0);
-    expect(text).not.toMatch(/\{\w+\}/);
-    expect(key.length).toBeGreaterThan(0);
-  }
-});
+test.each(Object.entries(catalogs))(
+  'every message has localized text in %s',
+  (_, catalog) => {
+    expect(Object.keys(catalog).sort()).toEqual(Object.keys(it).sort());
+    for (const [key, value] of Object.entries(catalog)) {
+      // Every message with values takes numbers or text; use placeholders for both.
+      const text =
+        typeof value === 'function'
+          ? (value as (...values: number[]) => string)(4, 6, 2, 1)
+          : value;
+      expect(typeof text).toBe('string');
+      expect(text.trim().length).toBeGreaterThan(0);
+      expect(text).not.toMatch(/\{\w+\}|undefined/);
+      expect(key.length).toBeGreaterThan(0);
+    }
+  },
+);
 
 test('the speech errors tell what happened and what to do, in Italian', () => {
   expect(t('speechErrorNoVoice')).toMatch(/voce italiana/);

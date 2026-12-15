@@ -1,0 +1,392 @@
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react-native';
+import { AccessibilityInfo, StyleSheet } from 'react-native';
+import { App } from '../src/app/App';
+import { keyboards } from '../src/communicate/keyboards';
+import { catalogs } from '../src/i18n';
+import { languages, locales } from '../src/preferences';
+import {
+  FakeLibraryFiles,
+  textFile,
+} from '../src/library/testing/FakeLibraryFiles';
+import { sampleDocument } from '../src/library/testing/fixtures';
+import { FakeSpeaker } from '../src/speech/testing/FakeSpeaker';
+import { parseDocumentText } from '../src/library/validation';
+
+const button = (name: string) => screen.getByRole('button', { name });
+const press = async (name: string) => fireEvent.press(button(name));
+const legacy = JSON.stringify(
+  { schemaVersion: 1, grids: sampleDocument().grids, images: [] },
+  null,
+  2,
+);
+function existing() {
+  const files = new FakeLibraryFiles();
+  files.files.current = textFile(legacy);
+  return files;
+}
+test('v1 migrates in memory with the original Italian voice behavior', () => {
+  expect(parseDocumentText(legacy)).toMatchObject({
+    state: 'VALID',
+    document: {
+      schemaVersion: 2,
+      settings: {
+        language: 'it',
+        voice: 'automatic',
+        keyboardAudioEnabled: true,
+      },
+      grids: sampleDocument().grids,
+    },
+  });
+});
+test('three destinations, no app title, atomic settings save with original backup, restart and Spanish cards', async () => {
+  const files = existing();
+  const speaker = new FakeSpeaker();
+  const view = await render(
+    <App files={files} speaker={speaker} deviceLanguage="fr-CA" />,
+  );
+  await screen.findByText('Le mie griglie');
+  expect(screen.queryByText('VoxTacta')).toBeNull();
+  expect(screen.getAllByRole('button')).toHaveLength(3);
+  await press('Impostazioni');
+  expect(files.files.current).toEqual(textFile(legacy));
+  await press('Español');
+  await screen.findByText('Ajustes');
+  expect(files.files.recovery).toEqual(textFile(legacy));
+  await press('Masculina');
+  await waitFor(() => expect(button('Masculina')).toBeSelected());
+  expect(speaker.requests).toEqual([]);
+  await view.unmount();
+  files.restart();
+  await render(<App files={files} speaker={speaker} />);
+  await screen.findByText('Teclado');
+  await press('Teclado');
+  expect(button('Ñ')).toHaveProp('accessibilityLanguage', 'es-ES');
+  await press('Ñ');
+  expect(speaker.requests[0]).toMatchObject({
+    text: 'eñe',
+    language: 'es-ES',
+    voice: 'male',
+  });
+  await press('Inicio');
+  await press('Mis tableros');
+  await fireEvent.press(screen.getByRole('button', { name: /^Casa,/ }));
+  await fireEvent.layout(screen.getByTestId('communication-grid'), {
+    width: 1200,
+    height: 800,
+  });
+  await press('Sì');
+  expect(speaker.requests[1]).toMatchObject({
+    text: 'Sì',
+    language: 'es-ES',
+    voice: 'male',
+  });
+});
+test('rapid repeated letters, extras, mute stops only echo, Read works while muted and text is session only', async () => {
+  const files = existing();
+  const speaker = new FakeSpeaker();
+  const view = await render(<App files={files} speaker={speaker} />);
+  await press('Tastiera');
+  expect(button('Leggi')).toBeDisabled();
+  await press('L');
+  await press('L');
+  expect(speaker.requests.map(r => r.text)).toEqual(['elle', 'elle']);
+  await press('Altre lettere');
+  await press('È');
+  expect(screen.getByText('LLÈ')).toBeVisible();
+  await fireEvent.press(screen.getByRole('switch', { name: 'Audio lettere' }));
+  expect(speaker.currentRequest).toBeNull();
+  await press('A');
+  await press('Leggi');
+  expect(speaker.requests.map(r => r.text)).toEqual([
+    'elle',
+    'elle',
+    'e con accento grave',
+    'LLÈA',
+  ]);
+  await press('B');
+  expect(speaker.currentRequest).toBeNull();
+  await view.unmount();
+  files.restart();
+  await render(<App files={files} speaker={speaker} />);
+  await press('Tastiera');
+  expect(button('Leggi')).toBeDisabled();
+  await press('A');
+  expect(speaker.requests).toHaveLength(4);
+});
+test('no automatic speech until durable preferences are known', async () => {
+  const files = existing();
+  files.hold();
+  const speaker = new FakeSpeaker();
+  await render(<App files={files} speaker={speaker} />);
+  await press('Tastiera');
+  await press('B');
+  expect(screen.getAllByText('B')).toHaveLength(2);
+  expect(speaker.requests).toHaveLength(0);
+  await act(async () => files.resume());
+  await press('B');
+  expect(speaker.requests.map(r => r.text)).toEqual(['bi']);
+});
+
+test.each([
+  [
+    'it-IT',
+    'Tastiera',
+    'Sì',
+    'ABCDEFGHILMNOPQRSTUVZ',
+    'Altre lettere',
+    'JKWXYÀÈÉÌÒÙ',
+  ],
+  ['en-GB', 'Keyboard', 'Yes', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', '', ''],
+  [
+    'es-MX',
+    'Teclado',
+    'Sí',
+    'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ',
+    'Más letras',
+    'ÁÉÍÓÚÜ',
+  ],
+  [
+    'fr-CA',
+    'Clavier',
+    'Oui',
+    'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+    'Autres lettres',
+    'ÀÂÆÇÉÈÊËÎÏÔŒÙÛÜŸ',
+  ],
+  [
+    'de-AT',
+    'Tastatur',
+    'Ja',
+    'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+    'Weitere Buchstaben',
+    'ÄÖÜß',
+  ],
+  [
+    'nl-NL',
+    'Tastiera',
+    'Sì',
+    'ABCDEFGHILMNOPQRSTUVZ',
+    'Altre lettere',
+    'JKWXYÀÈÉÌÒÙ',
+  ],
+])(
+  'first launch %s has the requested keyboard, localized starter and all letters',
+  async (tag, keyboard, yes, letters, more, extras) => {
+    const files = new FakeLibraryFiles();
+    const speaker = new FakeSpeaker();
+    await render(<App files={files} speaker={speaker} deviceLanguage={tag} />);
+    await press(keyboard);
+    expect(files.files.current.kind).toBe('text');
+    if (files.files.current.kind === 'text') {
+      const parsed = parseDocumentText(files.files.current.text);
+      expect(parsed.state).toBe('VALID');
+      if (parsed.state === 'VALID')
+        expect(parsed.document.grids[0].cards[0].label).toBe(yes);
+    }
+    const alphabet = () =>
+      screen
+        .getAllByRole('button', { name: /^.$/ })
+        .map(item => item.props.accessibilityLabel)
+        .join('');
+    expect(alphabet()).toEqual(letters);
+    if (extras) {
+      await press(more);
+      expect(alphabet()).toEqual(extras);
+      await press(extras.at(-1)!);
+      expect(alphabet()).toEqual(letters);
+      expect(speaker.requests).toHaveLength(1);
+      expect(speaker.requests[0].text.length).toBeGreaterThan(1);
+    }
+  },
+);
+test.each(Object.entries(keyboards))(
+  'the %s keyboard has exactly one nonempty spoken name per key in both panels',
+  (_, { main, extra, names }) => {
+    const letters = Array.from(main + extra);
+    expect(Object.keys(names).sort()).toEqual(letters.sort());
+    letters.forEach(letter => expect(names[letter]).toMatch(/\S/));
+  },
+);
+
+test('failed save keeps the chosen language unchanged. Fallback does not overwrite preference', async () => {
+  const files = existing();
+  const speaker = new FakeSpeaker();
+  await render(<App files={files} speaker={speaker} />);
+  await press('Impostazioni');
+  files.planWrite('current', { result: 'failed' });
+  await press('Deutsch');
+  expect(button('Italiano')).toBeSelected();
+  expect(screen.getByText(/Non è stato possibile salvare/)).toBeVisible();
+  speaker.status = 'fallback';
+  await press('Femminile');
+  expect(await screen.findByText(/un’altra voce italiana/)).toBeVisible();
+  expect(button('Femminile')).toBeSelected();
+  await press('Inizio');
+  await press('Tastiera');
+  await press('B');
+  expect(speaker.currentRequest).toMatchObject({
+    voice: 'female',
+    language: 'it-IT',
+    text: 'bi',
+  });
+  expect(speaker.requests).toHaveLength(1);
+});
+
+test('a failed mute save warns and keeps letters quiet until re-enabled in this session', async () => {
+  const files = existing();
+  const speaker = new FakeSpeaker();
+  await render(<App files={files} speaker={speaker} />);
+  await press('Tastiera');
+  files.planWrite('current', { result: 'failed' });
+  const audio = () => screen.getByRole('switch', { name: 'Audio lettere' });
+  await fireEvent.press(audio());
+  expect(screen.getByText(/Non è stato possibile salvare/)).toBeVisible();
+  await press('B');
+  expect(speaker.requests).toHaveLength(0);
+  await press('Leggi');
+  expect(speaker.requests.map(r => r.text)).toEqual(['B']);
+  await press('Inizio');
+  await press('Tastiera');
+  await press('C');
+  expect(speaker.requests).toHaveLength(1);
+  await fireEvent.press(audio());
+  await press('B');
+  expect(speaker.requests.map(r => r.text)).toEqual(['B', 'bi']);
+});
+
+async function startFallback(speaker: FakeSpeaker) {
+  speaker.queueEvent({
+    type: 'started',
+    requestId: speaker.currentRequest!.id,
+    voiceFallback: true,
+  });
+  await act(() => speaker.deliver());
+}
+
+// Simulate a message wrapping beyond the visible area without assuming
+// that the renderer measures text.
+async function wrapFeedback(text: string) {
+  await fireEvent(screen.getByText(text), 'textLayout', {
+    nativeEvent: { lines: [0, 60, 120].map(y => ({ y, height: 60 })) },
+  });
+}
+
+test.each(languages)(
+  '%s: a failed mute stays visible alongside Read results without repeated announcements',
+  async language => {
+    const files = existing();
+    const doc = sampleDocument();
+    files.files.current = textFile(
+      JSON.stringify({
+        ...doc,
+        settings: { ...doc.settings, language, voice: 'male' },
+      }),
+    );
+    const speaker = new FakeSpeaker();
+    const t = catalogs[language];
+    const announce = jest.mocked(AccessibilityInfo.announceForAccessibility);
+    announce.mockClear();
+    await render(<App files={files} speaker={speaker} />);
+    await press(t.keyboard);
+    files.planWrite('current', { result: 'failed' });
+    await fireEvent.press(screen.getByRole('switch'));
+    await press('V');
+    expect(speaker.requests).toHaveLength(0);
+    await press(t.read);
+    await startFallback(speaker);
+    expect(screen.getByText(t.saveFailed)).toBeVisible();
+    expect(screen.getByText(t.voiceFallback)).toBeVisible();
+    await wrapFeedback(t.saveFailed);
+    await wrapFeedback(t.voiceFallback);
+    expect(screen.getByText(`${t.saveFailedTitle} ↓`)).toBeVisible();
+    expect(screen.getByText(`${t.voiceFallbackTitle} ↓`)).toBeVisible();
+    expect(screen.getByRole('text', { name: t.voiceFallback })).toHaveProp(
+      'accessibilityLanguage',
+      locales[language],
+    );
+    await press(t.read);
+    speaker.fail('voiceUnavailable');
+    await act(() => speaker.deliver());
+    await wrapFeedback(t.speechErrorNoVoice);
+    expect(screen.queryByText(t.voiceFallback)).toBeNull();
+    expect(screen.queryByText(`${t.voiceFallbackTitle} ↓`)).toBeNull();
+    expect(screen.getByText(`${t.speechErrorNoVoiceTitle} ↓`)).toBeVisible();
+    expect(screen.getByRole('alert', { name: t.saveFailed })).toBeVisible();
+    expect(
+      screen.getByRole('alert', { name: t.speechErrorNoVoice }),
+    ).toBeVisible();
+    await press(t.read);
+    speaker.start();
+    await act(() => speaker.deliver());
+    expect(screen.queryByText(t.speechErrorNoVoice)).toBeNull();
+    expect(screen.getByText(t.saveFailed)).toBeVisible();
+    expect(announce.mock.calls).toEqual([
+      [t.saveFailed],
+      [t.speechErrorNoVoice],
+    ]);
+  },
+);
+
+test('Read reports a missing voice even when settings cannot be loaded', async () => {
+  const files = existing();
+  files.files.current = textFile('{');
+  const speaker = new FakeSpeaker();
+  await render(<App files={files} speaker={speaker} />);
+  await press('Tastiera');
+  await press('V');
+  await press('Leggi');
+  speaker.fail('voiceUnavailable');
+  await act(() => speaker.deliver());
+  expect(screen.getByText(catalogs.it.settingsUnavailable)).toBeVisible();
+  expect(screen.getByText(catalogs.it.speechErrorNoVoice)).toBeVisible();
+});
+
+// Jest can check the reserved space. Fixed-coordinate hits require native layout.
+test.each(['keyboard', 'grid'])(
+  '%s keeps its feedback space across repeated input and voice recovery',
+  async surface => {
+    const speaker = new FakeSpeaker();
+    await render(<App files={existing()} speaker={speaker} />);
+    await press('Impostazioni');
+    await press('Maschile');
+    await press('Inizio');
+    const keyboard = surface === 'keyboard';
+    await press(keyboard ? 'Tastiera' : 'Le mie griglie');
+    if (!keyboard) {
+      await fireEvent.press(screen.getByRole('button', { name: /^Casa,/ }));
+      await fireEvent.layout(screen.getByTestId('communication-grid'), {
+        width: 1000,
+        height: 600,
+      });
+    }
+    const region = () => screen.getByTestId('communication-feedback');
+    const height = () => StyleSheet.flatten(region().props.style).height;
+    const before = height();
+    expect(before).toBeGreaterThan(0);
+    await press(keyboard ? 'V' : 'Sì');
+    await startFallback(speaker);
+    const notice = catalogs.it.voiceFallback;
+    expect(region()).toContainElement(screen.getByText(notice));
+    expect(height()).toBe(before);
+    await press(keyboard ? 'V' : 'No');
+    speaker.start();
+    speaker.queueEvent({
+      type: 'started',
+      requestId: speaker.requests[0].id,
+      voiceFallback: true,
+    });
+    await act(() => speaker.deliver());
+    expect(screen.queryByText(notice)).toBeNull();
+    expect(height()).toBe(before);
+    expect(speaker.requests.map(r => r.text)).toEqual(
+      keyboard ? ['vu', 'vu'] : ['Sì', 'No'],
+    );
+    if (keyboard) expect(screen.getByText('VV')).toBeVisible();
+  },
+);

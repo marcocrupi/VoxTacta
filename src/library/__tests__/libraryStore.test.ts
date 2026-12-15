@@ -7,6 +7,7 @@
  * @format
  */
 
+import { defaultPreferences } from '../../preferences';
 import { LibraryStore, type LibrarySnapshot } from '../libraryStore';
 import type { FileState } from '../loadState';
 import {
@@ -179,7 +180,12 @@ describe('first launch (D10, V-R7)', () => {
 
   test('a library whose last grid was deleted stays empty: no starter content', async () => {
     const files = new FakeLibraryFiles();
-    files.files.current = stored({ schemaVersion: 1, grids: [], images: [] });
+    files.files.current = stored({
+      schemaVersion: 2,
+      settings: defaultPreferences(),
+      grids: [],
+      images: [],
+    });
     const store = await storeOver(files);
 
     expect(shownDocument(store).grids).toEqual([]);
@@ -192,7 +198,7 @@ describe('loading every pair of file states (V-R1)', () => {
     MISSING: [MISSING],
     UNREADABLE: [{ kind: 'unreadable' }],
     CORRUPT: [textFile('{"schemaVersion":1,'), textFile('{"schemaVersion":1}'), { kind: 'notText' }],
-    UNSUPPORTED_VERSION: [textFile('{"schemaVersion":2,"grids":[]}')],
+    UNSUPPORTED_VERSION: [textFile('{"schemaVersion":3,"grids":[]}')],
     VALID: [SAMPLE],
   };
   const expected = (current: FileState, recovery: FileState) => {
@@ -529,7 +535,12 @@ describe('an unknown outcome at each commit step (V-R3)', () => {
 
     const outcome = store.renameGrid(CASA, 'Cucina');
     await flush();
-    files.files.current = stored({ schemaVersion: 1, grids: [], images: [] });
+    files.files.current = stored({
+      schemaVersion: 2,
+      settings: defaultPreferences(),
+      grids: [],
+      images: [],
+    });
     files.finishLate();
 
     expect(await outcome).toEqual({ status: 'notSaved', reason: 'recoveryRequired' });
@@ -859,7 +870,7 @@ describe.each(['current', 'recovery'] as const)(
       async token => {
         const file = textFile(
           serializeDocument(sampleDocument()).replace(
-            '"schemaVersion":1',
+            '"schemaVersion":2',
             '"schemaVersion":' + token,
           ),
         );
@@ -1277,4 +1288,71 @@ describe('move and insertion through the serialized commit (M3A)', () => {
       expect(shownDocument(store)).toEqual(fileDocument(files.files.current));
     },
   );
+});
+
+describe('V-R8: settings, mixed versions and recovery', () => {
+  test('legacy images and coordinates survive first write, persisted backup and restore', async () => {
+    const files = savedFiles();
+    const { grids } = sampleDocument();
+    const image = {
+      id: idNumber(30),
+      mediaType: 'image/png',
+      width: 10,
+      height: 20,
+    };
+    const source = {
+      schemaVersion: 1,
+      grids: [
+        { ...grids[0], cards: [{ ...grids[0].cards[1], imageId: image.id }] },
+      ],
+      images: [image],
+    };
+    const raw = textFile(JSON.stringify(source, null, 2));
+    files.files.current = raw;
+    const store = await storeOver(files);
+    expect(files.files.current).toEqual(raw);
+    expect(shownDocument(store)).toEqual({
+      ...source,
+      schemaVersion: 2,
+      settings: defaultPreferences(),
+    });
+    files.planWrite('current', { result: 'unknown', applied: true });
+    expect(await store.updateSettings({ language: 'de' })).toEqual({
+      status: 'saved',
+    });
+    expect(files.files.recovery).toEqual(raw);
+    expect(fileDocument(files.files.current)).toEqual({
+      ...source,
+      schemaVersion: 2,
+      settings: defaultPreferences('de'),
+    });
+    files.restart();
+    files.files.current = textFile('{');
+    const restore = await storeOver(files);
+    expect(await restore.restoreFromRecovery()).toBe('restored');
+    expect(files.files.current).toEqual(raw);
+    expect(shownDocument(restore).settings).toEqual(defaultPreferences());
+  });
+  test('queued settings patches merge with edits and failed writes do not leak', async () => {
+    const files = savedFiles();
+    const store = await storeOver(files);
+    await Promise.all([
+      store.updateSettings({ voice: 'male' }),
+      store.renameGrid(CASA, 'Test'),
+      store.updateSettings({ keyboardAudioEnabled: false }),
+    ]);
+    const saved = shownDocument(store);
+    expect(saved.settings).toEqual({
+      language: 'it',
+      voice: 'male',
+      keyboardAudioEnabled: false,
+    });
+    expect(saved.grids[0].name).toBe('Test');
+    files.planWrite('current', { result: 'failed' });
+    expect(await store.updateSettings({ language: 'es' })).toMatchObject({
+      status: 'notSaved',
+    });
+    expect(shownDocument(store)).toEqual(saved);
+    expect(fileDocument(files.files.current)).toEqual(saved);
+  });
 });

@@ -2,6 +2,7 @@
  * @format
  */
 
+import { useAccessibilityLocale } from './accessibilityLocale';
 import { useEffect } from 'react';
 import { AccessibilityInfo, StyleSheet, TextInput, View } from 'react-native';
 import { AppText, textStyles } from './AppText';
@@ -44,6 +45,7 @@ export function TextField({
   testID,
 }: TextFieldProps) {
   const { colors } = useTheme();
+  const locale = useAccessibilityLocale();
   // Announced when it appears, as VoiceOver may be elsewhere on the screen.
   useEffect(() => {
     if (error) {
@@ -62,6 +64,7 @@ export function TextField({
         {label}
       </AppText>
       <TextInput
+        accessibilityLanguage={locale}
         testID={testID}
         accessibilityLabel={label}
         accessibilityHint={error ?? undefined}

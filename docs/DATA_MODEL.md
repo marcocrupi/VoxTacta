@@ -17,6 +17,26 @@ functions of VoxStorage. PO M4A adds optional images within v1. Runtime claims a
 in [TESTING.md](TESTING.md#storage-evidence-m2a); the physical iPad part of
 [INVARIANTS.md](INVARIANTS.md#required-verification) is still pending.
 
+## Library document v2 (M5)
+
+The current schema keeps the grids and images described below, requires
+`schemaVersion: 2` and adds a required `settings` object with exactly three fields.
+
+- `language` is one of `it`, `en`, `es`, `fr`, `de`.
+- `voice` is `automatic`, `male` or `female`.
+- `keyboardAudioEnabled` is a boolean, initially true.
+
+All preferences are global. The keyboard message and voice availability are
+never saved. Each change patches the latest durable document on the same
+queue as edits. Restoring a document restores its preferences as well.
+
+Both files accept canonical version tokens 1 and 2. Strictly validate v1
+before adding Italian, automatic and true in memory. The first successful
+write preserves the original v1 bytes as recovery. The 16 MiB limit still
+applies to v2 writes. A full-size valid v1 remains readable even when the
+added metadata would prevent a save. Never trim data to make a write fit.
+A version above 2 in either position blocks writes and restore.
+
 ## Library document v1
 
 Implemented in M2A. Schema v1 is fixed by M2A, but not frozen: see Schema
@@ -169,9 +189,9 @@ How VoxStorage reports a read (M2A):
   system error name as detail (P-8).
 - For both files, check the top-level JSON version before enforcing the
   16 MiB v1 limit. Recognized newer integers are unsupported even with a
-  byte order mark. Only the exact numeric token `1` identifies v1 (PO M2A.2).
+  byte order mark. Only the exact numeric tokens `1` and `2` identify supported versions.
   Unsafe integers, overflow, fractions and alternate spellings that parse
-  as v1 are `UNREADABLE`. A known v1 file with a byte order mark or over
+  as supported versions are `UNREADABLE`. A known file with a byte order mark or over
   16 MiB is corrupt.
 - On invalid UTF-8, VoxStorage reports the actual byte count. The adapter
   treats sizes above 16 MiB or missing size information as `UNREADABLE`.
@@ -458,12 +478,13 @@ Implemented in M4A:
 
 ## Migrations
 
-Versioned schemas and explicit migrations are Approved (P-2). Recommended
-mechanics, which apply from the first schema change after v1:
+Versioned schemas and explicit migrations are Approved (P-2). M5 implements the following mechanics:
 
 - One pure function per step, from version N to N+1, applied in order to the
-  parsed document. The result is validated against the current schema. A
-  failure makes the file `CORRUPT`.
+  parsed document. Validate each field against the current schema. V1 and
+  v2 share the grid and image checks. Apply the byte limit to each stored
+  file and to every proposed write, as described above. A malformed
+  migration input makes the file `CORRUPT`.
 - Migration happens in memory at load time; the next commit writes the
   migrated document.
 - The first commit after a migration writes the unmodified pre-migration file

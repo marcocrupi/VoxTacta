@@ -10,7 +10,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { t } from '../i18n';
+import { useI18n } from '../i18n';
 import { useLibraryStore } from '../library/LibraryContext';
 import type { StoreActivity } from '../library/libraryStore';
 import type { Card, GridId, ImageAssetV1 } from '../library/types';
@@ -47,6 +47,7 @@ type CardSheetProps = {
  * the draft otherwise.
  */
 export function CardSheet(props: CardSheetProps) {
+  const { t } = useI18n();
   const { gridId, activity, onClose } = props;
   const store = useLibraryStore();
   const { colors } = useTheme();
@@ -113,7 +114,7 @@ export function CardSheet(props: CardSheetProps) {
     const asset = latestImage.current;
     const labelProblem = checkCardLabel(label);
     if (labelProblem) {
-      setProblem({ field: true, text: cardLabelProblem(labelProblem) });
+      setProblem({ field: true, text: cardLabelProblem(t, labelProblem) });
       return;
     }
     save(

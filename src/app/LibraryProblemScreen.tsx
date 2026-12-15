@@ -9,7 +9,7 @@
 import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import type { Draft } from '../editor/useSave';
-import { t } from '../i18n';
+import { useI18n } from '../i18n';
 import { useLibraryStore } from '../library/LibraryContext';
 import type { LibraryProblem, LibrarySnapshot } from '../library/libraryStore';
 import { AppText } from '../ui/AppText';
@@ -25,6 +25,7 @@ type ProblemSnapshot = Extract<
 
 /** What was found, in the order the screen tells it. */
 function recoveryBody(
+  t: ReturnType<typeof useI18n>['t'],
   problem: LibraryProblem,
   canRestore: boolean,
   conflict: boolean,
@@ -81,6 +82,7 @@ export function LibraryProblemScreen({
   draft: Draft | null;
   onStart: () => void;
 }) {
+  const { t } = useI18n();
   const store = useLibraryStore();
   const [restoreProblem, setRestoreProblem] = useState<string | null>(null);
   const restoring =
@@ -100,6 +102,7 @@ export function LibraryProblemScreen({
     case 'recoveryRequired':
       title = t('recoveryTitle');
       body = recoveryBody(
+        t,
         snapshot.problem,
         snapshot.canRestore,
         !!snapshot.conflict,

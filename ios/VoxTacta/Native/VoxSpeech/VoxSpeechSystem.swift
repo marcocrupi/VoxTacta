@@ -47,9 +47,9 @@ private final class SystemSpeechSynthesizer: NSObject, VoxSpeechSynthesizing,
   /// deterministically. Which voice the system proposes, and whether a voice
   /// is fully on the device, are not documented guarantees: the physical
   /// qualification records the voice used (docs/TESTING.md).
-  func voiceIdentifier(exactlyFor language: String) -> String? {
-    VoxSpeechVoiceSelection.identifier(
-      for: language,
+  func selectVoice(_ language: String, preference: String) -> VoxSpeechChoice? {
+    VoxSpeechVoiceSelection.select(
+      for: language, preference: preference,
       proposed: AVSpeechSynthesisVoice(language: language).map(candidate),
       installed: AVSpeechSynthesisVoice.speechVoices().map(candidate))
   }
@@ -73,7 +73,8 @@ private final class SystemSpeechSynthesizer: NSObject, VoxSpeechSynthesizing,
     }
     return VoxSpeechVoice(
       identifier: voice.identifier, language: voice.language,
-      quality: voice.quality.rawValue, eligible: eligible)
+      quality: voice.quality.rawValue, eligible: eligible,
+      gender: voice.gender == .male ? "male" : voice.gender == .female ? "female" : "unspecified")
   }
 
   func speak(_ text: String, voiceIdentifier: String) -> AnyObject? {
@@ -165,12 +166,14 @@ private final class QueueScheduler: VoxSpeechScheduling {
 final class VoxSpeechNative: NSObject {
   private let queue = DispatchQueue(label: "it.marcocrupi.voxtacta.speech", qos: .userInitiated)
   private let engine: VoxSpeechEngine
+  private let voices: SystemSpeechSynthesizer
   /// Read and cleared on `queue` only.
   private var eventHandler: (([String: String]) -> Void)?
   private var observers: [NSObjectProtocol] = []
 
   @objc init(eventHandler: @escaping ([String: String]) -> Void) {
     let synthesizer = SystemSpeechSynthesizer(queue: queue)
+    voices = synthesizer
     var emit: (VoxSpeechEvent) -> Void = { _ in }
     engine = VoxSpeechEngine(
       synthesizer: synthesizer,
@@ -204,11 +207,19 @@ final class VoxSpeechNative: NSObject {
     observers.forEach(NotificationCenter.default.removeObserver)
   }
 
-  @objc(speak:text:language:)
-  func speak(_ requestId: String, text: String, language: String) {
+  @objc(voiceStatus:preference:completion:)
+  func voiceStatus(_ language: String, preference: String, completion: @escaping (String) -> Void) {
+    queue.async { [voices] in
+      let choice = voices.selectVoice(language, preference: preference)
+      completion(choice.map { $0.fallback ? "fallback" : "available" } ?? "missing")
+    }
+  }
+
+  @objc(speak:text:language:preference:)
+  func speak(_ requestId: String, text: String, language: String, preference: String) {
     logger.log("speak \(requestId, privacy: .public) \(language, privacy: .public)")
     queue.async { [engine] in
-      engine.speak(id: requestId, text: text, language: language)
+      engine.speak(id: requestId, text: text, language: language, preference: preference)
     }
   }
 

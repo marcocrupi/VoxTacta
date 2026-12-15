@@ -9,9 +9,14 @@
  * @format
  */
 
-import type { Speaker, SpeakerEvent, SpeechError } from './Speaker';
+import type {
+  Speaker,
+  SpeakerEvent,
+  SpeechError,
+  SpeechOptions,
+} from './Speaker';
 
-/** The only speech language (D7): an offline Italian voice, no fallback. */
+/** Legacy default when no preferences are supplied. */
 export const SPEECH_LANGUAGE = 'it-IT';
 
 /** What a card asks to speak: its identity and its label. */
@@ -38,6 +43,7 @@ export type SpeechFailure = {
 
 export type SpeechSnapshot = {
   readonly playback: Playback;
+  readonly voiceFallback?: boolean;
   readonly failure: SpeechFailure | null;
 };
 
@@ -70,6 +76,36 @@ export class SpeechController {
   private unsubscribeSpeaker: (() => void) | null = null;
   private readonly idPrefix: string;
   private requestCount = 0;
+  private continuation: { rest: string; options: SpeechOptions } | null = null;
+
+  voiceStatus(options: SpeechOptions) {
+    return this.speaker.voiceStatus(options);
+  }
+
+  /** Repeated letters must always interrupt, even if they are identical. */
+  letter(text: string, options: SpeechOptions) {
+    this.continuation = null;
+    this.request('letter', text, options);
+  }
+
+  silenceLetter() {
+    const { playback } = this.snapshot;
+    if (playback.phase !== 'idle' && playback.cardId === 'letter')
+      this.cancel();
+  }
+
+  /** One chunk at a time, continued only on a matching natural finish. */
+  read(text: string, options: SpeechOptions) {
+    if (!text.trim()) return;
+    let end = Math.min(text.length, 500);
+    if (end < text.length) {
+      const lastSpace = text.lastIndexOf(' ', end - 1);
+      if (lastSpace > 0) end = lastSpace + 1;
+    }
+    const rest = text.slice(end);
+    this.continuation = rest.trim() ? { rest, options } : null;
+    this.request('message', text.slice(0, end), options);
+  }
 
   constructor(
     private readonly speaker: Speaker,
@@ -101,37 +137,47 @@ export class SpeechController {
   getSnapshot = (): SpeechSnapshot => this.snapshot;
 
   /** A user's activation of a card (S-1). */
-  activate(card: CardSpeech): ActivationResult {
+  activate(
+    card: CardSpeech,
+    options: SpeechOptions = { language: this.language, voice: 'automatic' },
+  ): ActivationResult {
     const { playback } = this.snapshot;
     if (playback.phase !== 'idle' && playback.cardId === card.id) {
       return 'ignored';
     }
+    this.continuation = null;
+    this.request(card.id, card.text, options);
+    return 'accepted';
+  }
+
+  private request(cardId: string, text: string, options: SpeechOptions) {
     this.requestCount += 1;
     const requestId = `${this.idPrefix}-r${this.requestCount}`;
     // The state changes before the request leaves, so that no event of the
     // new request can find an older state.
     this.update({
-      playback: { phase: 'pending', cardId: card.id, requestId },
+      playback: { phase: 'pending', cardId, requestId },
       failure: this.snapshot.failure,
+      ...(this.snapshot.voiceFallback ? { voiceFallback: true } : {}),
     });
     this.speaker.speak({
       id: requestId,
-      text: card.text,
-      language: this.language,
+      text,
+      ...options,
     });
-    return 'accepted';
   }
 
   /** A visit ends even if its final request already failed. */
   leaveScreen(): void {
     this.cancel();
-    if (this.snapshot.failure) {
+    if (this.snapshot.failure || this.snapshot.voiceFallback) {
       this.update({ playback: IDLE, failure: null });
     }
   }
 
   /** Stops the request in progress, if any; its settlement is ignored. */
   cancel(): void {
+    this.continuation = null;
     const { playback } = this.snapshot;
     if (playback.phase === 'idle') {
       return;
@@ -157,14 +203,27 @@ export class SpeechController {
           this.update({
             playback: { ...playback, phase: 'speaking' },
             failure: null,
+            ...(event.voiceFallback ? { voiceFallback: true } : {}),
           });
         }
         return;
       case 'finished':
-      case 'cancelled':
-        this.update({ playback: IDLE, failure });
+      case 'cancelled': {
+        const next = this.continuation;
+        this.continuation = null;
+        if (event.type === 'finished' && next) {
+          this.read(next.rest, next.options);
+          return;
+        }
+        this.update({
+          playback: IDLE,
+          failure,
+          ...(this.snapshot.voiceFallback ? { voiceFallback: true } : {}),
+        });
         return;
+      }
       case 'failed':
+        this.continuation = null;
         this.update({
           playback: IDLE,
           failure: {

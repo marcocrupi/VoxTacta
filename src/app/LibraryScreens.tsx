@@ -5,14 +5,23 @@
  * @format
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { CommunicationScreen } from '../communicate/CommunicationScreen';
 import { KeyboardScreen } from '../communicate/KeyboardScreen';
 import { EditorScreen } from '../editor/EditorScreen';
 import { RememberDraft, type Draft } from '../editor/useSave';
 import { HomeScreen } from '../editor/HomeScreen';
-import { t } from '../i18n';
+import { useI18n, LanguageContext } from '../i18n';
+import {
+  locales,
+  defaultPreferences,
+  type Language,
+  type Preferences,
+} from '../preferences';
+import { SettingsScreen } from '../settings/SettingsScreen';
+import { AccessibilityLocale } from '../ui/accessibilityLocale';
+import { Notice } from '../ui/Notice';
 import { useLibrarySnapshot, useLibraryStore } from '../library/LibraryContext';
 import type { StoreActivity } from '../library/libraryStore';
 import type { GridId, LibraryDocument } from '../library/types';
@@ -30,12 +39,39 @@ type Route =
 
 const HOME: Route = { screen: 'home' };
 
-export function LibraryScreens() {
-  const [section, setSection] = useState<'start' | 'keyboard' | 'grids'>(
-    'start',
+export function LibraryScreens({ initial }: { initial: Language }) {
+  const snapshot = useLibrarySnapshot();
+  const settings =
+    snapshot.status === 'ready'
+      ? snapshot.document.settings
+      : { ...defaultPreferences(initial), keyboardAudioEnabled: false };
+  return (
+    <LanguageContext.Provider value={settings.language}>
+      <AccessibilityLocale.Provider value={locales[settings.language]}>
+        <Sections settings={settings} />
+      </AccessibilityLocale.Provider>
+    </LanguageContext.Provider>
   );
+}
+
+function Sections({ settings }: { settings: Preferences }) {
+  const { t } = useI18n();
+  const store = useLibraryStore();
+  const [section, setSection] = useState<
+    'start' | 'keyboard' | 'grids' | 'settings'
+  >('start');
   const [message, setMessage] = useState('');
-  const goToStart = () => setSection('start');
+  const locked = useRef(false);
+  const [pending, setPending] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  // A failed write must never turn letter speech back on by itself.
+  const [sessionMute, setSessionMute] = useState(false);
+  const goToStart = () => {
+    if (!locked.current) {
+      setSaveError(false);
+      setSection('start');
+    }
+  };
   const snapshot = useLibrarySnapshot();
   const [draft, remember] = useState<Draft | null>(null);
   // Only a new ready screen consumes this handoff. Its sheet owns the
@@ -46,17 +82,79 @@ export function LibraryScreens() {
       remember(null);
     }
   }, [ready]);
+  // A held edit has priority over changes to preferences until the editor resumes.
+  const available = snapshot.status === 'ready' && !draft;
+  const busy =
+    pending || (snapshot.status === 'ready' && snapshot.activity !== 'idle');
+  async function change(values: Partial<Preferences>) {
+    if (locked.current || !available || busy) return;
+    if (values.keyboardAudioEnabled === false) setSessionMute(true);
+    locked.current = true;
+    setPending(true);
+    setSaveError(false);
+    try {
+      const result = await store.updateSettings(values);
+      if (
+        result.status === 'saved' &&
+        values.keyboardAudioEnabled !== undefined
+      ) {
+        setSessionMute(false);
+      }
+      setSaveError(
+        result.status !== 'saved' &&
+          !(
+            result.status === 'notSaved' && result.reason === 'recoveryRequired'
+          ),
+      );
+    } finally {
+      locked.current = false;
+      setPending(false);
+    }
+  }
+  const problem = saveError ? 'saveFailed' : undefined;
+  if (section === 'settings') {
+    if (snapshot.status === 'loading')
+      return <LoadingScreen onStart={goToStart} />;
+    if (!available)
+      return (
+        <Screen>
+          <Button label={t('start')} onPress={goToStart} />
+          <Notice tone="error" text={t('settingsUnavailable')} />
+        </Screen>
+      );
+    return (
+      <SettingsScreen
+        settings={settings}
+        onChange={change}
+        busy={busy}
+        error={problem && t(problem)}
+        onStart={goToStart}
+      />
+    );
+  }
   if (section === 'start') {
     return (
       <StartScreen
         onKeyboard={() => setSection('keyboard')}
         onGrids={() => setSection('grids')}
+        onSettings={() => setSection('settings')}
       />
     );
   }
   if (section === 'keyboard') {
     return (
       <KeyboardScreen
+        settings={
+          sessionMute ? { ...settings, keyboardAudioEnabled: false } : settings
+        }
+        canSave={available && !busy}
+        busy={busy}
+        onAudioChange={enabled => change({ keyboardAudioEnabled: enabled })}
+        error={
+          !available && snapshot.status !== 'loading'
+            ? 'settingsUnavailable'
+            : problem
+        }
         message={message}
         setMessage={setMessage}
         onStart={goToStart}
@@ -89,6 +187,7 @@ export function LibraryScreens() {
 }
 
 function LoadingScreen({ onStart }: { onStart: () => void }) {
+  const { t } = useI18n();
   return (
     <Screen testID="loading-screen">
       <View style={styles.back}>
@@ -122,6 +221,7 @@ function ReadyScreens({
   initialDraft,
   onStart,
 }: ReadyScreensProps) {
+  const { t } = useI18n();
   const store = useLibraryStore();
   const cardDraft =
     initialDraft?.kind === 'add' ||
@@ -154,6 +254,7 @@ function ReadyScreens({
   if (grid && route.screen === 'communicate') {
     return (
       <CommunicationScreen
+        voice={document.settings.voice}
         grid={{
           id: grid.id,
           rows: grid.rows,

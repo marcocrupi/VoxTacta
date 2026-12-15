@@ -2,6 +2,7 @@
  * @format
  */
 
+import { useAccessibilityLocale } from './accessibilityLocale';
 import { StyleSheet, Text, type TextProps } from 'react-native';
 import { useTheme } from './theme';
 import { typography, type TypographyToken } from './tokens';
@@ -38,8 +39,10 @@ export function AppText({
   ...props
 }: AppTextProps) {
   const { colors } = useTheme();
+  const locale = useAccessibilityLocale();
   return (
     <Text
+      accessibilityLanguage={locale}
       {...props}
       dynamicTypeRamp={typography[variant].dynamicTypeRamp}
       style={[

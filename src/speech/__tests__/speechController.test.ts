@@ -319,6 +319,7 @@ describe('failures', () => {
     // A Speaker that breaks the asynchronous contract and fails at once.
     let listener: Parameters<Speaker['subscribe']>[0] = () => {};
     const eager: Speaker = {
+      voiceStatus: async () => 'available',
       speak: request =>
         listener({
           type: 'failed',
@@ -525,5 +526,53 @@ describe('snapshots', () => {
     speaker.deliver();
     expect(listener).toHaveBeenCalledTimes(2);
     expect(phaseOf(controller.getSnapshot())).toBe('idle');
+  });
+});
+
+describe('keyboard speech', () => {
+  const options = { language: 'fr-FR', voice: 'female' } as const;
+  test('read preserves every character over multiple chunks and never continues on replacement', () => {
+    const { controller, speaker } = setup();
+    const text = 'ÉCOLE '.repeat(200);
+    controller.read(text, options);
+    speaker.finish();
+    expect(speaker.requests).toHaveLength(1);
+    speaker.deliver();
+    expect(speaker.requests).toHaveLength(2);
+    speaker.finish();
+    speaker.deliver();
+    expect(speaker.requests).toHaveLength(3);
+    expect(speaker.requests.map(r => r.text).join('')).toEqual(text);
+    expect(
+      speaker.requests.every(
+        r =>
+          r.voice === 'female' &&
+          r.language === 'fr-FR' &&
+          r.text.length <= 500,
+      ),
+    ).toBe(true);
+    controller.read(text, options);
+    speaker.finish();
+    controller.letter('elle', options);
+    speaker.deliver();
+    expect(speaker.currentRequest?.text).toBe('elle');
+    expect(speaker.requests).toHaveLength(5);
+  });
+  test('mute only stops letter feedback. Cancellation and stale finish drop subsequent chunks', () => {
+    const { controller, speaker } = setup();
+    controller.read('A'.repeat(1002), options);
+    controller.silenceLetter();
+    expect(speaker.cancels).toHaveLength(0);
+    speaker.finish();
+    controller.leaveScreen();
+    speaker.deliver();
+    expect(speaker.requests).toHaveLength(1);
+    controller.read('B'.repeat(999), options);
+    speaker.interrupt('background');
+    speaker.deliver();
+    expect(speaker.requests).toHaveLength(2);
+    controller.letter('bé', options);
+    controller.silenceLetter();
+    expect(speaker.currentRequest).toBeNull();
   });
 });

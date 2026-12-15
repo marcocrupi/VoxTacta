@@ -163,6 +163,11 @@ make it precise enough to test.
   Nothing is spoken on Home or in the editor, and leaving a communication
   grid cancels speech and clears the failure for that visit (PO M2A.1). _Source: AGENTS.md (no unintended
   speech); D6; D9 (PO M1); D8 (PO M2A)._
+- **S-1a (PO M5):** each completed letter press inserts exactly once. With
+  feedback enabled, even repeated letters immediately replace previous
+  speech. With it disabled or unknown there is no automatic speech. Read
+  remains explicit and independent. Never replay a cancelled letter or a
+  continuation. The switch has no effect on cards.
 - **S-2:** a card's speech is in progress from the accepted activation until
   the utterance settles: finished, cancelled or failed. The D6 rule that
   ignores a repeated activation applies only during this time, while the
@@ -293,7 +298,7 @@ are separate requirements.
   is spoken; two cards with the same label are distinct; the same card after
   settlement is spoken again; an interruption, the background or the
   disposal of the screen cancels without replay; a failure shows no success
-  and an accessible Italian message; a late settlement, start or failure of a
+  and an accessible localized message; a late settlement, start or failure of a
   replaced utterance is ignored; fast sequences such as A, B, A and A, B, C
   behave as D6 says; a request settled synchronously still settles; the
   native adapter's event parsing, including the watchdog failures
@@ -302,7 +307,7 @@ are separate requirements.
 - **V-S2:** components: activation on release only, never on touch-down,
   focus or other accessibility events; empty cells never speak; speaking
   colors from the start event to the settlement with unchanged geometry,
-  label size and name; card labels carry the Italian accessibility language;
+  label size and name; card labels carry the chosen accessibility language;
   a watchdog failure ends the speaking colors, shows the generic message and
   lets the card speak again; the composition root speaks through the native
   adapter. _Covers S-1, S-2, S-5; D9, D13._
@@ -353,8 +358,8 @@ are separate requirements.
   volume; another app's music is ducked and comes back; an interruption (call,
   Siri, alarm) cancels speech without replay; works offline (airplane mode);
   rapid touches leave no backlog; VoiceOver focus never speaks and a double
-  tap does, and VoiceOver reads the labels in Italian; Switch Control
-  activates a card; the error without an Italian voice; after every end of
+  tap does, and VoiceOver reads labels in the selected language; Switch Control
+  activates a card; the error without a voice for the selected locale; after every end of
   speech the card returns to rest and other audio returns; the mechanism
   that ended each interruption is recorded. Procedure:
   [TESTING.md](TESTING.md#physical-ipad-qualification-m1). _Covers D6, D7,

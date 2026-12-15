@@ -14,7 +14,7 @@ import {
   View,
   type LayoutChangeEvent,
 } from 'react-native';
-import { t } from '../i18n';
+import { useI18n } from '../i18n';
 import { useLibraryStore } from '../library/LibraryContext';
 import type { StoreActivity } from '../library/libraryStore';
 import type { Grid, GridId, LibraryDocument } from '../library/types';
@@ -60,6 +60,7 @@ export function HomeScreen({
   onOpenGrid,
   onEditGrid,
 }: HomeScreenProps) {
+  const { t } = useI18n();
   const store = useLibraryStore();
   const [sheet, setSheet] = useState<HomeSheet | GridDraft | null>(
     initialDraft ?? null,
@@ -239,6 +240,7 @@ function GridTile({
   onRename,
   onDelete,
 }: GridTileProps) {
+  const { t, locale } = useI18n();
   const { colors } = useTheme();
   const store = useLibraryStore();
   const size = t('gridSize')(grid.rows, grid.columns);
@@ -259,6 +261,7 @@ function GridTile({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${grid.name}, ${size}, ${count}`}
+        accessibilityLanguage={locale}
         accessibilityHint={t('openGridHint')}
         disabled={disabled}
         accessibilityState={{ disabled }}

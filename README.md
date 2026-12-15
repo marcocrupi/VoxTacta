@@ -9,14 +9,26 @@ optional images (M4A). The new card reordering interaction (M3A) awaits
 independent review. Physical iPad and assistive
 qualification remain pending.
 
-VoxTacta opens with two choices. **Tastiera** shows a large A–Z keyboard.
-Tap letters to write, **Spazio** between words and **Cancella** to remove
-one character. **Inizio** returns to the two choices. The text stays on
-the device in memory until the app process ends. Typing is silent.
+Start offers three choices. **Impostazioni** selects Italian, English,
+Spanish, French or German and an automatic, male or female system voice.
+On first launch the interface and sample grid use the primary iPad language
+when supported, otherwise Italian. Changing language keeps existing text intact.
+If a preferred voice is unavailable, the app reports the temporary
+substitution in the same locale and keeps the preference.
+
+**Tastiera** shows a large alphabetical keyboard. Use the extra letters key
+for accents and additional characters. **Spazio** separates words and
+**Cancella** removes one character. Each letter speaks its name by default.
+The speaker switch remembers whether to read letters. **Leggi** reads the
+message even with letter feedback off. **Inizio** ends speech and returns to
+Start. The message stays in memory only until the app process ends.
+
+The first save upgrades an existing library to v2 and keeps its original
+file as the recovery copy. Older builds cannot read v2.
 
 **Le mie griglie** opens the grid library. The app keeps named grids on the device, opens
 any of them for communication, where cards speak their labels offline with
-an Italian system voice, and lets the user create, rename and delete grids and
+the selected system voice, and lets the user create, rename and delete grids and
 add, edit and delete cards. Tap Modifica at the top right of an open grid
 to edit it. Tap Fine to use that grid for communication again.
 In the editor, touch and hold a card, then drag to preview its new position.

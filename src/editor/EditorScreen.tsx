@@ -6,7 +6,7 @@
 
 import { useEffect, useState } from 'react';
 import { Image, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { t } from '../i18n';
+import { useI18n } from '../i18n';
 import { useLibraryStore } from '../library/LibraryContext';
 import type { StoreActivity } from '../library/libraryStore';
 import {
@@ -16,7 +16,7 @@ import {
   type CardMove,
 } from '../library/operations';
 import type { Card, CardId, Grid } from '../library/types';
-import { SPEECH_LANGUAGE } from '../speech/speechController';
+import type { Translate } from '../i18n';
 import { AppText } from '../ui/AppText';
 import { Button } from '../ui/Button';
 import { CardGrid } from '../ui/CardGrid';
@@ -41,7 +41,7 @@ type EditorSheet =
   | { kind: 'add'; row: number; column: number }
   | { kind: 'edit'; cardId: CardId };
 
-function moveDraft(move: CardMove): MoveDraft {
+function moveDraft(t: Translate, move: CardMove): MoveDraft {
   const { source, row, column, destination } = move;
   const action = destination
     ? t('moveInsert')(destination.label, row + 1, column + 1)
@@ -78,6 +78,7 @@ export function EditorScreen({
   onDone,
   initialDraft,
 }: EditorScreenProps) {
+  const { t, locale } = useI18n();
   const store = useLibraryStore();
   const { width, fontScale } = useWindowDimensions();
   // Reserve equal space on both sides of the title. Below about ten em
@@ -113,7 +114,7 @@ export function EditorScreen({
       if (dropSave.isLocked()) {
         return;
       }
-      const draft = moveDraft(move);
+      const draft = moveDraft(t, move);
       setDrop(draft);
       dropSave.save(
         () => store.moveCard(draft),
@@ -230,8 +231,7 @@ export function EditorScreen({
           disabled: dragging || busy,
           onPress: (row, column) => setSheet({ kind: 'add', row, column }),
         }}
-        // The labels are Italian; VoiceOver reads them so too.
-        labelLanguage={SPEECH_LANGUAGE}
+        labelLanguage={locale}
         testID="editor-grid"
       />
       {sheet?.kind === 'add' ? (
@@ -276,6 +276,7 @@ function ModeBanner({
   status?: string;
   moving?: boolean;
 }) {
+  const { t } = useI18n();
   const { app } = useTheme().colors;
   const { fontScale } = useWindowDimensions();
   return (
@@ -344,6 +345,7 @@ function MoveGrid({
   onCancel: () => void;
   onHome: () => void;
 }) {
+  const { t, locale } = useI18n();
   const store = useLibraryStore();
   const { save, dismiss, pending, problem, isLocked } = useSave(
     initialProblem ?? !!resumed,
@@ -356,7 +358,7 @@ function MoveGrid({
   const { drag, dragging, preview } = useCardDrag(
     grid,
     !blocked && grid.rows * grid.columns > 1,
-    move => submit(moveDraft(move), true),
+    move => submit(moveDraft(t, move), true),
     { source, onCancel: () => dismiss(onCancel) },
   );
   const cards = previewCards(grid, dropped && pending ? attempt : preview);
@@ -374,7 +376,7 @@ function MoveGrid({
     if (blocked || dragging) {
       return;
     }
-    submit(moveDraft(prepareMove(grid, source, row, column)));
+    submit(moveDraft(t, prepareMove(grid, source, row, column)));
   }
 
   return (
@@ -455,7 +457,7 @@ function MoveGrid({
           disabled: blocked || dragging,
           onPress: choose,
         }}
-        labelLanguage={SPEECH_LANGUAGE}
+        labelLanguage={locale}
         testID="editor-grid"
       />
     </Screen>

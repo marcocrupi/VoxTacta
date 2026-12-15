@@ -49,9 +49,17 @@
   return _speech;
 }
 
-- (void)speak:(NSString *)requestId text:(NSString *)text language:(NSString *)language
+- (void)voiceStatus:(NSString *)language preference:(NSString *)preference
+            resolve:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
 {
-  [[self speech] speak:requestId text:text language:language];
+  [[self speech] voiceStatus:language preference:preference completion:^(NSString *status) {
+    resolve(status);
+  }];
+}
+
+- (void)speak:(NSString *)requestId text:(NSString *)text language:(NSString *)language preference:(NSString *)preference
+{
+  [[self speech] speak:requestId text:text language:language preference:preference];
 }
 
 - (void)stop:(NSString *)requestId

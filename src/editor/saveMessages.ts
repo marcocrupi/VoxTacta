@@ -1,5 +1,5 @@
 /**
- * The Italian message for each outcome of a change (docs/DATA_MODEL.md,
+ * The localized message for each outcome of a change (docs/DATA_MODEL.md,
  * save outcomes). A change is shown as saved only when the store reports it
  * durable; every other outcome has a message, and none claims more than the
  * store knows: an outcome that was unknown is reported only after the store
@@ -8,12 +8,12 @@
  * @format
  */
 
-import { t } from '../i18n';
+import type { Translate } from '../i18n';
 import { MAX_CARD_LABEL_LENGTH, MAX_GRID_NAME_LENGTH } from '../library/limits';
 import type { MutationOutcome } from '../library/libraryStore';
 import type { TextProblem } from '../library/validation';
 
-export function gridNameProblem(problem: TextProblem): string {
+export function gridNameProblem(t: Translate, problem: TextProblem): string {
   switch (problem) {
     case 'blank':
       return t('gridNameBlank');
@@ -24,7 +24,7 @@ export function gridNameProblem(problem: TextProblem): string {
   }
 }
 
-export function cardLabelProblem(problem: TextProblem): string {
+export function cardLabelProblem(t: Translate, problem: TextProblem): string {
   switch (problem) {
     case 'blank':
       return t('cardLabelBlank');
@@ -43,17 +43,20 @@ export type SaveProblem =
   | { readonly field: false; readonly text: string };
 
 /** The problem of an outcome, or null when it was saved. */
-export function saveProblem(outcome: MutationOutcome): SaveProblem | null {
+export function saveProblem(
+  t: Translate,
+  outcome: MutationOutcome,
+): SaveProblem | null {
   switch (outcome.status) {
     case 'saved':
       return null;
     case 'rejected': {
       const { failure } = outcome;
       if (failure.reason === 'invalidName') {
-        return { field: true, text: gridNameProblem(failure.problem) };
+        return { field: true, text: gridNameProblem(t, failure.problem) };
       }
       if (failure.reason === 'invalidLabel') {
-        return { field: true, text: cardLabelProblem(failure.problem) };
+        return { field: true, text: cardLabelProblem(t, failure.problem) };
       }
       if (failure.reason === 'invalidDocument') {
         return { field: false, text: t('saveInvalid') };

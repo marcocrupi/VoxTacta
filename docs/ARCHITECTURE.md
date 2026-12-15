@@ -43,14 +43,14 @@ with optional card images, without changing the schema or dependencies.
 | `app`         | Composition root: creates the native adapters, the library store and the speech controller, and provides them through React context. Chooses the screen from the load state and the navigation state.          | Which screen is shown                   |
 | `library`     | Document types, validation, pure operations, migrations and starter content (D10). The store that loads, commits and publishes the document and collects unused images. `LibraryFiles` and its native adapter. | The durable document and its load state |
 | `speech`      | The D6 policy, the playback state, `Speaker` and its native adapter.                                                                                                                                           | Which card is speaking                  |
-| `communicate` | Shows grids and turns card activations into speech requests. Separately renders the silent keyboard.                                                                                                           | Ephemeral UI state                      |
+| `communicate` | Shows grids and turns card activations into speech requests. Renders the keyboard and requests letter or message speech.                                                                                                           | Ephemeral UI state                      |
 | `editor`      | Home, the list of grids, and the editing screens: creates, renames and deletes grids, adds, changes and deletes cards; imports images through `library`. Moves or reorders cards within one grid (M3A).                                 | Unsaved drafts                          |
-| `settings`    | Settings screen. Its content depends on D12 and D14.                                                                                                                                                           | Unsaved drafts                          |
+| `settings`    | Language and voice choices, including the current voice availability.                                                                                                                                                           | Unsaved drafts                          |
 | `ui`          | Design tokens and shared presentational components, driven by plain props, including the grid geometry and the card grid, which both communication and editing show (PO DSF).                                  | Nothing                                 |
 | `i18n`        | Typed catalog of interface strings and its lookup function. Card labels are user content and never pass through it.                                                                                            | Nothing                                 |
 
 Persisted settings are part of the library document, so one atomic commit
-covers them (Recommended, [DATA_MODEL.md](DATA_MODEL.md#library-document-v1)).
+covers them ([DATA_MODEL.md](DATA_MODEL.md#library-document-v2-m5)).
 
 ## Dependency direction (Approved)
 
@@ -98,12 +98,12 @@ change must be authorized by a task.
   saved with its reason) that the screen that sent it reports.
 - **Playback state:** the speech controller in `speech`, read the same way.
 - **Current screen.** The app root (`LibraryScreens.tsx`) selects Start,
-  keyboard or grids. Within grids the library state selects loading,
+  keyboard, grids or settings. Within grids the library state selects loading,
   recovery or the ready flow. Home opens a grid for communication or
   editing by identifier. A missing grid returns the route to Home.
 - **Keyboard message.** The app root holds this string across section
-  changes for the current process only. It never enters the library,
-  the editor draft or the speech controller.
+  changes for the current process only. It never enters the library
+  or the editor draft. Read passes a transient copy to the speech controller.
 - **Drafts and other ephemeral UI state:** the feature owns the form.
   During submission the app also holds the submitted draft in memory
   across recovery screen changes. It never writes draft data to disk.
@@ -123,7 +123,7 @@ fakes to the composition root's providers instead of mocking VoxTacta modules.
 Shapes, fixed by the milestone that implements them:
 
 - **`Speaker`** (implemented in M1, `src/speech/Speaker.ts`):
-  `speak({ id, text, language })`, `cancel(id)` and `subscribe(listener)`.
+  `speak({ id, text, language, voice })`, `cancel(id)` and `subscribe(listener)`.
   Every request settles with exactly one terminal event, asynchronously:
   `finished`, `cancelled` with a reason (`replaced`, `stopped`, `interrupted`,
   `background`, `system`) or `failed` with an error (`voiceUnavailable`,
@@ -169,8 +169,8 @@ Swift with the minimal Objective-C++ that Codegen and interoperability require
   sources in `src`, which Codegen searches for `Native*.ts` files, module
   `VoxSpeech` with class `VoxSpeech`). The
   specification is `src/speech/NativeVoxSpeech.ts`:
-  `speak(requestId, text, language)`, `stop(requestId)` and the event emitter
-  `onSpeechEvent` (`{ requestId, type, reason?, error? }`). Its header comment
+  `speak(requestId, text, language, preference)`, `stop(requestId)` and the event emitter
+  `onSpeechEvent` (`{ requestId, type, reason?, error?, voiceFallback? }`). Its header comment
   is the native
   contract. `pod install` regenerates the Codegen output, which is not
   versioned.
@@ -186,16 +186,21 @@ Swift with the minimal Objective-C++ that Codegen and interoperability require
   queue. Events reach JavaScript in the order the engine emits them. Callbacks
   are matched to the current request by utterance identity, so a late
   callback of a replaced utterance changes nothing.
-- **Voice** (D12 M1 rule, PO M1.1): `VoxSpeechVoiceSelection` in the engine
-  file takes the voice that `AVSpeechSynthesisVoice(language:)` proposes for
-  `it-IT` if it is eligible, otherwise the eligible listed voice of exactly
-  `it-IT` with the highest quality, ties broken by identifier. Eligible: the
-  language is exactly the requested one (case and `_` or `-` aside) and, from
-  iPadOS 17, the voice traits mark neither a Personal Voice nor a novelty
-  voice. No other language or region and no remote voice. Which voice the
-  system proposes, and whether a listed voice is fully on the device, are
-  Unverified (D12). The utterance does not take VoiceOver's voice or rate
-  (`prefersAssistiveTechnologySettings` is false).
+- **Voice** (D12, M5). Both the read-only voiceStatus query and speak use
+  the same native selection rule. Match the exact locale, ignoring case
+  and normalizing separators. From iPadOS 17 exclude personal and novelty
+  voices. Filter by the requested gender first. In each set prefer the
+  system proposal, then quality and identifier. If the preferred set is empty,
+  try automatic for this locale and report voiceFallback on the actual start.
+  The device must confirm offline availability. VoiceOver settings never
+  override the selected voice or default speech rate.
+- **Keyboard.** Letter activations bypass card deduplication. The controller
+  issues only one request at a time. For a long message it continues only
+  after the matching natural finish, splitting at spaces when possible.
+  Replacement, cancellation, failure, background and disposal discard the
+  unread part. A muted key can still interrupt message reading.
+  If a mute cannot be saved, keep letters silent in this session until
+  explicitly re-enabled. Only confirmed preferences survive a restart.
 - **Lifecycle:** the facade is created by the module's first request, because
   React Native also instantiates the module class as its provider; that
   instance never speaks. When the module is invalidated (JavaScript reload),
@@ -355,9 +360,8 @@ its audible behavior is Unverified until the physical iPad qualification
 
 ## Runtime flows (Recommended)
 
-- **Startup.** Start offers the keyboard and the grid library immediately.
-  The store still starts once at launch. Only the grid section shows the
-  library's loading state. Depending on the [library state](DATA_MODEL.md#library-states),
+- **Startup.** Start offers the keyboard, grid library and settings immediately.
+  The store still starts once at launch. Writing text remains available while loading. Settings wait for the library. Depending on the [library state](DATA_MODEL.md#library-states),
   it shows Home (after the starter commit on first launch) or explains the problem and
   offers Retry and, when possible, a confirmed restore
   (`LibraryProblemScreen.tsx`, [DATA_MODEL.md](DATA_MODEL.md#recovery-actions)).
@@ -392,11 +396,14 @@ its audible behavior is Unverified until the physical iPad qualification
 
 ## Interface strings
 
-The Italian interface strings are a typed catalog in `src/i18n`
-(`strings.ts` defines the keys, `it.ts` the Italian values, `index.ts` exports
-`t(key)` and `interfaceLanguage`). A string that depends on values is a
-function in the catalog. Adding a language adds a catalog with the same type;
-no library is needed (ADR-0002, D13). Card labels never pass through it.
+The app root sets the active language and accessibility locale from
+the durable preferences. SceneDelegate passes the primary device language
+to the root for startup. Five catalogs in src/i18n implement Strings,
+including formatters. Components read useI18n and pass the translator to
+pure helpers. Card labels never pass through it. Shared preference types
+and locale mappings are pure values in src/preferences.ts. The keyboard
+can still type when the store is unavailable. It withholds automatic letter
+speech until the preference is known.
 
 ## Source layout (Recommended)
 

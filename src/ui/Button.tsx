@@ -2,6 +2,7 @@
  * @format
  */
 
+import { useAccessibilityLocale } from './accessibilityLocale';
 import {
   Image,
   Pressable,
@@ -19,11 +20,13 @@ type ButtonProps = {
   /** Replaces the visible label as the accessible name, e.g. for "4 × 6". */
   accessibilityLabel?: string;
   accessibilityHint?: string;
+  accessibilityLanguage?: string;
   /**
    * Selection state, for a button that is one of several options. Leave it
    * out for a plain action: no selection state is exposed then.
    */
   selected?: boolean;
+  large?: boolean;
   /** Not available now: exposed as disabled and ignores presses. */
   disabled?: boolean;
   /** `destructive`: an action that deletes, in the notice color. */
@@ -45,13 +48,16 @@ export function Button({
   onPress,
   accessibilityLabel,
   accessibilityHint,
+  accessibilityLanguage,
   selected,
+  large = false,
   disabled = false,
   tone = 'accent',
   emphasis = 'secondary',
   icon,
 }: ButtonProps) {
   const { app } = useTheme().colors;
+  const locale = useAccessibilityLocale();
   const filled = !disabled && (selected === true || emphasis === 'primary');
   const quiet = !filled && emphasis === 'quiet';
   const tile = emphasis === 'tile';
@@ -85,6 +91,7 @@ export function Button({
 
   return (
     <Pressable
+      accessibilityLanguage={accessibilityLanguage ?? locale}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
@@ -93,6 +100,7 @@ export function Button({
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
+        large && styles.large,
         inlineIcon && styles.withIcon,
         tile && styles.tile,
         quiet && styles.quiet,
@@ -115,6 +123,7 @@ export function Button({
         style={[
           textStyles.button,
           styles.label,
+          large && styles.largeLabel,
           inlineIcon && styles.iconLabel,
           { color },
         ]}
@@ -139,6 +148,8 @@ const styles = StyleSheet.create({
   label: {
     textAlign: 'center',
   },
+  large: { minHeight: layout.buttonMinHeight + spacing.lg },
+  largeLabel: { fontSize: 22, lineHeight: 28 },
   quiet: { borderWidth: 1 },
   tile: {
     minHeight: layout.buttonMinHeight * 2 + spacing.sm,

@@ -5,13 +5,15 @@
  *
  * Native contract, implemented in ios/VoxTacta/Native/VoxSpeech:
  *
- * - speak(requestId, text, language): speaks text with the installed voice
+ * - speak(requestId, text, language, preference): speaks text with the installed voice
  *   whose language is exactly `language`, never another one. A request in
  *   progress is first settled as cancelled ('replaced') and removed from the
  *   synthesizer, so at most one utterance is queued.
  * - stop(requestId): cancels that request ('stopped') if it is still in
  *   progress; otherwise nothing.
- * - onSpeechEvent: { requestId, type, reason?, error? } where type is
+ * - voiceStatus reports available, fallback or missing without speaking.
+ * - onSpeechEvent: { requestId, type, reason?, error?, voiceFallback? }
+ *   reports voiceFallback as "true" only on a fallback start. The type is
  *   'started', 'finished', 'cancelled' (with a reason) or 'failed' (with an
  *   error). Every request gets exactly one terminal event; 'started' only
  *   when the synthesizer actually starts it. Events are posted in the order
@@ -40,10 +42,17 @@ export type SpeechEventPayload = {
   type: string;
   reason?: string;
   error?: string;
+  voiceFallback?: string;
 };
 
 export interface Spec extends TurboModule {
-  speak(requestId: string, text: string, language: string): void;
+  voiceStatus(language: string, preference: string): Promise<string>;
+  speak(
+    requestId: string,
+    text: string,
+    language: string,
+    preference: string,
+  ): void;
   stop(requestId: string): void;
   readonly onSpeechEvent: CodegenTypes.EventEmitter<SpeechEventPayload>;
 }

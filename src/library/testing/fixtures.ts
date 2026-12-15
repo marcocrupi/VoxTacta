@@ -4,6 +4,7 @@
  * @format
  */
 
+import { defaultPreferences } from '../../preferences';
 import type { CardV1, GridV1, LibraryDocument } from '../types';
 
 /**
@@ -13,9 +14,7 @@ import type { CardV1, GridV1, LibraryDocument } from '../types';
 export function sequentialIds(start = 1): () => string {
   let next = start;
   return () => {
-    const id = `00000000-0000-4000-8000-${next
-      .toString(16)
-      .padStart(12, '0')}`;
+    const id = `00000000-0000-4000-8000-${next.toString(16).padStart(12, '0')}`;
     next += 1;
     return id;
   };
@@ -51,7 +50,8 @@ export function grid(
  */
 export function sampleDocument(): LibraryDocument {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
+    settings: defaultPreferences(),
     grids: [
       grid(1, 'Casa', 2, 3, [
         card(2, 0, 0, 'Sì'),

@@ -8,6 +8,7 @@
  * @format
  */
 
+import { defaultPreferences } from '../src/preferences';
 import {
   act,
   fireEvent,
@@ -132,14 +133,15 @@ describe('start screen and keyboard', () => {
   const button = (name: string) => screen.getByRole('button', { name });
   const press = (name: string) => fireEvent.press(button(name));
 
-  test('only two destinations, with a way back from the existing grid list', async () => {
+  test('three destinations, with a way back from the existing grid list', async () => {
     const files = storedFiles();
     const speaker = new FakeSpeaker();
     const user = userEvent.setup();
     await render(<App files={files} speaker={speaker} />);
     expect(button('Tastiera')).toBeEnabled();
     expect(button('Le mie griglie')).toBeEnabled();
-    expect(screen.getAllByRole('button')).toHaveLength(2);
+    expect(button('Impostazioni')).toBeEnabled();
+    expect(screen.getAllByRole('button')).toHaveLength(3);
     expect(screen.queryByText('Nuova griglia')).toBeNull();
 
     await user.press(button('Le mie griglie'));
@@ -147,7 +149,8 @@ describe('start screen and keyboard', () => {
     expect(button(tileName('Casa', 2, 3, 3))).toBeEnabled();
     await user.press(button('Inizio'));
     expect(button('Tastiera')).toBeEnabled();
-    expect(screen.getAllByRole('button')).toHaveLength(2);
+    expect(button('Impostazioni')).toBeEnabled();
+    expect(screen.getAllByRole('button')).toHaveLength(3);
     expect(writes(files)).toEqual([]);
     expect(speaker.requests).toEqual([]);
   });
@@ -163,8 +166,9 @@ describe('start screen and keyboard', () => {
       screen
         .getAllByRole('button', { name: /^[A-Z]$/ })
         .map(key => key.props.accessibilityLabel),
-    ).toEqual(Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ'));
+    ).toEqual(Array.from('ABCDEFGHILMNOPQRSTUVZ'));
     for (const letter of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') {
+      if ('JKWXY'.includes(letter)) await press('Altre lettere');
       expect(button(letter)).toHaveProp('accessibilityLanguage', 'it-IT');
       await press(letter);
     }
@@ -176,7 +180,13 @@ describe('start screen and keyboard', () => {
     await user.press(button('Cancella'));
     expect(screen.getByText('ABCDEFGHIJKLMNOPQRSTUVWXYZ BB')).toBeVisible();
     expect(writes(files)).toEqual([]);
-    expect(speaker.requests).toEqual([]);
+    expect(speaker.requests).toHaveLength(29);
+    expect(speaker.requests.slice(-3).map(r => r.text)).toEqual([
+      'bi',
+      'bi',
+      'a',
+    ]);
+    expect(speaker.currentRequest).toBeNull();
   });
 
   test('no invisible leading or repeated spaces, and a correction removes only the last character', async () => {
@@ -380,7 +390,8 @@ describe('communication', () => {
 
   test('larger cells show larger labels: 2 x 3 above 4 x 6, 4 x 6 above 6 x 6', async () => {
     const document: LibraryDocument = {
-      schemaVersion: 1,
+      schemaVersion: 2,
+      settings: defaultPreferences(),
       grids: [
         grid(1, 'Due per tre', 2, 3, [card(2, 0, 0, 'Sì')]),
         grid(3, 'Quattro per sei', 4, 6, [card(4, 0, 0, 'Sì')]),
@@ -765,7 +776,7 @@ describe('stored data that cannot be used', () => {
 
   test('a document of a newer version is left untouched', async () => {
     const files = new FakeLibraryFiles();
-    files.files.current = textFile('{"schemaVersion":2,"grids":[]}');
+    files.files.current = textFile('{"schemaVersion":3,"grids":[]}');
     await openLibrary({ files });
 
     expect(
@@ -1485,7 +1496,8 @@ describe('moving cards in the editor (M3A)', () => {
       imageId: i % 2 ? null : asset.id,
     }));
     const files = storedFiles({
-      schemaVersion: 1,
+      schemaVersion: 2,
+      settings: defaultPreferences(),
       grids: [grid(1, 'Casa', 6, 6, cards)],
       images: [asset],
     });

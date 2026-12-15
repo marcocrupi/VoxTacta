@@ -35,7 +35,9 @@ private final class FakeSynthesizer: VoxSpeechSynthesizing {
 
   init(journal: Journal) { self.journal = journal }
 
-  func voiceIdentifier(exactlyFor language: String) -> String? { voices[language] }
+  func selectVoice(_ language: String, preference: String) -> VoxSpeechChoice? {
+    voices[language].map { VoxSpeechChoice(identifier: $0, fallback: preference != "automatic") }
+  }
 
   func speak(_ text: String, voiceIdentifier: String) -> AnyObject? {
     guard !vanishedVoices.contains(voiceIdentifier) else { return nil }
@@ -191,6 +193,20 @@ final class VoxSpeechEngineTests: XCTestCase {
 
     engine.synthesizerDidFinish(utterance("Acqua"))
     XCTAssertEqual(events, [.started("r1"), .finished("r1")])
+  }
+
+  func testOnlyTheCurrentStartReportsTheActualVoiceFallback() {
+    engine.speak(id: "r1", text: "bi", language: "it-IT", preference: "male")
+    XCTAssertTrue(events.isEmpty)
+    engine.synthesizerDidStart(utterance("bi"))
+    XCTAssertEqual(events, [.started("r1", fallback: true)])
+    XCTAssertEqual(events.last?.payload["voiceFallback"], "true")
+
+    speak("r2", "ci")
+    engine.synthesizerDidStart(utterance("bi"))
+    engine.synthesizerDidStart(utterance("ci"))
+    XCTAssertEqual(events.last, .started("r2"))
+    XCTAssertNil(events.last?.payload["voiceFallback"])
   }
 
   func testTheSessionIsReleasedShortlyAfterTheLastRequestEnds() {
@@ -995,6 +1011,25 @@ final class VoxSpeechEngineTests: XCTestCase {
     _ identifier: String, _ language: String = "it-IT", quality: Int = 1, eligible: Bool = true
   ) -> VoxSpeechVoice {
     VoxSpeechVoice(identifier: identifier, language: language, quality: quality, eligible: eligible)
+  }
+
+  func testVoicePreferenceAndTemporaryFallback() {
+    var male = voice("male", "es-ES")
+    male.gender = "male"
+    var female = voice("female", "es-ES", quality: 3)
+    female.gender = "female"
+    let unknown = voice("unknown", "es-ES")
+    func choice(_ voices: [VoxSpeechVoice]) -> VoxSpeechChoice? {
+      VoxSpeechVoiceSelection.select(for: "es-ES", preference: "male", proposed: female, installed: voices)
+    }
+    XCTAssertEqual(choice([unknown, male]), VoxSpeechChoice(identifier: "male", fallback: false))
+    XCTAssertEqual(choice([unknown]), VoxSpeechChoice(identifier: "female", fallback: true))
+    XCTAssertEqual(choice([male, female])?.identifier, "male")
+    XCTAssertEqual(VoxSpeechVoiceSelection.select(for: "es-ES", preference: "female",
+      proposed: male, installed: [female])?.identifier, "female")
+    XCTAssertNil(VoxSpeechVoiceSelection.select(for: "en-US", preference: "male",
+      proposed: male, installed: [female, voice("blocked", "en-US", eligible: false)]))
+    XCTAssertEqual(VoxSpeechEvent.started("r", fallback: true).payload["voiceFallback"], "true")
   }
 
   func testTheProposedVoiceIsUsedWhenItIsEligibleAndOfExactlyTheLanguage() {

@@ -14,6 +14,7 @@
  */
 
 import type {
+  VoiceStatus,
   SpeakerEvent,
   SpeakerListener,
   Speaker,
@@ -23,6 +24,10 @@ import type {
 } from '../Speaker';
 
 export class FakeSpeaker implements Speaker {
+  status: VoiceStatus = 'available';
+  async voiceStatus() {
+    return this.status;
+  }
   /** Every request passed to speak(), in order. */
   readonly requests: SpeechRequest[] = [];
   /** Every id passed to cancel(), in order. */

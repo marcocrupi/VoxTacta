@@ -61,6 +61,9 @@ export function parseSpeakerEvent(payload: unknown): SpeakerEvent | null {
   }
   switch (type) {
     case 'started':
+      return 'voiceFallback' in payload && payload.voiceFallback === 'true'
+        ? { type, requestId, voiceFallback: true }
+        : { type, requestId };
     case 'finished':
       return { type, requestId };
     case 'cancelled':
@@ -104,13 +107,32 @@ export function createNativeSpeaker(
   };
 
   return {
+    async voiceStatus({ language, voice }) {
+      try {
+        const result = await module?.voiceStatus(language, voice);
+        if (
+          result === 'available' ||
+          result === 'missing' ||
+          result === 'fallback'
+        )
+          return result;
+      } catch {
+        /* Device inspection failed. No inference about installed voices. */
+      }
+      return 'unknown';
+    },
     speak(request) {
       if (!module) {
         failLater(request.id);
         return;
       }
       try {
-        module.speak(request.id, request.text, request.language);
+        module.speak(
+          request.id,
+          request.text,
+          request.language,
+          request.voice ?? 'automatic',
+        );
       } catch {
         failLater(request.id);
       }

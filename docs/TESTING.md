@@ -355,7 +355,7 @@ implementer run under `.agent-artifacts/` (not versioned).
 | Damaged recovery, a rename, `preserve-recovery:done:terminate`           | The damaged file kept as evidence, no recovery file; next launch `D`; the next save writes a valid recovery                   |
 | Truncated `library.json`, restore with `preserve-current:done:terminate` | The damaged file kept as evidence; next launch: the recovery screen (main file missing) with the restore, which then succeeds |
 | No document, a file in `images/`                                         | The recovery screen with Retry only; nothing written                                                                          |
-| `library.json` with `schemaVersion` 2                                    | The newer-version screen; nothing written                                                                                     |
+| `library.json` with `schemaVersion` 3                                    | The newer-version screen; nothing written                                                                                     |
 | Release build                                                            | No fault hook or variable name in the binary                                                                                  |
 
 A termination on the simulator does not lose cached writes: these runs show
@@ -364,15 +364,28 @@ physical iPad).
 
 ## Start and keyboard checks
 
-On launch, check that only “Tastiera” and “Le mie griglie” are offered.
-Open “Tastiera”, type “PALLA BLZ”, correct Z with “Cancella” and enter U.
-Check the double L, the space and the final text. Hold one key and release
-it for one additional letter. Check a missed tap between keys and a drag
-off a key. Verify no system keyboard or app speech. Check wrapping and
-the end of a long message, rotation, both appearances and larger text.
-Use “Inizio”, open “Le mie griglie” and return to the keyboard. The text
-should still be there until the process ends. Check the controls with
-assistive input separately and confirm the layout with the intended user.
+Verify three destinations without an app title. For each of Italian,
+English, Spanish, French and German, check first-launch content, localized
+controls, keyboard order, letter names and extra characters. Unsupported
+device languages default to Italian. Confirm that switching languages
+does not edit saved content. Use a legacy library with images, check
+the first v2 save and compare the recovery file byte for byte with v1.
+
+Type PALLA with both L presses, correct the last letter and test spaces,
+holding, dragging off a key, extra keys, rotation, both appearances and
+larger text. Verify the newest letter interrupts immediately, muting stops
+only letter speech, Read below Start still works and editing cancels it.
+Check long messages, background and interruption without replay.
+Reopen the keyboard during the same session and after a process restart.
+Only the settings should survive restart. Test unavailable storage,
+failed preference writes and unknown saves.
+
+On a physical iPad in airplane mode, verify the actual audible result of
+automatic, male and female selection in each locale, on cards, letters
+and messages. Check missing gender, missing locale and restoration of the
+preferred voice. Test VoiceOver focus, activation and the audio switch,
+Switch Control, Voice Control and Full Keyboard Access. Record unavailable
+voices and untested combinations separately.
 
 For the grid procedures below, choose “Le mie griglie” after each launch.
 Home refers to the grid list.

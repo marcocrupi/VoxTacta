@@ -1,0 +1,182 @@
+import type { Strings } from './strings';
+const rowsValue = (n: number) => n + ' ' + (n === 1 ? 'Zeile' : 'Zeilen');
+const columnsValue = (n: number) => n + ' ' + (n === 1 ? 'Spalte' : 'Spalten');
+const cardCount = (n: number) =>
+  n === 0 ? 'Keine Karten' : n + ' ' + (n === 1 ? 'Karte' : 'Karten');
+export const de: Strings = {
+  rowsValue,
+  columnsValue,
+  cardCount,
+  gridSize: (rows, columns) => rowsValue(rows) + ', ' + columnsValue(columns),
+  start: 'Start',
+  keyboard: 'Tastatur',
+  keyboardPrompt: 'Tippe auf die Buchstaben',
+  space: 'Leerzeichen',
+  backspace: 'Löschen',
+  backspaceHint: 'Löscht nur das letzte Zeichen.',
+  settings: 'Einstellungen',
+  language: 'Sprache',
+  voice: 'Stimme',
+  automatic: 'Automatisch',
+  male: 'Männlich',
+  female: 'Weiblich',
+  read: 'Vorlesen',
+  moreLetters: 'Weitere Buchstaben',
+  keyboardAudio: 'Buchstaben vorlesen',
+  audioHint:
+    'Schaltet das Vorlesen einzelner Buchstaben ein oder aus. Die Nachricht kann weiter vorgelesen werden.',
+  voiceFallbackTitle: 'Andere Stimme',
+  saveFailedTitle: 'Nicht gesichert',
+  settingsUnavailableTitle: 'Daten prüfen',
+  speechErrorNoVoiceTitle: 'Keine Stimme',
+  speechErrorAudioTitle: 'Kein Ton',
+  speechErrorGenericTitle: 'Lesefehler',
+  voiceFallback:
+    'Die gewünschte Stimme ist nicht verfügbar. Vorübergehend wird eine andere deutsche Stimme verwendet.',
+  settingsUnavailable:
+    'Öffne Meine Tafeln und prüfe die gespeicherten Daten, bevor du die Einstellungen änderst.',
+  speechErrorNoVoice:
+    'Auf diesem iPad ist keine deutsche Stimme (Deutschland) verfügbar. Füge in den Einstellungen unter Bedienungshilfen eine hinzu.',
+  speechErrorAudio:
+    'Audio ist gerade nicht verfügbar. Versuche es gleich noch einmal.',
+  speechErrorGeneric:
+    'Die Nachricht konnte nicht vorgelesen werden. Versuche es erneut.',
+  libraryLoading: 'Tafeln werden geöffnet…',
+  starterFailedTitle: 'Tafeln konnten nicht vorbereitet werden',
+  starterFailedBody:
+    'Die erste Tafel konnte nicht gespeichert werden. Prüfe den freien Speicherplatz auf dem iPad und versuche es erneut.',
+  recoveryTitle: 'Tafeln lassen sich nicht öffnen',
+  draftConflict:
+    'Die gespeicherten Tafeln haben sich geändert. Prüfe sie erneut oder öffne sie ohne deine Änderung.',
+  inconsistentFiles:
+    'Die Dateien der Tafeln stimmen nicht mit den erwarteten Daten überein.',
+  heldDraft: 'Entwurf bleibt verfügbar, solange die App geöffnet ist',
+  discardDraft: 'Entwurf verwerfen und Tafeln erneut öffnen',
+  openStored: 'Gespeicherte Tafeln öffnen',
+  versionUnknown:
+    'Versuche es erneut, um die Dateiversionen zu prüfen, ohne die Dateien zu ersetzen.',
+  recoveryBodyDamaged:
+    'Die gespeicherten Daten sind beschädigt oder nicht lesbar.',
+  recoveryBodyMissingCurrent: 'Die Hauptdatei der Tafeln wurde nicht gefunden.',
+  recoveryBodyPolicy:
+    'VoxTacta löscht oder ersetzt keine Daten ohne deine Bestätigung.',
+  recoveryBodyMissingWithData:
+    'Die Tafelliste fehlt, aber auf diesem iPad liegen weitere VoxTacta-Daten. Zu ihrem Schutz wurde keine Tafel erstellt.',
+  recoveryBodyMissingUnknown:
+    'Es konnte nicht geprüft werden, ob Daten auf diesem iPad vorliegen. Zu ihrem Schutz wurde keine Tafel erstellt.',
+  recoveryBodyUnconfirmedChange:
+    'Die letzte Änderung konnte nicht überprüft werden. Sie wurde möglicherweise nicht gespeichert.',
+  recoveryBodyCanRestore: 'Eine gültige Sicherung ist verfügbar.',
+  unsupportedTitle: 'Daten einer neueren Version',
+  unsupportedBody:
+    'Diese Tafeln wurden mit einer neueren Version von VoxTacta gespeichert. Aktualisiere die App, um sie zu öffnen. Die Daten sind unverändert.',
+  retry: 'Erneut versuchen',
+  restoreAction: 'Sicherung wiederherstellen',
+  restoreConfirmTitle: 'Sicherung wiederherstellen?',
+  restoreConfirmBody:
+    'Tafeln und Einstellungen werden auf die letzte gültige Sicherung zurückgesetzt. Spätere Änderungen können fehlen. Die aktuellen Daten bleiben auf diesem iPad erhalten.',
+  restoreConfirmAction: 'Wiederherstellen',
+  restoreInProgress: 'Wiederherstellung läuft…',
+  restoreUnconfirmed:
+    'Die Wiederherstellung ist noch nicht bestätigt. Tippe auf Erneut versuchen, um die Dateien ohne Änderungen zu prüfen.',
+  restoreFailed:
+    'Wiederherstellung fehlgeschlagen. Es wurden keine Daten gelöscht.',
+  restoreUnavailable:
+    'Die Sicherung ist nicht mehr verfügbar. Es wurden keine Daten geändert.',
+  homeTitle: 'Meine Tafeln',
+  newGrid: 'Neue Tafel',
+  homeEmptyTitle: 'Keine Tafeln',
+  homeEmptyBody: 'Erstelle deine erste Tafel.',
+  openGridHint: 'Öffnet die Tafel zur Kommunikation',
+  editAction: 'Bearbeiten',
+  renameAction: 'Umbenennen',
+  deleteAction: 'Löschen',
+  editGridName: name => `${name} bearbeiten`,
+  renameGridName: name => `${name} umbenennen`,
+  deleteGridName: name => `${name} löschen`,
+  deleteGridTitle: name => `„${name}“ löschen?`,
+  deleteGridBody:
+    'Die Tafel und alle ihre Karten werden von diesem iPad gelöscht. Das kann nicht rückgängig gemacht werden.',
+  cancel: 'Abbrechen',
+  newGridTitle: 'Neue Tafel',
+  renameGridTitle: 'Tafel umbenennen',
+  gridNameField: 'Name der Tafel',
+  rowsField: 'Zeilen',
+  columnsField: 'Spalten',
+  fewerRows: 'Weniger Zeilen',
+  moreRows: 'Mehr Zeilen',
+  fewerColumns: 'Weniger Spalten',
+  moreColumns: 'Mehr Spalten',
+  createAction: 'Erstellen',
+  saveAction: 'Speichern',
+  gridNameBlank: 'Gib einen Namen für die Tafel ein.',
+  gridNameTooLong: max => `Der Name darf höchstens ${max} Zeichen lang sein.`,
+  gridNameMalformed: 'Der Name enthält ungültige Zeichen.',
+  backToHome: 'Meine Tafeln',
+  backToHomeHint: 'Zurück zur Liste der Tafeln',
+  editGridHint: 'Öffnet den Bearbeitungsmodus und stoppt die Sprachausgabe',
+  editMode: 'Bearbeitungsmodus',
+  finishEditing: 'Fertig',
+  editorInstructions:
+    'Tippe zum Bearbeiten auf eine Karte oder halte sie gedrückt und ziehe sie zum Verschieben. Tippe auf ein leeres Feld, um eine Karte hinzuzufügen.',
+  editorEmpty: 'Tippe auf ein Feld, um eine Karte hinzuzufügen.',
+  editorSingle: 'Tippe zum Bearbeiten auf die Karte.',
+  editorFull:
+    'Tippe zum Bearbeiten auf eine Karte oder halte sie gedrückt und ziehe sie zum Verschieben.',
+  moveMode: 'Karte verschieben',
+  emptyCellName: (row, column) => `Leeres Feld, Zeile ${row}, Spalte ${column}`,
+  emptyCellHint: 'Fügt hier eine Karte hinzu',
+  emptyCellText: '+ Hinzufügen',
+  editCardHint: 'Bearbeitet die Karte',
+  moveAction: 'Verschieben',
+  moveHint: 'Wähle die Karte aus und ziehe sie oder tippe auf das Ziel',
+  moveDirty: 'Speichere oder verwirf deine Änderungen vor dem Verschieben.',
+  moveInstructions:
+    'Ziehe die markierte Karte oder tippe auf das Ziel. Ist es belegt, verschieben sich die Karten und Leerfelder dazwischen.',
+  moveRelease: 'Lass die Karte los, um sie einzufügen.',
+  moveHere: 'Hierher',
+  moveEmpty: (row, column) =>
+    `Hierher verschieben, Zeile ${row}, Spalte ${column}`,
+  moveSource: (label, row, column) =>
+    `${label}, ausgewählt, Zeile ${row}, Spalte ${column}. Verschieben abbrechen`,
+  moveInsert: (label, row, column) =>
+    `Anstelle von ${label} einfügen, Zeile ${row}, Spalte ${column}`,
+  moveSummary: (source, row, column, action) =>
+    `${source}, Zeile ${row}, Spalte ${column}. ${action}`,
+  newCardTitle: 'Neue Karte',
+  editCardTitle: 'Karte bearbeiten',
+  cellPosition: (row, column) => `Zeile ${row}, Spalte ${column}`,
+  cardLabelField: 'Kartentext',
+  cardLabelHelp: 'Dieser Text wird auf der Karte angezeigt und vorgelesen.',
+  cardActions: 'Weitere Aktionen',
+  imageAdd: 'Bild hinzufügen',
+  imageReplace: 'Bild ersetzen',
+  imagePickerHint: 'Öffnet Fotos.',
+  imageRemove: 'Bild entfernen',
+  imagePreview: 'Kartenvorschau',
+  imageMissing: 'Bild nicht verfügbar',
+  imageLoading: 'Import wird ausgeführt…',
+  imageError:
+    'Das Bild konnte nicht importiert werden. Versuche es erneut oder wähle ein anderes Bild.',
+  addAction: 'Hinzufügen',
+  deleteCardAction: 'Karte löschen',
+  deleteCardTitle: 'Diese Karte löschen?',
+  deleteCardBody: label =>
+    `Die Karte „${label}“ wird aus dieser Tafel gelöscht. Das kann nicht rückgängig gemacht werden.`,
+  cardLabelBlank: 'Gib den Kartentext ein.',
+  cardLabelTooLong: max => `Der Text darf höchstens ${max} Zeichen lang sein.`,
+  cardLabelMalformed: 'Der Text enthält ungültige Zeichen.',
+  saving: 'Speichern…',
+  checkingSave: 'Letzter Speichervorgang wird geprüft…',
+  saveFailed:
+    'Die Änderung konnte nicht gespeichert werden. Versuche es erneut.',
+  saveNotApplied:
+    'Die Prüfung hat ergeben, dass die Änderung nicht gespeichert wurde. Versuche es erneut.',
+  saveBlocked:
+    'Ein Speichervorgang wird geprüft. Warte kurz und versuche es erneut.',
+  saveConflict:
+    'Die Änderung konnte nicht übernommen werden, weil sich die Tafel geändert hat.',
+  saveInvalid: 'Diese Änderung kann nicht gespeichert werden.',
+  saveRecoveryRequired:
+    'Die Änderung wurde nicht gespeichert. Prüfe die gespeicherten Daten.',
+};
