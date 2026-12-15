@@ -1,6 +1,6 @@
 /**
- * The composition root with the in-memory Speaker and LibraryFiles: startup
- * by load state, navigation between Home, communication and the editor,
+ * The composition root with the in-memory Speaker and LibraryFiles: Start,
+ * keyboard, library loading, navigation between Home, communication and the editor,
  * speech on screen changes, and the screens for stored data that cannot be
  * used. Native speech and storage are verified on the simulator and on a
  * device (docs/TESTING.md).
@@ -73,12 +73,17 @@ function writes(files: FakeLibraryFiles) {
   );
 }
 
-async function renderApp({
+async function openLibrary({
   files = storedFiles(),
   speaker = new FakeSpeaker(),
 }: { files?: FakeLibraryFiles; speaker?: FakeSpeaker } = {}) {
   const view = await render(<App speaker={speaker} files={files} />);
+  await enterGrids();
   return { files, speaker, view };
+}
+
+async function enterGrids() {
+  await fireEvent.press(screen.getByRole('button', { name: 'Le mie griglie' }));
 }
 
 async function findHome() {
@@ -123,11 +128,136 @@ async function answerAlert(text: string) {
   });
 }
 
+describe('start screen and keyboard', () => {
+  const button = (name: string) => screen.getByRole('button', { name });
+  const press = (name: string) => fireEvent.press(button(name));
+
+  test('only two destinations, with a way back from the existing grid list', async () => {
+    const files = storedFiles();
+    const speaker = new FakeSpeaker();
+    const user = userEvent.setup();
+    await render(<App files={files} speaker={speaker} />);
+    expect(button('Tastiera')).toBeEnabled();
+    expect(button('Le mie griglie')).toBeEnabled();
+    expect(screen.getAllByRole('button')).toHaveLength(2);
+    expect(screen.queryByText('Nuova griglia')).toBeNull();
+
+    await user.press(button('Le mie griglie'));
+    await findHome();
+    expect(button(tileName('Casa', 2, 3, 3))).toBeEnabled();
+    await user.press(button('Inizio'));
+    expect(button('Tastiera')).toBeEnabled();
+    expect(screen.getAllByRole('button')).toHaveLength(2);
+    expect(writes(files)).toEqual([]);
+    expect(speaker.requests).toEqual([]);
+  });
+
+  test('every letter works, with repeated letters, a space and single deletion', async () => {
+    const files = storedFiles();
+    const speaker = new FakeSpeaker();
+    const user = userEvent.setup();
+    await render(<App files={files} speaker={speaker} />);
+    await user.press(button('Tastiera'));
+    expect(button('Cancella')).toBeDisabled();
+    expect(
+      screen
+        .getAllByRole('button', { name: /^[A-Z]$/ })
+        .map(key => key.props.accessibilityLabel),
+    ).toEqual(Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ'));
+    for (const letter of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') {
+      expect(button(letter)).toHaveProp('accessibilityLanguage', 'it-IT');
+      await press(letter);
+    }
+    expect(screen.getByText('ABCDEFGHIJKLMNOPQRSTUVWXYZ')).toBeVisible();
+    await user.press(button('Spazio'));
+    await user.press(button('B'));
+    await user.press(button('B'));
+    await user.press(button('A'));
+    await user.press(button('Cancella'));
+    expect(screen.getByText('ABCDEFGHIJKLMNOPQRSTUVWXYZ BB')).toBeVisible();
+    expect(writes(files)).toEqual([]);
+    expect(speaker.requests).toEqual([]);
+  });
+
+  test('no invisible leading or repeated spaces, and a correction removes only the last character', async () => {
+    await render(<App files={storedFiles()} speaker={new FakeSpeaker()} />);
+    await press('Tastiera');
+    expect(button('Spazio')).toBeDisabled();
+    const a = button('A').props.onClick;
+    await act(async () => {
+      a();
+      a();
+    });
+    const space = button('Spazio').props.onClick;
+    await act(async () => {
+      space();
+      space();
+    });
+    expect(button('Spazio')).toBeDisabled();
+    await press('B');
+    expect(screen.getByText('AA B')).toBeVisible();
+    await press('Cancella');
+    expect(button('Spazio')).toBeDisabled();
+    await press('Cancella');
+    expect(button('Spazio')).toBeEnabled();
+    expect(screen.getByText('AA')).toBeVisible();
+    await press('Cancella');
+    await press('Cancella');
+    expect(button('Cancella')).toBeDisabled();
+    expect(screen.getByText('Tocca le lettere')).toBeVisible();
+  });
+
+  test('leaving accidentally keeps the message in memory only for this session', async () => {
+    const files = storedFiles();
+    const speaker = new FakeSpeaker();
+    const view = await render(<App files={files} speaker={speaker} />);
+    await press('Tastiera');
+    await press('I');
+    await press('O');
+    await press('Inizio');
+    expect(screen.queryByText('IO')).toBeNull();
+    await enterGrids();
+    await findHome();
+    await press('Inizio');
+    await press('Tastiera');
+    expect(screen.getByText('IO')).toBeVisible();
+    await view.unmount();
+    files.restart();
+    await render(<App files={files} speaker={speaker} />);
+    await press('Tastiera');
+    expect(screen.queryByText('IO')).toBeNull();
+    expect(button('Cancella')).toBeDisabled();
+    expect(writes(files)).toEqual([]);
+  });
+
+  test('loading and a failed read never interrupt typing or block returning to it', async () => {
+    const files = storedFiles();
+    files.hold();
+    files.nextReadFails = true;
+    await render(<App files={files} speaker={new FakeSpeaker()} />);
+    await enterGrids();
+    expect(screen.getByText(t('libraryLoading'))).toBeVisible();
+    await press('Inizio');
+    await press('Tastiera');
+    await press('S');
+    await act(async () => files.resume());
+    await press('I');
+    expect(screen.getByText('SI')).toBeVisible();
+    await press('Inizio');
+    await enterGrids();
+    await screen.findByRole('header', { name: t('recoveryTitle') });
+    await press('Inizio');
+    await press('Tastiera');
+    expect(screen.getByText('SI')).toBeVisible();
+    expect(writes(files)).toEqual([]);
+  });
+});
+
 describe('startup', () => {
-  test('first launch: a loading state, then Home with the starter grid, stored before it is shown', async () => {
+  test('first launch: opening grids shows loading, then Home with the starter grid, stored before it is shown', async () => {
     const files = new FakeLibraryFiles();
     files.hold();
-    await renderApp({ files });
+    await openLibrary({ files });
 
     expect(screen.getByText(t('libraryLoading'))).toBeOnTheScreen();
     expect(
@@ -151,8 +281,8 @@ describe('startup', () => {
     );
   });
 
-  test('a stored library opens on Home, with no write', async () => {
-    const { files } = await renderApp();
+  test('choosing a stored library opens Home with no write', async () => {
+    const { files } = await openLibrary();
     await findHome();
 
     expect(
@@ -165,6 +295,7 @@ describe('startup', () => {
   // recovery screen, never show or create grids.
   test('the registered app reads through the native module, and reports its absence', async () => {
     await render(<VoxTactaApp />);
+    await enterGrids();
 
     expect(
       await screen.findByRole('header', { name: t('recoveryTitle') }),
@@ -180,7 +311,7 @@ describe('startup', () => {
 
 describe('communication', () => {
   test('an opened grid has no title and only Home and Edit outside its cards', async () => {
-    await renderApp();
+    await openLibrary();
     await findHome();
 
     await openForCommunication(tileName('Casa', 2, 3, 3));
@@ -205,7 +336,7 @@ describe('communication', () => {
   });
 
   test('a card speaks its label in Italian through the composition root', async () => {
-    const { speaker } = await renderApp();
+    const { speaker } = await openLibrary();
     await findHome();
     const user = await openForCommunication(tileName('Casa', 2, 3, 3));
 
@@ -223,7 +354,7 @@ describe('communication', () => {
   test.each(['pending', 'speaking'] as const)(
     'going back to Home cancels %s speech, which never resumes',
     async phase => {
-      const { speaker } = await renderApp();
+      const { speaker } = await openLibrary();
       await findHome();
       const user = await openForCommunication(tileName('Casa', 2, 3, 3));
       await user.press(screen.getByRole('button', { name: 'Sì' }));
@@ -257,7 +388,7 @@ describe('communication', () => {
       ],
       images: [],
     };
-    await renderApp({ files: storedFiles(document) });
+    await openLibrary({ files: storedFiles(document) });
     await findHome();
     const sizeOfSi = async (name: string, rows: number, columns: number) => {
       const user = await openForCommunication(tileName(name, rows, columns, 1));
@@ -281,6 +412,7 @@ describe('communication', () => {
   // report a failure, never pretend to speak.
   test('the native Speaker reports its absence, never pretends to speak', async () => {
     await render(<App speaker={createNativeSpeaker()} files={storedFiles()} />);
+    await enterGrids();
     await findHome();
     const user = await openForCommunication(tileName('Casa', 2, 3, 3));
 
@@ -301,7 +433,7 @@ describe('editing', () => {
   test.each(['pending', 'speaking'] as const)(
     'Modifica cancels %s speech and Fine returns silently to the same grid',
     async phase => {
-      const { speaker, files } = await renderApp();
+      const { speaker, files } = await openLibrary();
       await findHome();
       const user = await openForCommunication(tileName('Casa', 2, 3, 3));
       await user.press(button('No'));
@@ -344,7 +476,7 @@ describe('editing', () => {
       ...sampleDocument(),
       grids: [grid(1, 'Casa', 2, 3), grid(2, 'Casa', 1, 1)],
     });
-    const { speaker } = await renderApp({ files });
+    const { speaker } = await openLibrary({ files });
     await findHome();
     const user = await openForCommunication(tileName('Casa', 1, 1, 0));
     await user.press(button('Modifica'));
@@ -371,7 +503,7 @@ describe('editing', () => {
   });
 
   test('Modifica remains available after speech failure and Fine starts a fresh visit', async () => {
-    const { speaker } = await renderApp();
+    const { speaker } = await openLibrary();
     await findHome();
     const user = await openForCommunication(tileName('Casa', 2, 3, 3));
     await user.press(button('No'));
@@ -388,7 +520,7 @@ describe('editing', () => {
 
   test('the editor never speaks', async () => {
     const user = userEvent.setup();
-    const { speaker } = await renderApp();
+    const { speaker } = await openLibrary();
     await findHome();
 
     await user.press(screen.getByRole('button', { name: 'Modifica Casa' }));
@@ -406,7 +538,7 @@ describe('editing', () => {
 
   test('a card changed in the editor is the card that communication shows and speaks', async () => {
     const user = userEvent.setup();
-    const { speaker } = await renderApp();
+    const { speaker } = await openLibrary();
     await findHome();
 
     await user.press(screen.getByRole('button', { name: 'Modifica Casa' }));
@@ -427,7 +559,7 @@ describe('editing', () => {
 
   test('a new grid opens in the editor, then is listed last on Home', async () => {
     const user = userEvent.setup();
-    await renderApp();
+    await openLibrary();
     await findHome();
 
     await user.press(screen.getByRole('button', { name: t('newGrid') }));
@@ -452,7 +584,7 @@ test('follows the system appearance, including changes while running', async () 
   mockedColorScheme.mockReturnValue('dark');
   const files = storedFiles();
   const speaker = new FakeSpeaker();
-  const { view } = await renderApp({ files, speaker });
+  const { view } = await openLibrary({ files, speaker });
   await findHome();
 
   expect(screen.getByTestId('home-screen')).toHaveStyle({
@@ -487,7 +619,7 @@ describe('stored data that cannot be used', () => {
   test('a damaged document with a valid recovery copy: restored only after confirmation, the damaged file kept', async () => {
     const user = userEvent.setup();
     const files = damagedFiles();
-    await renderApp({ files });
+    await openLibrary({ files });
 
     expect(
       await screen.findByRole('header', { name: t('recoveryTitle') }),
@@ -522,7 +654,7 @@ describe('stored data that cannot be used', () => {
   test('cancelling the restore writes nothing', async () => {
     const user = userEvent.setup();
     const files = damagedFiles();
-    await renderApp({ files });
+    await openLibrary({ files });
     await screen.findByRole('header', { name: t('recoveryTitle') });
 
     await user.press(
@@ -543,7 +675,7 @@ describe('stored data that cannot be used', () => {
     try {
       const files = damagedFiles();
       files.planWrite('current', { result: 'late', applied: true });
-      await renderApp({ files });
+      await openLibrary({ files });
       await fireEvent.press(
         await screen.findByRole('button', { name: t('restoreAction') }),
       );
@@ -575,7 +707,7 @@ describe('stored data that cannot be used', () => {
     const user = userEvent.setup();
     const files = damagedFiles();
     files.planWrite('current', { result: 'failed' });
-    await renderApp({ files });
+    await openLibrary({ files });
     await screen.findByRole('header', { name: t('recoveryTitle') });
 
     await user.press(
@@ -596,7 +728,7 @@ describe('stored data that cannot be used', () => {
     const user = userEvent.setup();
     const files = storedFiles();
     files.nextReadFails = true;
-    await renderApp({ files });
+    await openLibrary({ files });
     await screen.findByRole('header', { name: t('recoveryTitle') });
     expect(
       screen.queryByRole('button', { name: t('restoreAction') }),
@@ -611,7 +743,7 @@ describe('stored data that cannot be used', () => {
   test('no document but other VoxTacta data: nothing is created', async () => {
     const files = new FakeLibraryFiles();
     files.images = ['00000000-0000-4000-8000-0000000000aa.jpg'];
-    await renderApp({ files });
+    await openLibrary({ files });
 
     expect(
       await screen.findByRole('header', { name: t('recoveryTitle') }),
@@ -623,7 +755,7 @@ describe('stored data that cannot be used', () => {
   test('no document and a store that cannot be listed: nothing is created', async () => {
     const files = new FakeLibraryFiles();
     files.listingFails = true;
-    await renderApp({ files });
+    await openLibrary({ files });
 
     expect(
       await screen.findByText(t('recoveryBodyMissingUnknown')),
@@ -634,7 +766,7 @@ describe('stored data that cannot be used', () => {
   test('a document of a newer version is left untouched', async () => {
     const files = new FakeLibraryFiles();
     files.files.current = textFile('{"schemaVersion":2,"grids":[]}');
-    await renderApp({ files });
+    await openLibrary({ files });
 
     expect(
       await screen.findByRole('header', { name: t('unsupportedTitle') }),
@@ -647,7 +779,7 @@ describe('stored data that cannot be used', () => {
     const user = userEvent.setup();
     const files = new FakeLibraryFiles();
     files.planWrite('current', { result: 'failed' });
-    await renderApp({ files });
+    await openLibrary({ files });
 
     expect(
       await screen.findByRole('header', { name: t('starterFailedTitle') }),
@@ -662,7 +794,7 @@ describe('stored data that cannot be used', () => {
   test('checking an uncertain save that finds a problem says the change may not be saved', async () => {
     const user = userEvent.setup();
     const files = storedFiles();
-    await renderApp({ files });
+    await openLibrary({ files });
     await findHome();
     files.planWrite('current', { result: 'unknown', applied: true });
 
@@ -696,7 +828,7 @@ describe('interrupted edits and rapid activation', () => {
   const press = (name: string) => fireEvent.press(button(name));
 
   async function beginCard(edit = false) {
-    const { files } = await renderApp();
+    const { files } = await openLibrary();
     await findHome();
     await press(t('editGridName')('Casa'));
     await measure('editor-grid');
@@ -749,7 +881,7 @@ describe('interrupted edits and rapid activation', () => {
   test.each([false, true])(
     'both delivered dimensions reach the same-batch submission, interrupted %s',
     async interrupted => {
-      const { files } = await renderApp();
+      const { files } = await openLibrary();
       await findHome();
       await press(t('newGrid'));
       await fireEvent.changeText(
@@ -786,7 +918,7 @@ describe('interrupted edits and rapid activation', () => {
   );
 
   test('retry restores the chosen dimensions and original untrimmed grid name', async () => {
-    const { files } = await renderApp();
+    const { files } = await openLibrary();
     await findHome();
     await press(t('newGrid'));
     await press(t('moreRows'));
@@ -810,6 +942,35 @@ describe('interrupted edits and rapid activation', () => {
       rows: 3,
       columns: 2,
     });
+  });
+
+  test('a retry settled while typing retains the interrupted draft for the next library visit', async () => {
+    const { files } = await openLibrary();
+    await findHome();
+    await press('Rinomina Casa');
+    await fireEvent.changeText(
+      screen.getByLabelText(t('gridNameField')),
+      'Prova',
+    );
+    files.planWrite('current', { result: 'unknown', applied: false });
+    files.nextReadFails = true;
+    await press(t('saveAction'));
+    await screen.findByText(t('recoveryTitle'));
+    files.hold();
+    await press(t('retry'));
+    await press('Inizio');
+    await press('Tastiera');
+    await press('B');
+    await act(async () => files.resume());
+    await press('A');
+    expect(screen.getByText('BA')).toBeVisible();
+    await press('Inizio');
+    await enterGrids();
+    expect(await screen.findByLabelText(t('gridNameField'))).toHaveDisplayValue(
+      'Prova',
+    );
+    expect(writes(files)).toEqual(['write current']);
+    expect(stored(files)).toEqual(sampleDocument());
   });
 
   test.each(['deleted', 'changed'])(
@@ -860,7 +1021,7 @@ describe('interrupted edits and rapid activation', () => {
     'W-UI-3: last delivered paste, duplicate %s submit, failed attempt and explicit retry',
     async kind => {
       const creating = kind === 'grid';
-      const files = creating ? (await renderApp()).files : await beginCard();
+      const files = creating ? (await openLibrary()).files : await beginCard();
       if (creating) {
         await findHome();
         await press(t('newGrid'));
@@ -904,7 +1065,7 @@ test.each([true, false])(
       .mockImplementation(() => {})
       .mockClear();
     try {
-      const { speaker } = await renderApp();
+      const { speaker } = await openLibrary();
       await findHome();
       const first = tileName('Casa', 2, 3, 3);
       const user = await openForCommunication(first);
@@ -938,7 +1099,7 @@ test.each([true, false])(
 );
 
 test('W-UI-3b: rename stores the last delivered character in the submit batch', async () => {
-  const { files } = await renderApp();
+  const { files } = await openLibrary();
   await findHome();
   await fireEvent.press(screen.getByRole('button', { name: 'Rinomina Casa' }));
   const input = screen.getByLabelText(t('gridNameField'));
@@ -953,7 +1114,7 @@ test('W-UI-3b: rename stores the last delivered character in the submit batch', 
 });
 
 test('a replaced sheet ignores a late deletion confirmation from a different card', async () => {
-  const { files } = await renderApp();
+  const { files } = await openLibrary();
   await findHome();
   const press = (name: string) =>
     fireEvent.press(screen.getByRole('button', { name }));
@@ -972,7 +1133,7 @@ test('a replaced sheet ignores a late deletion confirmation from a different car
 });
 
 test('a submitted sheet cannot create again after settlement in the same render batch', async () => {
-  const { files } = await renderApp();
+  const { files } = await openLibrary();
   await findHome();
   await fireEvent.press(screen.getByRole('button', { name: t('newGrid') }));
   await fireEvent.changeText(screen.getByLabelText(t('gridNameField')), 'Una');
@@ -991,7 +1152,7 @@ test('a submitted sheet cannot create again after settlement in the same render 
 });
 
 test('a pending Home deletion cannot strand a new draft when it enters recovery', async () => {
-  const { files } = await renderApp();
+  const { files } = await openLibrary();
   await findHome();
   files.hold();
   files.planWrite('current', { result: 'unknown', applied: false });
@@ -1006,6 +1167,7 @@ test('a pending Home deletion cannot strand a new draft when it enters recovery'
   expect(screen.queryByLabelText(t('gridNameField'))).toBeNull();
   expect(screen.getByRole('button', { name: t('newGrid') })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Modifica Casa' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Inizio' })).toBeDisabled();
   await act(async () => {
     files.resume();
   });
@@ -1032,7 +1194,7 @@ describe('card images (M4A)', () => {
     mediaType: 'image/jpeg',
   } as const;
   async function begin() {
-    const app = await renderApp();
+    const app = await openLibrary();
     await findHome();
     await press('Modifica Casa');
     await measure('editor-grid');
@@ -1047,7 +1209,7 @@ describe('card images (M4A)', () => {
   }
 
   test('editing offers one Photos picker and keeps image changes in the draft', async () => {
-    const { files, speaker } = await renderApp();
+    const { files, speaker } = await openLibrary();
     await findHome();
     await press('Modifica Casa');
     await measure('editor-grid');
@@ -1108,7 +1270,7 @@ describe('card images (M4A)', () => {
     });
     await view.unmount();
     files.restart();
-    const { speaker } = await renderApp({ files });
+    const { speaker } = await openLibrary({ files });
     await findHome();
     expect(screen.getByTestId('grid-preview-image', hidden)).toHaveProp(
       'source',
@@ -1197,7 +1359,7 @@ describe('card images (M4A)', () => {
   });
 
   test('add with image waits for import and resumes the same asset after an unapplied write', async () => {
-    const { files } = await renderApp();
+    const { files } = await openLibrary();
     await findHome();
     await press('Modifica Casa');
     await measure('editor-grid');
@@ -1256,7 +1418,7 @@ describe('moving cards in the editor (M3A)', () => {
   const empty = 'Sposta qui, riga 2, colonna 3';
   const occupied = 'Inserisci al posto di No, riga 2, colonna 2';
   async function begin() {
-    const app = await renderApp();
+    const app = await openLibrary();
     await findHome();
     await press('Modifica Casa');
     await measure('editor-grid');
@@ -1300,7 +1462,7 @@ describe('moving cards in the editor (M3A)', () => {
     expect(speaker.requests).toEqual([]);
     await view.unmount();
     files.restart();
-    const reopened = await renderApp({ files });
+    const reopened = await openLibrary({ files });
     await findHome();
     await openForCommunication(tileName('Casa', 2, 3, 3));
     expect(button('Modifica')).toBeEnabled();
@@ -1328,7 +1490,7 @@ describe('moving cards in the editor (M3A)', () => {
       images: [asset],
     });
     files.images = [`${asset.id}.png`];
-    const { speaker } = await renderApp({ files });
+    const { speaker } = await openLibrary({ files });
     await findHome();
     await press('Modifica Casa');
     await measure('editor-grid');
@@ -1399,7 +1561,7 @@ describe('moving cards in the editor (M3A)', () => {
   });
 
   test('delivered text or a pending image change cannot be discarded by Move', async () => {
-    const { files } = await renderApp();
+    const { files } = await openLibrary();
     await findHome();
     await press('Modifica Casa');
     await measure('editor-grid');

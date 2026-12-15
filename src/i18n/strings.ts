@@ -8,6 +8,15 @@
  */
 
 export type Strings = {
+  // Start screen and keyboard
+  appName: string;
+  start: string;
+  keyboard: string;
+  keyboardPrompt: string;
+  space: string;
+  backspace: string;
+  backspaceHint: string;
+
   /** No installed voice for the speech language (it-IT). */
   speechErrorNoVoice: string;
   /** The audio session could not be activated. */

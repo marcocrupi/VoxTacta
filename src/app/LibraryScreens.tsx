@@ -1,7 +1,6 @@
 /**
- * Screen selection (docs/ARCHITECTURE.md#runtime-flows-recommended): by the
- * library's load state, then, once it is ready, by the navigation state,
- * which the app root owns. No navigation library (ADR-0002).
+ * The library's load state only selects a screen inside the grids section.
+ * The keyboard remains available throughout loading and recovery.
  *
  * @format
  */
@@ -9,6 +8,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { CommunicationScreen } from '../communicate/CommunicationScreen';
+import { KeyboardScreen } from '../communicate/KeyboardScreen';
 import { EditorScreen } from '../editor/EditorScreen';
 import { RememberDraft, type Draft } from '../editor/useSave';
 import { HomeScreen } from '../editor/HomeScreen';
@@ -20,6 +20,7 @@ import { AppText } from '../ui/AppText';
 import { Button } from '../ui/Button';
 import { Screen } from '../ui/Screen';
 import { LibraryProblemScreen } from './LibraryProblemScreen';
+import { StartScreen } from './StartScreen';
 
 /** Where the user is. Grids are named by identity, never by name. */
 type Route =
@@ -30,23 +31,46 @@ type Route =
 const HOME: Route = { screen: 'home' };
 
 export function LibraryScreens() {
+  const [section, setSection] = useState<'start' | 'keyboard' | 'grids'>(
+    'start',
+  );
+  const [message, setMessage] = useState('');
+  const goToStart = () => setSection('start');
   const snapshot = useLibrarySnapshot();
   const [draft, remember] = useState<Draft | null>(null);
   // Only a new ready screen consumes this handoff. Its sheet owns the
   // restored form from then on, including subsequent edits and cancellation.
-  const ready = snapshot.status === 'ready';
+  const ready = section === 'grids' && snapshot.status === 'ready';
   useEffect(() => {
     if (ready) {
       remember(null);
     }
   }, [ready]);
+  if (section === 'start') {
+    return (
+      <StartScreen
+        onKeyboard={() => setSection('keyboard')}
+        onGrids={() => setSection('grids')}
+      />
+    );
+  }
+  if (section === 'keyboard') {
+    return (
+      <KeyboardScreen
+        message={message}
+        setMessage={setMessage}
+        onStart={goToStart}
+      />
+    );
+  }
   switch (snapshot.status) {
     case 'loading':
-      return <LoadingScreen />;
+      return <LoadingScreen onStart={goToStart} />;
     case 'ready':
       return (
         <RememberDraft.Provider value={remember}>
           <ReadyScreens
+            onStart={goToStart}
             initialDraft={snapshot.resumeDraft ? draft : null}
             document={snapshot.document}
             activity={snapshot.activity}
@@ -54,14 +78,22 @@ export function LibraryScreens() {
         </RememberDraft.Provider>
       );
     default:
-      return <LibraryProblemScreen snapshot={snapshot} draft={draft} />;
+      return (
+        <LibraryProblemScreen
+          snapshot={snapshot}
+          draft={draft}
+          onStart={goToStart}
+        />
+      );
   }
 }
 
-/** While the stored documents are read: no grid and no action yet. */
-function LoadingScreen() {
+function LoadingScreen({ onStart }: { onStart: () => void }) {
   return (
     <Screen testID="loading-screen">
+      <View style={styles.back}>
+        <Button label={t('start')} onPress={onStart} />
+      </View>
       <View style={styles.center}>
         <AppText variant="body" tone="secondary">
           {t('libraryLoading')}
@@ -72,6 +104,7 @@ function LoadingScreen() {
 }
 
 type ReadyScreensProps = {
+  onStart: () => void;
   initialDraft: Draft | null;
   document: LibraryDocument;
   activity: StoreActivity;
@@ -83,7 +116,12 @@ type ReadyScreensProps = {
  * screen, which cancels pending or active speech (S-1, S-6). Navigation starts
  * from Home unless a confirmed unapplied edit can resume.
  */
-function ReadyScreens({ document, activity, initialDraft }: ReadyScreensProps) {
+function ReadyScreens({
+  document,
+  activity,
+  initialDraft,
+  onStart,
+}: ReadyScreensProps) {
   const store = useLibraryStore();
   const cardDraft =
     initialDraft?.kind === 'add' ||
@@ -162,6 +200,7 @@ function ReadyScreens({ document, activity, initialDraft }: ReadyScreensProps) {
   }
   return (
     <HomeScreen
+      onStart={onStart}
       initialDraft={gridDraft}
       document={document}
       activity={activity}
@@ -172,6 +211,7 @@ function ReadyScreens({ document, activity, initialDraft }: ReadyScreensProps) {
 }
 
 const styles = StyleSheet.create({
+  back: { alignSelf: 'flex-start' },
   edit: { marginLeft: 'auto', maxWidth: '100%' },
   center: {
     flex: 1,

@@ -65,6 +65,7 @@ async function renderHome(files = storedFiles(sampleDocument())) {
     const snapshot = useLibrarySnapshot();
     return snapshot.status === 'ready' ? (
       <HomeScreen
+        onStart={jest.fn()}
         document={snapshot.document}
         activity={snapshot.activity}
         onOpenGrid={onOpenGrid}

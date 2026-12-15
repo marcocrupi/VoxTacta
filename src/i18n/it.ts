@@ -11,6 +11,14 @@ function plural(count: number, one: string, many: string): string {
 }
 
 export const it: Strings = {
+  appName: 'VoxTacta',
+  start: 'Inizio',
+  keyboard: 'Tastiera',
+  keyboardPrompt: 'Tocca le lettere',
+  space: 'Spazio',
+  backspace: 'Cancella',
+  backspaceHint: 'Cancella solo l’ultimo carattere.',
+
   speechErrorNoVoice:
     'Nessuna voce italiana disponibile su questo iPad. Puoi aggiungerne una nelle impostazioni di Accessibilità.',
   speechErrorAudio:

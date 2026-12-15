@@ -43,7 +43,7 @@ with optional card images, without changing the schema or dependencies.
 | `app`         | Composition root: creates the native adapters, the library store and the speech controller, and provides them through React context. Chooses the screen from the load state and the navigation state.          | Which screen is shown                   |
 | `library`     | Document types, validation, pure operations, migrations and starter content (D10). The store that loads, commits and publishes the document and collects unused images. `LibraryFiles` and its native adapter. | The durable document and its load state |
 | `speech`      | The D6 policy, the playback state, `Speaker` and its native adapter.                                                                                                                                           | Which card is speaking                  |
-| `communicate` | Communication screen: shows grids and turns card activations into speech requests.                                                                                                                             | Ephemeral UI state                      |
+| `communicate` | Shows grids and turns card activations into speech requests. Separately renders the silent keyboard.                                                                                                           | Ephemeral UI state                      |
 | `editor`      | Home, the list of grids, and the editing screens: creates, renames and deletes grids, adds, changes and deletes cards; imports images through `library`. Moves or reorders cards within one grid (M3A).                                 | Unsaved drafts                          |
 | `settings`    | Settings screen. Its content depends on D12 and D14.                                                                                                                                                           | Unsaved drafts                          |
 | `ui`          | Design tokens and shared presentational components, driven by plain props, including the grid geometry and the card grid, which both communication and editing show (PO DSF).                                  | Nothing                                 |
@@ -97,10 +97,13 @@ change must be authorized by a task.
   `unsupported`. Every command returns an outcome (saved, rejected or not
   saved with its reason) that the screen that sent it reports.
 - **Playback state:** the speech controller in `speech`, read the same way.
-- **Current screen:** the route in `app` (`LibraryScreens.tsx`): Home, or a
-  grid opened for communication or editing, by identifier. A grid that no
-  longer exists returns the route to Home. While the library is loading or
-  cannot be used, the load state chooses the screen instead.
+- **Current screen.** The app root (`LibraryScreens.tsx`) selects Start,
+  keyboard or grids. Within grids the library state selects loading,
+  recovery or the ready flow. Home opens a grid for communication or
+  editing by identifier. A missing grid returns the route to Home.
+- **Keyboard message.** The app root holds this string across section
+  changes for the current process only. It never enters the library,
+  the editor draft or the speech controller.
 - **Drafts and other ephemeral UI state:** the feature owns the form.
   During submission the app also holds the submitted draft in memory
   across recovery screen changes. It never writes draft data to disk.
@@ -352,12 +355,14 @@ its audible behavior is Unverified until the physical iPad qualification
 
 ## Runtime flows (Recommended)
 
-- **Startup** (implemented in M2A): `app` shows a loading state while the
-  library store reads the stored documents. Then, by library state
-  ([DATA_MODEL.md](DATA_MODEL.md#library-states)): Home; the starter grid
-  committed first, then Home; or a screen that explains the problem and
+- **Startup.** Start offers the keyboard and the grid library immediately.
+  The store still starts once at launch. Only the grid section shows the
+  library's loading state. Depending on the [library state](DATA_MODEL.md#library-states),
+  it shows Home (after the starter commit on first launch) or explains the problem and
   offers Retry and, when possible, a confirmed restore
   (`LibraryProblemScreen.tsx`, [DATA_MODEL.md](DATA_MODEL.md#recovery-actions)).
+  If a retry finishes while the user is typing, the grids section consumes
+  any resumed draft on its next visit.
 - **Navigation** (ADR-0002, D8): Home opens a grid for communication or
   editing. A new grid opens in the editor. “Modifica” and “Fine” switch
   between these screens using the same grid ID. Either screen also offers

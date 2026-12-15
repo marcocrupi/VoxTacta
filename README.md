@@ -7,7 +7,14 @@ analytics, no ads and no remote runtime dependencies.
 **Status:** communication (M1), library and basic editor (M2A.2), and
 optional images (M4A). The new card reordering interaction (M3A) awaits
 independent review. Physical iPad and assistive
-qualification remain pending. The app keeps a library of named grids on the device, opens
+qualification remain pending.
+
+VoxTacta opens with two choices. **Tastiera** shows a large A–Z keyboard.
+Tap letters to write, **Spazio** between words and **Cancella** to remove
+one character. **Inizio** returns to the two choices. The text stays on
+the device in memory until the app process ends. Typing is silent.
+
+**Le mie griglie** opens the grid library. The app keeps named grids on the device, opens
 any of them for communication, where cards speak their labels offline with
 an Italian system voice, and lets the user create, rename and delete grids and
 add, edit and delete cards. Tap Modifica at the top right of an open grid

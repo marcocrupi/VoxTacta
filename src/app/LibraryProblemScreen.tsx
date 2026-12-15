@@ -75,9 +75,11 @@ function recoveryBody(
 export function LibraryProblemScreen({
   snapshot,
   draft,
+  onStart,
 }: {
   snapshot: ProblemSnapshot;
   draft: Draft | null;
+  onStart: () => void;
 }) {
   const store = useLibraryStore();
   const [restoreProblem, setRestoreProblem] = useState<string | null>(null);
@@ -142,6 +144,9 @@ export function LibraryProblemScreen({
   return (
     <Screen testID="library-problem-screen">
       <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.back}>
+          <Button label={t('start')} onPress={onStart} disabled={restoring} />
+        </View>
         <AppText variant="title" accessibilityRole="header">
           {title}
         </AppText>
@@ -191,6 +196,7 @@ export function LibraryProblemScreen({
 }
 
 const styles = StyleSheet.create({
+  back: { alignSelf: 'flex-start' },
   content: {
     maxWidth: 720,
     gap: spacing.md,

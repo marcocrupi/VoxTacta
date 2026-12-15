@@ -362,6 +362,21 @@ A termination on the simulator does not lose cached writes: these runs show
 the order of the steps, not their durability across power loss (V-N3 on a
 physical iPad).
 
+## Start and keyboard checks
+
+On launch, check that only “Tastiera” and “Le mie griglie” are offered.
+Open “Tastiera”, type “PALLA BLZ”, correct Z with “Cancella” and enter U.
+Check the double L, the space and the final text. Hold one key and release
+it for one additional letter. Check a missed tap between keys and a drag
+off a key. Verify no system keyboard or app speech. Check wrapping and
+the end of a long message, rotation, both appearances and larger text.
+Use “Inizio”, open “Le mie griglie” and return to the keyboard. The text
+should still be there until the process ends. Check the controls with
+assistive input separately and confirm the layout with the intended user.
+
+For the grid procedures below, choose “Le mie griglie” after each launch.
+Home refers to the grid list.
+
 ## Physical iPad qualification (M1)
 
 The M1 physical gate (V-P1, [INVARIANTS.md](INVARIANTS.md#native-and-physical-ipad))

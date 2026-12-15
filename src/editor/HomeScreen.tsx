@@ -32,6 +32,7 @@ type HomeScreenProps = {
   initialDraft?: GridDraft;
   document: LibraryDocument;
   activity: StoreActivity;
+  onStart: () => void;
   onOpenGrid: (gridId: GridId) => void;
   onEditGrid: (gridId: GridId) => void;
 };
@@ -55,6 +56,7 @@ export function HomeScreen({
   document,
   initialDraft,
   activity,
+  onStart,
   onOpenGrid,
   onEditGrid,
 }: HomeScreenProps) {
@@ -135,6 +137,11 @@ export function HomeScreen({
   return (
     <Screen testID="home-screen">
       <View style={styles.bar}>
+        <Button
+          label={t('start')}
+          disabled={busy || open}
+          onPress={whenIdle(onStart)}
+        />
         <AppText
           variant="title"
           accessibilityRole="header"

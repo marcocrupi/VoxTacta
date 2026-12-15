@@ -76,6 +76,8 @@ Authorities cited:
   picker for new and existing cards.
 - **PO grid mode update** (2026-12-15) adds direct access to editing from
   the open grid and requires a prominent indication of editing (D8).
+- **PO keyboard update** (2026-12-15) replaces the direct opening of the
+  grid list with two choices and adds a minimal large-key keyboard (D3).
 
 Recommendations attached to open decisions come from the Phase 00D exploration.
 They are not approved.
@@ -84,7 +86,8 @@ They are not approved.
 
 A person communicates by selecting cards arranged in grids. VoxTacta speaks the
 selected card's label with a voice on the device, without a network
-connection. Grids and cards are created and changed in the app.
+connection. Grids and cards are created and changed in the app. A separate
+keyboard lets the user write words for someone to read on the screen.
 
 ## MVP scope
 
@@ -97,6 +100,7 @@ Its scope is the planned feature list of AGENTS.md without backup, which PO
 | Capability                                                          | Decisions         | Authority               |
 | ------------------------------------------------------------------- | ----------------- | ----------------------- |
 | Multiple customizable grids with fixed cell positions               | D1, D2, D3        | AGENTS.md, PO 00D.1/DSF |
+| Start screen and large on-screen keyboard                           | D3                | PO keyboard update      |
 | Explicit same-grid card moves and insertion                         | D1, D11           | PO M3A, reorder update  |
 | Letter, word and phrase cards with local images                     | D4, D15 (details) | AGENTS.md               |
 | Offline speech of the selected card's label, in Italian             | D5, D6, D7, D9    | AGENTS.md, PO 00D.1, M1 |
@@ -185,10 +189,17 @@ follow-ups have no authority yet: only the PO can decide them.
 
 ### D3: Grid library and moving between grids
 
-- **Status:** Partly approved. **Authority:** AGENTS.md; PO DSF; PO M2A.
+- **Status:** Partly approved. **Authority:** AGENTS.md, PO DSF, PO M2A and
+  PO keyboard update.
 - **Contract:** multiple customizable grids are an MVP requirement.
+- **Entry (PO keyboard update).** The start screen offers two cards.
+  “Tastiera” opens a minimal keyboard with very large letter keys for
+  writing words. “Le mie griglie” opens the existing grid list, called
+  Home below. The implemented keyboard uses alphabetical order following
+  the PO's latest preference. See [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)
+  for the layout and session behavior.
 - **Library (PO M2A):**
-  - The app opens on Home, "Le mie griglie", which lists every grid with its
+  - Home, "Le mie griglie", lists every grid with its
     name, its dimensions and a preview. Home may scroll; a communication grid
     never does (D14).
   - Grids have a name, which is not an identifier: duplicate names are

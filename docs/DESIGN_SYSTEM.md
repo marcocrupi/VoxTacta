@@ -320,7 +320,17 @@ unchanged.
 The demonstration screen of the DSF and M1, with its synthetic fixtures and
 format buttons, was removed by M2A (PO M2A). The screens are:
 
-- **Home** ("Le mie griglie"): the title and the primary "Nuova griglia"
+- **Start** shows two large buttons. They stack in portrait and narrow
+  windows. In compact windows, the buttons omit their decorative symbols
+  to make room for the labels. “Inizio” returns here from either section.
+- **Keyboard** uses six fixed columns and five rows. A–Z are followed by
+  two double-width keys. “Spazio” separates words and is unavailable at
+  the start or after a space. “Cancella” removes one character per
+  completed press. Holding a key never repeats it. The message wraps and
+  scrolls to the latest input while the keys stay in place. The message
+  survives navigation in memory only. There is no system keyboard, speech
+  or grid edit in this view.
+- **Home** ("Le mie griglie"): "Inizio", the title and the primary "Nuova griglia"
   button, then the grids as tiles in creation order, as many columns as fit
   (tiles at least 300 pt wide, up to four columns), scrolling when needed. A
   tile is one button that opens the grid for communication, named "<name>,
