@@ -9,9 +9,12 @@ ownership, boundaries and native modules. Status labels are defined in
 **Status:** the principles, the modules, the dependency rules, the two native
 modules and the shared grid in `ui` are Approved (PO 00D.1, D17, PO DSF).
 Sections marked Recommended are proposals for the milestone that implements
-them. Implemented so far: `ui` (DSF, [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)), and
-from M1 `speech`, `communicate`, `i18n`, the composition root in `app` with the
-temporary demonstration grid, and the VoxSpeech native module (PO M1).
+them. Implemented so far: `ui` (DSF, [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)),
+from M1 `speech`, `communicate`, `i18n`, the composition root in `app` and the
+VoxSpeech native module (PO M1), and from M2A `library` (without images and
+migrations), `editor` (Home and the basic editor), the screen selection in
+`app` and the document functions of the VoxStorage native module (PO M2A).
+M2A removed the temporary demonstration grid.
 
 ## Principles (Approved)
 
@@ -40,7 +43,7 @@ temporary demonstration grid, and the VoxSpeech native module (PO M1).
 | `library`     | Document types, validation, pure operations, migrations and starter content (D10). The store that loads, commits and publishes the document and collects unused images. `LibraryFiles` and its native adapter. | The durable document and its load state |
 | `speech`      | The D6 policy, the playback state, `Speaker` and its native adapter.                                                                                                                                           | Which card is speaking                  |
 | `communicate` | Communication screen: shows grids and turns card activations into speech requests.                                                                                                                             | Ephemeral UI state                      |
-| `editor`      | Editing screens: creates, changes, moves and deletes grids and cards, and imports images through `library`.                                                                                                    | Unsaved drafts                          |
+| `editor`      | Home, the list of grids, and the editing screens: creates, renames and deletes grids, adds, changes and deletes cards; later moves cards and imports images through `library`.                                 | Unsaved drafts                          |
 | `settings`    | Settings screen. Its content depends on D12 and D14.                                                                                                                                                           | Unsaved drafts                          |
 | `ui`          | Design tokens and shared presentational components, driven by plain props, including the grid geometry and the card grid, which both communication and editing show (PO DSF).                                  | Nothing                                 |
 | `i18n`        | Typed catalog of interface strings and its lookup function. Card labels are user content and never pass through it.                                                                                            | Nothing                                 |
@@ -83,15 +86,23 @@ change must be authorized by a task.
 
 ## State ownership
 
-- **Library document and load state:** the library store, an object with
-  `subscribe` and `getSnapshot` that components read with React's
-  `useSyncExternalStore` (Recommended mechanism). Only the store changes it,
-  and only after successful persistence
-  ([INVARIANTS.md](INVARIANTS.md#persistence-p), P-5).
+- **Library document and load state:** the library store
+  (`src/library/libraryStore.ts`), an object with `subscribe` and
+  `getSnapshot` that components read with React's `useSyncExternalStore`
+  through `LibraryContext.tsx`. Only the store changes it, and only after
+  successful persistence ([INVARIANTS.md](INVARIANTS.md#persistence-p), P-5).
+  Its snapshot is `loading`, `ready` (with the document and an activity:
+  idle, saving or checking a save), `starterFailed`, `recoveryRequired` or
+  `unsupported`. Every command returns an outcome (saved, rejected or not
+  saved with its reason) that the screen that sent it reports.
 - **Playback state:** the speech controller in `speech`, read the same way.
-- **Current screen:** state in the `app` root.
-- **Drafts and other ephemeral UI state:** local state of the feature
-  component.
+- **Current screen:** the route in `app` (`LibraryScreens.tsx`): Home, or a
+  grid opened for communication or editing, by identifier. A grid that no
+  longer exists returns the route to Home. While the library is loading or
+  cannot be used, the load state chooses the screen instead.
+- **Drafts and other ephemeral UI state:** the feature owns the form.
+  During submission the app also holds the submitted draft in memory
+  across recovery screen changes. It never writes draft data to disk.
 
 No component keeps its own copy of durable data and writes it back later.
 Changes are submitted to the store as commands, which apply to the latest
@@ -121,19 +132,28 @@ Shapes, fixed by the milestone that implements them:
   tests run the real policy against the fake (`testing/FakeSpeaker.ts`). The
   controller names requests with ids unique in the JavaScript runtime and
   ignores every event that is not about its current request (S-4).
-- **`LibraryFiles`:** reads the current and the recovery document with results
-  that tell missing from unreadable files; commits a document atomically
-  together with its recovery document; imports an image as an immutable asset;
-  lists and deletes image files; gives an image's display location. JavaScript
-  refers to files by asset identifier and never sends file paths to native
-  code.
+- **`LibraryFiles`** (implemented in M2A without images,
+  `src/library/LibraryFiles.ts`): `readDocuments()` gives each document as
+  missing, unreadable, not text or its text; `writeDocument(kind, text)`
+  replaces one document atomically and reports written, failed or unknown;
+  `preserveDocument(kind, evidenceId)` keeps a damaged document as evidence;
+  `inspectStore()` lists the stored files; `createIdentifier()` gives a new
+  identifier. Every call settles and none rejects; calls run in order on one
+  queue (P-15). The commit protocol, which writes the recovery document and
+  then the current one, is in the store, in TypeScript (principle 6): this
+  replaces the earlier proposal of one native call committing both. M4 adds
+  importing an image as an immutable asset, listing and deleting image files
+  and an image's display location. JavaScript refers to files by kind or asset
+  identifier and never sends file paths to native code. The fake is
+  `testing/FakeLibraryFiles.ts`: in-memory files, a journal of calls, and
+  failures, unknown outcomes, holds and simulated terminations at any step.
 
 ## Native modules (Approved, D17)
 
-| Module       | Responsibility                                                                                                                                                                                                        |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `VoxSpeech`  | Speech synthesis with `AVSpeechSynthesizer`: speak, stop, and completion, cancellation and failure events. Audio session and system interruptions.                                                                    |
-| `VoxStorage` | Reading documents; atomic commit of a document with its recovery document; image import (system picker for the sources D15 approves, orientation, resizing, re-encoding); listing, deleting and locating image files. |
+| Module       | Responsibility                                                                                                                                                                                                                                                        |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `VoxSpeech`  | Speech synthesis with `AVSpeechSynthesizer`: speak, stop, and completion, cancellation and failure events. Audio session and system interruptions.                                                                                                                    |
+| `VoxStorage` | Reading documents; atomic replacement of one document; keeping a damaged document as evidence; listing the stored files (M2A). Image import (system picker for the sources D15 approves, orientation, resizing, re-encoding); deleting and locating image files (M4). |
 
 Both are app-level Turbo Native Modules generated with Codegen, written in
 Swift with the minimal Objective-C++ that Codegen and interoperability require
@@ -142,7 +162,8 @@ Swift with the minimal Objective-C++ that Codegen and interoperability require
 ### VoxSpeech (implemented in M1)
 
 - **Codegen:** `codegenConfig` in `package.json` (library `VoxTactaSpec`,
-  sources in `src/speech`, module `VoxSpeech` with class `VoxSpeech`). The
+  sources in `src`, which Codegen searches for `Native*.ts` files, module
+  `VoxSpeech` with class `VoxSpeech`). The
   specification is `src/speech/NativeVoxSpeech.ts`:
   `speak(requestId, text, language)`, `stop(requestId)` and the event emitter
   `onSpeechEvent` (`{ requestId, type, reason?, error? }`). Its header comment
@@ -181,10 +202,14 @@ Swift with the minimal Objective-C++ that Codegen and interoperability require
 - **Timing (Approved by PO M1.1 for M1):** a request whose start is not
   reported within 5 seconds fails with `startTimeout`; the audio session is
   released 0.3 seconds after the last request ends, so quick successive cards
-  do not duck and restore other audio each time; a failed release is retried
-  after 1 second, at most 3 times per idle period, never while a newer request
-  is in progress and never after invalidation; a request still speaking 120
-  seconds after its start is stopped (to be revisited with D18 in M2).
+  do not duck and restore other audio each time; each release makes up to 3
+  attempts in total (the first and at most 2 retries, 1 second apart), never
+  while a newer request is in progress and never after invalidation. The count
+  starts again with every release, that is after each request ends or a
+  system deactivation is reported. When all 3 attempts fail, the release is
+  abandoned and the session stays active until the next request ends; a
+  request still speaking 120 seconds after its start is stopped (kept by PO
+  M2A with the label limit of D18).
 - **Watchdog (PO M1.1):** from its start until it settles, a request is
   watched by reading the synthesizer's state (`isPaused`, then `isSpeaking`)
   every second (Recommended). Speaking: nothing happens, whatever the length
@@ -222,6 +247,50 @@ Swift with the minimal Objective-C++ that Codegen and interoperability require
   `skipped: a newer engine activated it`, `not retried after invalidation`)
   are logged too; a release is never logged as done without the session call
   succeeding.
+
+### VoxStorage (implemented in M2A)
+
+The document functions only; image functions come with M4.
+
+- **Codegen:** module `VoxStorage` with class `VoxStorage` in the same
+  `codegenConfig`. The specification is `src/library/NativeVoxStorage.ts`:
+  `readDocuments()`, `writeDocument(kind, text)`,
+  `preserveDocument(kind, evidenceId)` and `inspectStore()` return promises
+  that always resolve with a status, and `generateIdentifier()` is
+  synchronous. Its header comment is the native contract. The method is not
+  called `newIdentifier`: an Objective-C method whose name starts with `new`
+  returns a retained object under ARC, which React Native's method
+  invocation would leak.
+- **Files** (`ios/VoxTacta/Native/VoxStorage/`): `VoxStorage.mm`, the
+  Objective-C++ TurboModule that only forwards calls; `VoxStorageSystem.swift`,
+  the `VoxStorageNative` facade with the storage queue, the logs and the
+  Debug-only fault injection; `VoxStorageEngine.swift`, the file operations
+  with POSIX calls in Foundation only, which the `VoxTactaTests` unit tests run
+  in a temporary directory.
+- **Ordering:** one serial queue (`it.marcocrupi.voxtacta.storage`) and one
+  engine for the whole process, shared by every module instance, so that a
+  JavaScript reload cannot run storage calls in parallel and a read always
+  follows the calls made before it (P-15). An uncertain rename or flush
+  leaves a pending directory synchronization in this engine. Until that
+  barrier succeeds, a read returns both documents as unreadable. A timeout
+  does not cancel native work.
+- **Results:** the native rules for missing and unreadable files, confirmed
+  and unknown outcomes and the steps of a write are in
+  [DATA_MODEL.md](DATA_MODEL.md#native-write). The JavaScript adapter
+  (`nativeLibraryFiles.ts`) checks every payload, maps anything unexpected to
+  the conservative result (unreadable, unknown, a failed listing), and treats
+  a call that does not answer within 30 seconds the same way. Without the
+  native module (as in Jest), reads are unreadable and every write fails.
+- **Logs:** subsystem `it.marcocrupi.voxtacta`, category `VoxStorage`: the
+  operation, the document kind, the result, the failing step with its system
+  error name (for example `write current unknown rename EIO`) and sizes,
+  never the content of a document or a file name from the image directory.
+- **Fault injection** (Debug builds only, PO M2A): the environment variable
+  `VOXTACTA_STORAGE_FAULT` makes one write or preservation fail with an
+  error, or terminate the process, before a chosen step
+  ([TESTING.md](TESTING.md#storage-fault-injection-debug-only)). The code is
+  compiled only under `DEBUG`, so a Release build contains neither the hook
+  nor the variable's name.
 
 ### Speech audio
 
@@ -265,17 +334,29 @@ its audible behavior is Unverified until the physical iPad qualification
 
 ## Runtime flows (Recommended)
 
-- **Startup:** `app` shows a loading state while the library store reads the
-  stored documents. Then, by load state
-  ([DATA_MODEL.md](DATA_MODEL.md#reading)): communication screen; starter grid
-  committed first; or a recovery screen whose content is open (D11).
+- **Startup** (implemented in M2A): `app` shows a loading state while the
+  library store reads the stored documents. Then, by library state
+  ([DATA_MODEL.md](DATA_MODEL.md#library-states)): Home; the starter grid
+  committed first, then Home; or a screen that explains the problem and
+  offers Retry and, when possible, a confirmed restore
+  (`LibraryProblemScreen.tsx`, [DATA_MODEL.md](DATA_MODEL.md#recovery-actions)).
+- **Navigation** (implemented in M2A, without a library, ADR-0002): Home
+  opens a grid for communication or editing. A communication grid fills the
+  screen, with one compact control back to Home; leaving it unmounts the
+  communication screen, which cancels speech and clears its transient error. A new grid
+  opens in the editor after it is created.
 - **Card activation:** `communicate` asks the speech controller to speak the
   card. The controller applies D6 and calls `Speaker`; settlement updates the
   playback state.
-- **Change:** `editor` sends a command to the library store. The store queues
-  it, applies the pure operation, validates and commits through `LibraryFiles`,
-  then publishes on success or reports the failure
-  ([DATA_MODEL.md](DATA_MODEL.md#commit-protocol)).
+- **Change** (implemented in M2A): `editor` checks a draft, then sends a
+  command to the library store. The store queues it, applies the pure
+  operation, validates and commits through `LibraryFiles`, then publishes on
+  success or reports the failure
+  ([DATA_MODEL.md](DATA_MODEL.md#commit-protocol)). The sheet reads delivered text
+  synchronously and locks submission before scheduling a render. The editor
+  hands the submitted draft to `LibraryScreens` while the store retains the
+  exact before and attempted documents. This survives replacement of the
+  sheet by recovery. Only confirmed non-application resumes the form.
 
 ## Interface strings
 
@@ -291,15 +372,15 @@ Each directory is created by the milestone that first needs it.
 
 ```text
 App.tsx                re-exports the app root; index.js is unchanged
-src/app/               composition root and screen selection
-src/app/demo/          demonstration screen and synthetic fixtures; kept by PO M1
-                       until a later milestone replaces them
-src/library/           types, validation, operations, migrations, starter content,
-                       store, LibraryFiles and the VoxStorage Codegen specification
+src/app/               composition root, screen selection and the library problem screen
+src/library/           types, limits, validation, operations, starter content, load
+                       states, store and its React context, LibraryFiles, its native
+                       adapter, the VoxStorage Codegen specification and the Jest fake
+                       (migrations from the first schema change)
 src/speech/            speech controller, Speaker, its native adapter, the
                        VoxSpeech Codegen specification and the Jest fake
 src/communicate/       communication screen
-src/editor/
+src/editor/            Home, the editor and their sheets
 src/settings/
 src/ui/                tokens, grid geometry, label sizing, shared components
 src/i18n/              string catalog and lookup

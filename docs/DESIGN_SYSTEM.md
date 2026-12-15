@@ -10,8 +10,10 @@ the properties it must keep are UI-1 to UI-7 in
 **Status:** implemented by the Design System Foundation (DSF) on 2026-12-11
 and refined by DSF.1 the same day (fit-to-screen grids, adaptive card
 typography), and visually approved by the PO. M1 added the speaking state and
-the notice (D9, PO M1). The rules below follow D14 (Approved, PO DSF, revised
-by PO DSF.1). Values marked Recommended can be refined by an authorized task
+the notice (D9, PO M1). M2A added the surface and border colors, the
+components of Home and the editor, and actionable empty cells in the editor
+(PO M2A); it removed the demonstration screen. The rules below follow D14
+(Approved, PO DSF, revised by PO DSF.1). Values marked Recommended can be refined by an authorized task
 that keeps D14 and the invariants.
 
 ## Principles
@@ -48,7 +50,9 @@ they replace only the card group and must keep the label contrast below.
 | `app.onAccent`         | Text on an accent fill                  | `#FFFFFF` | `#0B2224` |
 | `app.accentPressed`    | Pressed control fill                    | `#DCEDED` | `#17393B` |
 | `app.accentStrong`     | Pressed selected control fill           | `#12585C` | `#4AA7AA` |
-| `app.notice`           | Outline of a notice (a speech error)    | `#B3261E` | `#F2B8B5` |
+| `app.notice`           | Notice outline, error text, destructive | `#B3261E` | `#F2B8B5` |
+| `app.surface`          | Grid tile, text field, raised area      | `#FFFFFF` | `#1B2829` |
+| `app.border`           | Outline of a surface or a text field    | `#6F8A8B` | `#6B8A8B` |
 | `card.surface`         | Card fill                               | `#FFFFFF` | `#1B2829` |
 | `card.label`           | Card label                              | `#102A2B` | `#F1F7F7` |
 | `card.border`          | Card outline                            | `#6F8A8B` | `#6B8A8B` |
@@ -64,7 +68,9 @@ they replace only the card group and must keep the label contrast below.
 Computed with the WCAG 2.x relative luminance formula, as a measurement and
 not as a compliance claim. Targets: at least 4.5:1 for every text pair (D14)
 and, as an engineering choice, at least 3:1 for the boundaries of controls and
-cards. The empty-cell outline is decorative: an empty cell has no action.
+cards. The empty-cell outline of a communication grid is decorative: there an
+empty cell has no action. In the editor an empty cell is a control, outlined
+with `card.border` (3.40:1 on the background).
 `src/ui/__tests__/tokens.test.ts` recomputes these ratios and fails when a pair
 falls below its target.
 
@@ -87,6 +93,15 @@ falls below its target.
 | `app.notice` on `app.background` (boundary)          | 6.01:1  | 10.39:1 |
 | `app.accent` on `app.background` (button boundary)   | 5.73:1  | 8.25:1  |
 | `card.emptyBorder` on `app.background` (decorative)  | 1.81:1  | 2.07:1  |
+| `app.textPrimary` on `app.surface`                   | 15.13:1 | 13.09:1 |
+| `app.textSecondary` on `app.surface`                 | 7.63:1  | 7.38:1  |
+| `app.accent` on `app.surface` (button label)         | 6.23:1  | 7.07:1  |
+| `app.notice` on `app.background` (error text)        | 6.01:1  | 10.39:1 |
+| `app.notice` on `app.surface` (error text, outline)  | 6.54:1  | 8.90:1  |
+| `app.notice` on `app.accentPressed` (pressed label)  | 5.41:1  | 7.30:1  |
+| `app.border` on `app.background` (boundary)          | 3.40:1  | 4.76:1  |
+| `app.border` on `app.surface` (boundary)             | 3.69:1  | 4.08:1  |
+| `app.textSecondary` on `app.background` (disabled)   | 7.02:1  | 8.61:1  |
 
 Images inside cards are not measured: their content is the user's. The pressed
 and speaking states are shown by a change of fill, outline and label color,
@@ -220,13 +235,18 @@ card was exposed by iOS as an unnamed element next to it.
 
 ## Components
 
-| Component           | Purpose and semantics                                                                                                                                                                                                                                                                                                                                          |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Screen`            | Full-screen container: theme background, safe-area insets plus the screen margin.                                                                                                                                                                                                                                                                              |
-| `AppText`           | Screen text in a typography variant and tone, with its Dynamic Type ramp.                                                                                                                                                                                                                                                                                      |
-| `Button`            | Application control: role `button`, optional `accessibilityLabel` and hint, `selected` state exposed only when given; minimum 48 × 44 pt.                                                                                                                                                                                                                      |
-| `CommunicationCard` | One button named by its label. A text-only card centers its label; an image card shows a decorative local image above the label (hidden from assistive technology, `resizeMode="contain"`, ignores Smart Invert). Activates on a completed press (`onPress`). Pressed and speaking states: fill, outline, label color.                                         |
-| `CardGrid`          | A grid of fixed coordinates filling its measured area, with label sizing from the cells. Cards are read in row-major order; empty cells are visible dashed outlines hidden from assistive technology. Invalid cards (outside the grid, on an occupied cell, repeated key) are rejected with an error, never hidden. `speakingCardKey` names the speaking card. |
+| Component           | Purpose and semantics                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Screen`            | Full-screen container: theme background, safe-area insets plus the screen margin.                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `AppText`           | Screen text in a typography variant and tone, with its Dynamic Type ramp.                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `Button`            | Application control: role `button`, optional `accessibilityLabel` and hint, `selected` state exposed only when given; minimum 48 × 44 pt. `emphasis="primary"` fills it with the accent (the main action of a screen or sheet); `tone="destructive"` uses the notice color; `disabled` dims it and exposes the disabled state.                                                                                                                                                                                                      |
+| `CommunicationCard` | One button named by its label, with an optional hint (the editor's). A text-only card centers its label; an image card shows a decorative local image above the label (hidden from assistive technology, `resizeMode="contain"`, ignores Smart Invert). Activates on a completed press (`onPress`). Pressed and speaking states: fill, outline, label color.                                                                                                                                                                        |
+| `CardGrid`          | A grid of fixed coordinates filling its measured area, with label sizing from the cells. Cards are read in row-major order; empty cells are visible dashed outlines hidden from assistive technology. With `emptyCell` (the editor), each empty cell is instead a button named by its row and column, with a visible "+ Aggiungi", read in row-major order with the cards. Invalid cards (outside the grid, on an occupied cell, repeated key) are rejected with an error, never hidden. `speakingCardKey` names the speaking card. |
+| `GridPreview`       | A small, decorative picture of a grid on Home: its cells, cards and empty cells in place, labels on at most two lines at a fixed small size. Hidden from assistive technology; the tile that contains it names the grid.                                                                                                                                                                                                                                                                                                            |
+| `Sheet`             | A form sheet over the screen for a draft, in every orientation, with a title (header), an optional subtitle, scrolling content and its actions at the end. Not dismissed by a swipe: only its own buttons close it.                                                                                                                                                                                                                                                                                                                 |
+| `TextField`         | A labelled text input, single line or multiline, uncontrolled to avoid writing stale text over newer input. An error outlines it in the notice color, shows the message under it, sets it as the input's hint and announces it. No maximum length: a text over its limit is refused, never cut.                                                                                                                                                                                                                                     |
+| `Stepper`           | A number between bounds with "−" and "+" buttons named for what they change, disabled at the bounds; the value is read with its meaning.                                                                                                                                                                                                                                                                                                                                                                                            |
+| `Notice`            | A short bordered message: an error (notice outline, `alert` role, announced) or a status (border outline, not announced).                                                                                                                                                                                                                                                                                                                                                                                                           |
 
 `ui` takes plain values and imports no VoxTacta feature module
 ([ARCHITECTURE.md](ARCHITECTURE.md#dependency-direction-approved)).
@@ -238,24 +258,45 @@ fill, outline and label color, and nothing moves on its own, so Reduce Motion is
 construction (D14). A future animation must check Reduce Motion before it
 runs.
 
-## Demonstration screen (temporary)
+## Screens (M2A)
 
-`src/app/demo/` shows a synthetic Italian demonstration grid in three formats
-(2 × 3, 4 × 6, 6 × 6) with text-only cards, image cards and empty cells,
-chosen with three compact buttons whose visible text is the format and whose
-accessible name is the full description (from the `i18n` catalog). There is
-no title or description: the grid takes the screen. Since M1 it is the
-communication screen (`src/communicate/`) with these fixtures: its cards
-speak their labels, and nothing is imported, edited or stored. Its data and
-images are first-party synthetic fixtures, separate from future production
-data. PO M1 keeps it until a later milestone replaces it.
+The demonstration screen of the DSF and M1, with its synthetic fixtures and
+format buttons, was removed by M2A (PO M2A). The screens are:
+
+- **Home** ("Le mie griglie"): the title and the primary "Nuova griglia"
+  button, then the grids as tiles in creation order, as many columns as fit
+  (tiles at least 300 pt wide, up to four columns), scrolling when needed. A
+  tile is one button that opens the grid for communication, named "<name>,
+  <rows>, <columns>, <cards>"; it shows the preview, the whole name and the
+  dimensions, followed by the buttons Modifica, Rinomina and Elimina (in the
+  notice color), named with the grid's name. With no grid, Home says so and
+  offers "Nuova griglia".
+- **Communication:** the grid fills the screen as before (D14), with a
+  compact "Le mie griglie" button at the start of the bar above it; no title.
+- **Editor:** "Le mie griglie", the grid's name and dimensions, one line of
+  instructions, then the grid with actionable empty cells. A card or an empty
+  cell opens a sheet; nothing is spoken.
+- **Sheets:** new grid (name, rows and columns with steppers, an empty
+  preview), rename, new card and edit card (a multiline label with a help
+  line, and "Elimina la carta" when editing). The primary action is the last
+  button; buttons are disabled while a save runs or is being checked, and
+  the reason is shown. Deletions ask for confirmation in a system alert.
+- **Loading and problem screens:** a short loading text; when the library
+  cannot be used, a title, what was found, the sentence that nothing is
+  deleted or replaced without confirmation, and the actions (Riprova, and
+  "Ripristina la copia di sicurezza" when safe). During reconciliation the
+  draft text remains selectable. Retry verifies storage. A conflicting
+  library requires an explicit choice to abandon the edit and reopen the
+  stored grids. No action silently recreates an entity.
 
 ### Speech error notice
 
-A speech failure shows an Italian message in the bar above the grid, next to
-the format buttons, never over the grid: a bordered box (`app.notice`
+A speech failure shows an Italian message in the bar above the grid, after
+the "Le mie griglie" button, never over the grid: a bordered box (`app.notice`
 outline, screen text) with the `alert` role, announced to VoiceOver each time
-a failure happens. It stays until a later request starts speaking. The
+a failure happens. It stays until a later request starts speaking or the
+user leaves communication. A new visit starts without an error, even on the
+same grid. The
 messages are in the `i18n` catalog: no Italian voice (with where to add one),
 audio unavailable, and a generic failure. The generic message is also shown
 when the app ends speech whose end the device did not report, or that was
@@ -263,7 +304,7 @@ still going at the ceiling (D6, PO M1.1): it never suggests that the card was
 spoken.
 
 The message wraps and is never truncated. When it needs more height than the
-format buttons, the bar grows and the grid fits the space left, keeping every
+button, the bar grows and the grid fits the space left, keeping every
 card in its row and column with smaller cells, until the notice goes away.
 PO M1.1 keeps this behavior and the three messages for M1; a fixed notice
 area that avoids the change of size remains possible in a later task. The
@@ -283,6 +324,12 @@ physical qualification records how much the grid shrinks
   and multitasking on a physical iPad. ROADMAP.md assigns them to M1 and M6.
 - The speaking state was inspected on the simulator in the light appearance
   only; the dark speaking colors are measured and tested in Jest.
+- M2A: Home, the editor, the sheets, the recovery screens and communication
+  were inspected on the simulator (iPad (A16), iOS 27.0) in portrait and
+  landscape, light and dark. Not inspected yet: the largest accessibility
+  text sizes and narrow windows for Home and the editor, and every
+  assistive technology on a device
+  ([TESTING.md](TESTING.md#physical-ipad-qualification-m2a)).
 - **Readability is not guaranteed in every cell.** To keep every label whole
   and inside its cell, the grid shrinks it as far as needed, with no minimum
   readable size. A very long word in a small cell, many lines in a flat cell,

@@ -1,0 +1,349 @@
+/**
+ * The grid editor with the real library store over the in-memory
+ * LibraryFiles: cards added, changed and deleted at fixed cells, with stable
+ * identities, confirmed deletion and the outcome of every save. The editor
+ * has no speech provider: it never speaks (the app test checks it too).
+ *
+ * @format
+ */
+
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  userEvent,
+  waitFor,
+} from '@testing-library/react-native';
+import { Alert, type AlertButton } from 'react-native';
+import { t } from '../../i18n';
+import { LibraryProvider, useLibrarySnapshot } from '../../library/LibraryContext';
+import { LibraryStore } from '../../library/libraryStore';
+import { MAX_CARD_LABEL_LENGTH } from '../../library/limits';
+import { FakeLibraryFiles, textFile } from '../../library/testing/FakeLibraryFiles';
+import { idNumber, sampleDocument } from '../../library/testing/fixtures';
+import type { Grid, LibraryDocument } from '../../library/types';
+import { parseDocumentText, serializeDocument } from '../../library/validation';
+import { EditorScreen } from '../EditorScreen';
+
+const alert = jest.spyOn(Alert, 'alert');
+
+beforeEach(() => {
+  alert.mockReset();
+  alert.mockImplementation(() => {});
+});
+
+const CASA = idNumber(1);
+
+function stored(files: FakeLibraryFiles): LibraryDocument {
+  const file = files.files.current;
+  if (file.kind !== 'text') {
+    throw new Error(`current document is ${file.kind}`);
+  }
+  const parsed = parseDocumentText(file.text);
+  if (parsed.state !== 'VALID') {
+    throw new Error(`current document is ${parsed.state}`);
+  }
+  return parsed.document;
+}
+
+function storedGrid(files: FakeLibraryFiles): Grid {
+  const found = stored(files).grids.find(g => g.id === CASA);
+  if (!found) {
+    throw new Error('grid not stored');
+  }
+  return found;
+}
+
+function writes(files: FakeLibraryFiles) {
+  return files.journal.filter(entry => entry.startsWith('write'));
+}
+
+async function renderEditor() {
+  const files = new FakeLibraryFiles();
+  const text = serializeDocument(sampleDocument());
+  files.files.current = textFile(text);
+  files.files.recovery = textFile(text);
+  const store = new LibraryStore(files);
+  const onDone = jest.fn();
+  function Harness() {
+    const snapshot = useLibrarySnapshot();
+    if (snapshot.status !== 'ready') {
+      return null;
+    }
+    const grid = snapshot.document.grids.find(g => g.id === CASA);
+    return grid ? (
+      <EditorScreen grid={grid} activity={snapshot.activity} onDone={onDone} />
+    ) : null;
+  }
+  store.start();
+  await render(
+    <LibraryProvider store={store}>
+      <Harness />
+    </LibraryProvider>,
+  );
+  await screen.findByRole('header', { name: 'Casa' });
+  await fireEvent.layout(screen.getByTestId('editor-grid'), {
+    width: 1200,
+    height: 700,
+  });
+  return { files, store, onDone };
+}
+
+function emptyCell(row: number, column: number) {
+  return screen.getByRole('button', {
+    name: t('emptyCellName')(row + 1, column + 1),
+  });
+}
+
+function lastAlert() {
+  const call = alert.mock.calls.at(-1);
+  if (!call) {
+    throw new Error('no confirmation was asked');
+  }
+  const [title, message, buttons] = call;
+  return { title, message, buttons: (buttons ?? []) as AlertButton[] };
+}
+
+async function answerAlert(text: string) {
+  const button = lastAlert().buttons.find(b => b.text === text);
+  if (!button) {
+    throw new Error(`no "${text}" button`);
+  }
+  await act(async () => {
+    button.onPress?.();
+  });
+}
+
+test('shows the grid name and size, its cards by label and its empty cells as places to add a card', async () => {
+  await renderEditor();
+
+  expect(screen.getByText(t('gridSize')(2, 3))).toBeOnTheScreen();
+  expect(screen.getByText(t('editorInstructions'))).toBeOnTheScreen();
+  // The grid's cells, after the back button (named by its visible text).
+  const [back, ...cells] = screen.getAllByRole('button');
+  expect(back).toHaveAccessibleName(t('backToHome'));
+  const names = cells.map(button => button.props.accessibilityLabel);
+  expect(names).toEqual([
+    'Sì',
+    t('emptyCellName')(1, 2),
+    'Ho bisogno di una pausa',
+    t('emptyCellName')(2, 1),
+    'No',
+    t('emptyCellName')(2, 3),
+  ]);
+  expect(screen.getByRole('button', { name: 'Sì' })).toHaveProp('accessibilityHint', 
+    t('editCardHint'),
+  );
+  expect(emptyCell(0, 1)).toHaveProp('accessibilityHint', t('emptyCellHint'));
+});
+
+test('a card added to an empty cell is saved at that cell with a new identity', async () => {
+  const user = userEvent.setup();
+  const { files } = await renderEditor();
+
+  await user.press(emptyCell(1, 2));
+  expect(screen.getByRole('header', { name: t('newCardTitle') })).toBeOnTheScreen();
+  expect(screen.getByText(t('cellPosition')(2, 3))).toBeOnTheScreen();
+  await user.type(screen.getByLabelText(t('cardLabelField')), 'Acqua');
+  await user.press(screen.getByRole('button', { name: t('addAction') }));
+
+  expect(await screen.findByRole('button', { name: 'Acqua' })).toBeOnTheScreen();
+  expect(
+    screen.queryByRole('header', { name: t('newCardTitle') }),
+  ).not.toBeOnTheScreen();
+  const added = storedGrid(files).cards.find(c => c.label === 'Acqua');
+  expect(added).toMatchObject({ row: 1, column: 2, imageId: null });
+  const before = sampleDocument().grids[0].cards.map(c => c.id);
+  expect(before).not.toContain(added?.id);
+  expect(storedGrid(files).cards.filter(c => before.includes(c.id))).toEqual(
+    sampleDocument().grids[0].cards,
+  );
+});
+
+test('a letter, a word and a phrase are all cards with a label (D4)', async () => {
+  const user = userEvent.setup();
+  const { files } = await renderEditor();
+
+  for (const [row, column, label] of [
+    [0, 1, 'A'],
+    [1, 0, 'Vorrei uscire in giardino con te'],
+  ] as const) {
+    await user.press(emptyCell(row, column));
+    await user.type(screen.getByLabelText(t('cardLabelField')), label);
+    await user.press(screen.getByRole('button', { name: t('addAction') }));
+    expect(await screen.findByRole('button', { name: label })).toBeOnTheScreen();
+  }
+
+  expect(storedGrid(files).cards).toHaveLength(5);
+});
+
+test('changing a card changes its label only: same identity, same cell', async () => {
+  const user = userEvent.setup();
+  const { files } = await renderEditor();
+
+  await user.press(screen.getByRole('button', { name: 'Sì' }));
+  expect(screen.getByRole('header', { name: t('editCardTitle') })).toBeOnTheScreen();
+  const field = screen.getByLabelText(t('cardLabelField'));
+  expect(field).toHaveDisplayValue('Sì');
+  await user.clear(field);
+  await user.type(field, 'Sì, grazie');
+  await user.press(screen.getByRole('button', { name: t('saveAction') }));
+
+  expect(await screen.findByRole('button', { name: 'Sì, grazie' })).toBeOnTheScreen();
+  expect(storedGrid(files).cards).toContainEqual({
+    id: idNumber(2),
+    label: 'Sì, grazie',
+    row: 0,
+    column: 0,
+    imageId: null,
+  });
+});
+
+test('deleting a card asks first; cancelling keeps it, confirming leaves an empty cell', async () => {
+  const user = userEvent.setup();
+  const { files } = await renderEditor();
+
+  await user.press(screen.getByRole('button', { name: 'No' }));
+  await user.press(screen.getByRole('button', { name: t('deleteCardAction') }));
+
+  const { title, message, buttons } = lastAlert();
+  expect(title).toBe(t('deleteCardTitle'));
+  expect(message).toBe(t('deleteCardBody')('No'));
+  expect(buttons).toEqual([
+    expect.objectContaining({ text: t('cancel'), style: 'cancel' }),
+    expect.objectContaining({ text: t('deleteAction'), style: 'destructive' }),
+  ]);
+  await answerAlert(t('cancel'));
+  expect(writes(files)).toEqual([]);
+  expect(screen.getByLabelText(t('cardLabelField'))).toHaveDisplayValue('No');
+
+  await user.press(screen.getByRole('button', { name: t('deleteCardAction') }));
+  await answerAlert(t('deleteAction'));
+
+  expect(await screen.findByRole('button', { name: t('emptyCellName')(2, 2) })).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'No' })).not.toBeOnTheScreen();
+  expect(storedGrid(files).cards.map(c => c.id)).not.toContain(idNumber(4));
+  expect(storedGrid(files).cards).toHaveLength(2);
+});
+
+test('a blank label is refused with a message; nothing is written', async () => {
+  const user = userEvent.setup();
+  const { files } = await renderEditor();
+
+  await user.press(emptyCell(0, 1));
+  await user.type(screen.getByLabelText(t('cardLabelField')), '  ');
+  await user.press(screen.getByRole('button', { name: t('addAction') }));
+
+  expect(screen.getByText(t('cardLabelBlank'))).toBeOnTheScreen();
+  expect(writes(files)).toEqual([]);
+});
+
+test('a label over the limit is refused and kept in full', async () => {
+  const { files } = await renderEditor();
+  const user = userEvent.setup();
+  const long = 'parola '.repeat(80).trim() + ' finale';
+
+  await user.press(emptyCell(0, 1));
+  // Typing 500 characters one by one is slow: change the text at once.
+  await fireEvent.changeText(screen.getByLabelText(t('cardLabelField')), long);
+  await user.press(screen.getByRole('button', { name: t('addAction') }));
+
+  expect(long.length).toBeGreaterThan(MAX_CARD_LABEL_LENGTH);
+  expect(
+    screen.getByText(t('cardLabelTooLong')(MAX_CARD_LABEL_LENGTH)),
+  ).toBeOnTheScreen();
+  expect(screen.getByLabelText(t('cardLabelField'))).toHaveDisplayValue(long);
+  expect(writes(files)).toEqual([]);
+});
+
+test('a label at the limit is saved in full', async () => {
+  const { files } = await renderEditor();
+  const user = userEvent.setup();
+  const label = 'a'.repeat(MAX_CARD_LABEL_LENGTH);
+
+  await user.press(emptyCell(0, 1));
+  await fireEvent.changeText(screen.getByLabelText(t('cardLabelField')), label);
+  await user.press(screen.getByRole('button', { name: t('addAction') }));
+
+  await waitFor(() => expect(storedGrid(files).cards).toHaveLength(4));
+  expect(storedGrid(files).cards.map(c => c.label)).toContain(label);
+});
+
+test('cancelling discards the draft on request and writes nothing', async () => {
+  const user = userEvent.setup();
+  const { files } = await renderEditor();
+
+  await user.press(screen.getByRole('button', { name: 'Sì' }));
+  await user.type(screen.getByLabelText(t('cardLabelField')), ' forse');
+  await user.press(screen.getByRole('button', { name: t('cancel') }));
+
+  expect(
+    screen.queryByRole('header', { name: t('editCardTitle') }),
+  ).not.toBeOnTheScreen();
+  expect(writes(files)).toEqual([]);
+  expect(screen.getByRole('button', { name: 'Sì' })).toBeOnTheScreen();
+});
+
+test('a failed save keeps the sheet open with the draft and says so', async () => {
+  const user = userEvent.setup();
+  const { files } = await renderEditor();
+  files.planWrite('current', { result: 'failed' });
+
+  await user.press(emptyCell(0, 1));
+  await user.type(screen.getByLabelText(t('cardLabelField')), 'Acqua');
+  await user.press(screen.getByRole('button', { name: t('addAction') }));
+
+  expect(await screen.findByText(t('saveFailed'))).toBeOnTheScreen();
+  expect(screen.getByLabelText(t('cardLabelField'))).toHaveDisplayValue('Acqua');
+  expect(screen.getByRole('header', { name: t('newCardTitle') })).toBeOnTheScreen();
+  expect(storedGrid(files).cards).toHaveLength(3);
+});
+
+test('a deletion whose outcome is unknown and not applied keeps the card and says so', async () => {
+  const user = userEvent.setup();
+  const { files } = await renderEditor();
+  files.planWrite('current', { result: 'unknown', applied: false });
+
+  await user.press(screen.getByRole('button', { name: 'No' }));
+  await user.press(screen.getByRole('button', { name: t('deleteCardAction') }));
+  await answerAlert(t('deleteAction'));
+
+  expect(await screen.findByText(t('saveNotApplied'))).toBeOnTheScreen();
+  expect(storedGrid(files).cards).toHaveLength(3);
+});
+
+test('while a save is checked, the editor says so and no change can start', async () => {
+  const user = userEvent.setup();
+  const { files } = await renderEditor();
+  files.planWrite('current', { result: 'unknown', applied: true });
+  await user.press(emptyCell(0, 1));
+  await user.type(screen.getByLabelText(t('cardLabelField')), 'Acqua');
+  files.hold();
+
+  await user.press(screen.getByRole('button', { name: t('addAction') }));
+  await waitFor(() => expect(files.waitingCalls).toBe(1));
+  await act(async () => {
+    files.release();
+  });
+
+  expect(await screen.findByText(t('checkingSave'))).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: t('addAction') })).toBeDisabled();
+
+  await act(async () => {
+    files.resume();
+  });
+  expect(await screen.findByRole('button', { name: 'Acqua' })).toBeOnTheScreen();
+  expect(screen.queryByText(t('checkingSave'))).not.toBeOnTheScreen();
+});
+
+test('"Le mie griglie" leaves the editor', async () => {
+  const user = userEvent.setup();
+  const { onDone } = await renderEditor();
+
+  const back = screen.getByRole('button', { name: t('backToHome') });
+  expect(back).toHaveProp('accessibilityHint', t('backToHomeHint'));
+  await user.press(back);
+
+  expect(onDone).toHaveBeenCalledTimes(1);
+});

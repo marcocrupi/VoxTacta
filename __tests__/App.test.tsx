@@ -1,184 +1,378 @@
 /**
+ * The composition root with the in-memory Speaker and LibraryFiles: startup
+ * by load state, navigation between Home, communication and the editor,
+ * speech on screen changes, and the screens for stored data that cannot be
+ * used. Native speech and storage are verified on the simulator and on a
+ * device (docs/TESTING.md).
+ *
  * @format
  */
 
 import {
+  act,
   fireEvent,
   render,
   screen,
   userEvent,
+  waitFor,
 } from '@testing-library/react-native';
-import { StyleSheet, useColorScheme } from 'react-native';
+import { AccessibilityInfo, Alert, StyleSheet, useColorScheme, type AlertButton } from 'react-native';
 import VoxTactaApp from '../App';
 import { App } from '../src/app/App';
-import { demoGrids } from '../src/app/demo/demoGrids';
 import { t } from '../src/i18n';
+import { STARTER_GRID_NAME } from '../src/library/starter';
+import {
+  FakeLibraryFiles,
+  textFile,
+} from '../src/library/testing/FakeLibraryFiles';
+import { card, grid, sampleDocument } from '../src/library/testing/fixtures';
+import type { LibraryDocument } from '../src/library/types';
+import {
+  parseDocumentText,
+  serializeDocument,
+} from '../src/library/validation';
+import { createNativeSpeaker } from '../src/speech/nativeSpeaker';
 import { FakeSpeaker } from '../src/speech/testing/FakeSpeaker';
 import { themes, typography } from '../src/ui/tokens';
 
 const mockedColorScheme = jest.mocked(useColorScheme);
+const alert = jest.spyOn(Alert, 'alert');
+
+beforeEach(() => {
+  alert.mockReset();
+  alert.mockImplementation(() => {});
+});
 
 afterEach(() => {
   mockedColorScheme.mockReset();
   mockedColorScheme.mockReturnValue('light');
 });
 
-function demoGrid(rows: number, columns: number) {
-  const grid = demoGrids.find(
-    candidate => candidate.rows === rows && candidate.columns === columns,
-  );
-  if (!grid) {
-    throw new Error(`No ${rows} x ${columns} demonstration grid`);
+function storedFiles(document: LibraryDocument = sampleDocument()) {
+  const files = new FakeLibraryFiles();
+  files.files.current = textFile(serializeDocument(document));
+  files.files.recovery = textFile(serializeDocument(document));
+  return files;
+}
+
+function stored(files: FakeLibraryFiles): LibraryDocument {
+  const file = files.files.current;
+  if (file.kind !== 'text') {
+    throw new Error(`current document is ${file.kind}`);
   }
-  return grid;
+  const parsed = parseDocumentText(file.text);
+  if (parsed.state !== 'VALID') {
+    throw new Error(`current document is ${parsed.state}`);
+  }
+  return parsed.document;
 }
 
-/** The app with the in-memory Speaker. */
-async function renderApp(speaker = new FakeSpeaker()) {
-  const view = await render(<App speaker={speaker} />);
-  return { speaker, ...view };
+function writes(files: FakeLibraryFiles) {
+  return files.journal.filter(
+    entry => entry.startsWith('write') || entry.startsWith('preserve'),
+  );
 }
 
-// The grid lays its cells out in the area it measures; Jest has no layout
-// engine, so the tests report a landscape content area.
-async function measureGrid() {
-  await fireEvent.layout(screen.getByTestId('communication-grid'), {
+async function renderApp({
+  files = storedFiles(),
+  speaker = new FakeSpeaker(),
+}: { files?: FakeLibraryFiles; speaker?: FakeSpeaker } = {}) {
+  const view = await render(<App speaker={speaker} files={files} />);
+  return { files, speaker, view };
+}
+
+async function findHome() {
+  return screen.findByRole('header', { name: t('homeTitle') });
+}
+
+function tileName(name: string, rows: number, columns: number, cards: number) {
+  return `${name}, ${t('gridSize')(rows, columns)}, ${t('cardCount')(cards)}`;
+}
+
+// Jest has no layout engine: the tests report a landscape content area.
+async function measure(testID: string) {
+  await fireEvent.layout(screen.getByTestId(testID), {
     width: 1300,
     height: 800,
   });
 }
 
-test('renders the communication screen with the demonstration grids instead of the starter screen', async () => {
-  await render(<VoxTactaApp />);
-
-  // getBy* fails on zero or multiple matches: the screen renders exactly once.
-  expect(screen.getByTestId('communication-screen')).toBeOnTheScreen();
-  expect(
-    screen.getByRole('button', {
-      name: 'Griglia di prova: 4 righe, 6 colonne',
-    }),
-  ).toBeOnTheScreen();
-  expect(screen.queryByText('Welcome to React Native')).not.toBeOnTheScreen();
-});
-
-test('gives the grid the screen: no title, description or label above it', async () => {
-  await renderApp();
-
-  expect(screen.queryByRole('header')).not.toBeOnTheScreen();
-  expect(screen.queryByText('VoxTacta')).not.toBeOnTheScreen();
-  expect(screen.queryByText(/Anteprima del design/)).not.toBeOnTheScreen();
-  expect(screen.queryByText('Griglia di prova')).not.toBeOnTheScreen();
-  // The only controls besides the cards are the three format buttons, whose
-  // visible text is the format alone.
-  for (const format of ['2 × 3', '4 × 6', '6 × 6']) {
-    expect(screen.getByText(format)).toBeOnTheScreen();
-  }
-});
-
-test('shows the 4 x 6 grid with text cards, image cards and empty cells', async () => {
-  const grid = demoGrid(4, 6);
-  await renderApp();
-  await measureGrid();
-
-  expect(
-    screen.getByRole('button', {
-      name: 'Griglia di prova: 4 righe, 6 colonne',
-    }),
-  ).toBeSelected();
-  // Each card is exactly one button named by its label.
-  expect(
-    screen.getAllByRole('button', { name: /^(?!Griglia di prova)/ }),
-  ).toHaveLength(grid.cards.length);
-  for (const card of grid.cards) {
-    expect(screen.getByRole('button', { name: card.label })).toBeOnTheScreen();
-  }
-  expect(grid.cards.some(card => card.image)).toBe(true);
-  expect(grid.cards.some(card => !card.image)).toBe(true);
-  expect(
-    screen.getAllByTestId('communication-card-image', {
-      includeHiddenElements: true,
-    }),
-  ).toHaveLength(grid.cards.filter(card => card.image).length);
-  expect(
-    screen.getAllByTestId(/^communication-grid-empty-/, {
-      includeHiddenElements: true,
-    }),
-  ).toHaveLength(grid.rows * grid.columns - grid.cards.length);
-});
-
-test('switches to another demonstration grid', async () => {
+async function openForCommunication(name: string) {
   const user = userEvent.setup();
-  const grid = demoGrid(6, 6);
-  await renderApp();
-  await measureGrid();
+  await user.press(screen.getByRole('button', { name }));
+  await measure('communication-grid');
+  return user;
+}
 
-  await user.press(
-    screen.getByRole('button', {
-      name: 'Griglia di prova: 6 righe, 6 colonne',
-    }),
-  );
-  await measureGrid();
-
-  expect(
-    screen.getByRole('button', {
-      name: 'Griglia di prova: 6 righe, 6 colonne',
-    }),
-  ).toBeSelected();
-  expect(
-    screen.getByRole('button', {
-      name: 'Griglia di prova: 4 righe, 6 colonne',
-    }),
-  ).not.toBeSelected();
-  for (const card of grid.cards) {
-    expect(screen.getByRole('button', { name: card.label })).toBeOnTheScreen();
+function lastAlert() {
+  const call = alert.mock.calls.at(-1);
+  if (!call) {
+    throw new Error('no confirmation was asked');
   }
-  expect(
-    screen.getAllByTestId(/^communication-grid-empty-/, {
-      includeHiddenElements: true,
-    }),
-  ).toHaveLength(grid.rows * grid.columns - grid.cards.length);
-});
+  const [title, message, buttons] = call;
+  return { title, message, buttons: (buttons ?? []) as AlertButton[] };
+}
 
-test('larger cells show larger labels: 2 x 3 above 4 x 6, 4 x 6 above 6 x 6', async () => {
-  const user = userEvent.setup();
-  await renderApp();
-  const sizeOfSi = async (rows: number, columns: number) => {
-    await user.press(
+async function answerAlert(text: string) {
+  const button = lastAlert().buttons.find(b => b.text === text);
+  if (!button) {
+    throw new Error(`no "${text}" button`);
+  }
+  await act(async () => {
+    button.onPress?.();
+  });
+}
+
+describe('startup', () => {
+  test('first launch: a loading state, then Home with the starter grid, stored before it is shown', async () => {
+    const files = new FakeLibraryFiles();
+    files.hold();
+    await renderApp({ files });
+
+    expect(screen.getByText(t('libraryLoading'))).toBeOnTheScreen();
+    expect(
+      screen.queryByRole('header', { name: t('homeTitle') }),
+    ).not.toBeOnTheScreen();
+
+    await act(async () => {
+      files.resume();
+    });
+    await findHome();
+
+    expect(
       screen.getByRole('button', {
-        name: `Griglia di prova: ${rows} righe, ${columns} colonne`,
+        name: tileName(STARTER_GRID_NAME, 2, 3, 6),
       }),
+    ).toBeOnTheScreen();
+    const starter = stored(files).grids;
+    expect(starter).toHaveLength(1);
+    expect(starter[0].cards.map(c => c.label).sort()).toEqual(
+      ['Aiutami', 'Ho dolore', 'Ho sete', 'No', 'Sono stanco', 'Sì'].sort(),
     );
-    await measureGrid();
-    return StyleSheet.flatten(screen.getByText('Sì').props.style).fontSize;
-  };
+  });
 
-  const large = await sizeOfSi(2, 3);
-  const medium = await sizeOfSi(4, 6);
-  const small = await sizeOfSi(6, 6);
+  test('a stored library opens on Home, with no write', async () => {
+    const { files } = await renderApp();
+    await findHome();
 
-  // "Sì" is in every demonstration grid and fits at its grid's base size.
-  expect(large).toBeGreaterThanOrEqual(2 * typography.cardLabel.fontSize);
-  expect(medium).toBeLessThan(large ?? 0);
-  expect(small).toBeLessThan(medium ?? 0);
+    expect(
+      screen.getByRole('button', { name: tileName('Casa', 2, 3, 3) }),
+    ).toBeOnTheScreen();
+    expect(writes(files)).toEqual([]);
+  });
+
+  // Jest has no VoxStorage module: the registered app must then stop at the
+  // recovery screen, never show or create grids.
+  test('the registered app reads through the native module, and reports its absence', async () => {
+    await render(<VoxTactaApp />);
+
+    expect(
+      await screen.findByRole('header', { name: t('recoveryTitle') }),
+    ).toBeOnTheScreen();
+    expect(screen.getByText(t('recoveryBodyDamaged'))).toBeOnTheScreen();
+    expect(screen.getByText(t('recoveryBodyPolicy'))).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: t('retry') })).toBeOnTheScreen();
+    expect(
+      screen.queryByRole('button', { name: t('restoreAction') }),
+    ).not.toBeOnTheScreen();
+  });
+});
+
+describe('communication', () => {
+  test('an opened grid has the screen: no title, a control back to Home and its cards', async () => {
+    await renderApp();
+    await findHome();
+
+    await openForCommunication(tileName('Casa', 2, 3, 3));
+
+    expect(screen.getByTestId('communication-screen')).toBeOnTheScreen();
+    expect(screen.queryByRole('header')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Casa')).not.toBeOnTheScreen();
+    const back = screen.getByRole('button', { name: t('backToHome') });
+    expect(back).toHaveProp('accessibilityHint', t('backToHomeHint'));
+    for (const label of ['Sì', 'Ho bisogno di una pausa', 'No']) {
+      expect(screen.getByRole('button', { name: label })).toBeOnTheScreen();
+    }
+    // Two controls besides the cards would be one too many.
+    expect(screen.getAllByRole('button')).toHaveLength(4);
+    expect(
+      screen.getAllByTestId(/^communication-grid-empty-/, {
+        includeHiddenElements: true,
+      }),
+    ).toHaveLength(3);
+  });
+
+  test('a card speaks its label in Italian through the composition root', async () => {
+    const { speaker } = await renderApp();
+    await findHome();
+    const user = await openForCommunication(tileName('Casa', 2, 3, 3));
+
+    await user.press(
+      screen.getByRole('button', { name: 'Ho bisogno di una pausa' }),
+    );
+
+    expect(speaker.requests).toHaveLength(1);
+    expect(speaker.requests[0]).toMatchObject({
+      text: 'Ho bisogno di una pausa',
+      language: 'it-IT',
+    });
+  });
+
+  test.each(['pending', 'speaking'] as const)(
+    'going back to Home cancels %s speech, which never resumes',
+    async phase => {
+      const { speaker } = await renderApp();
+      await findHome();
+      const user = await openForCommunication(tileName('Casa', 2, 3, 3));
+      await user.press(screen.getByRole('button', { name: 'Sì' }));
+      if (phase === 'speaking') {
+        await act(async () => {
+          speaker.start();
+          speaker.deliver();
+        });
+      }
+      const request = speaker.requests[0];
+
+      await user.press(screen.getByRole('button', { name: t('backToHome') }));
+      await act(async () => {
+        speaker.deliver();
+      });
+
+      await findHome();
+      expect(speaker.cancels).toEqual([request.id]);
+      expect(speaker.currentRequest).toBeNull();
+      expect(speaker.requests).toHaveLength(1);
+    },
+  );
+
+  test('larger cells show larger labels: 2 x 3 above 4 x 6, 4 x 6 above 6 x 6', async () => {
+    const document: LibraryDocument = {
+      schemaVersion: 1,
+      grids: [
+        grid(1, 'Due per tre', 2, 3, [card(2, 0, 0, 'Sì')]),
+        grid(3, 'Quattro per sei', 4, 6, [card(4, 0, 0, 'Sì')]),
+        grid(5, 'Sei per sei', 6, 6, [card(6, 0, 0, 'Sì')]),
+      ],
+      images: [],
+    };
+    await renderApp({ files: storedFiles(document) });
+    await findHome();
+    const sizeOfSi = async (name: string, rows: number, columns: number) => {
+      const user = await openForCommunication(tileName(name, rows, columns, 1));
+      const size = StyleSheet.flatten(screen.getByText('Sì').props.style)
+        .fontSize;
+      await user.press(screen.getByRole('button', { name: t('backToHome') }));
+      await findHome();
+      return size;
+    };
+
+    const large = await sizeOfSi('Due per tre', 2, 3);
+    const medium = await sizeOfSi('Quattro per sei', 4, 6);
+    const small = await sizeOfSi('Sei per sei', 6, 6);
+
+    expect(large).toBeGreaterThanOrEqual(2 * typography.cardLabel.fontSize);
+    expect(medium).toBeLessThan(large ?? 0);
+    expect(small).toBeLessThan(medium ?? 0);
+  });
+
+  // Jest has no VoxSpeech module: the app's own native Speaker must then
+  // report a failure, never pretend to speak.
+  test('the native Speaker reports its absence, never pretends to speak', async () => {
+    await render(<App speaker={createNativeSpeaker()} files={storedFiles()} />);
+    await findHome();
+    const user = await openForCommunication(tileName('Casa', 2, 3, 3));
+
+    await user.press(screen.getByRole('button', { name: 'No' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      t('speechErrorGeneric'),
+    );
+    expect(screen.getByRole('button', { name: 'No' })).toHaveStyle({
+      backgroundColor: themes.light.colors.card.surface,
+    });
+  });
+});
+
+describe('editing', () => {
+  test('the editor never speaks', async () => {
+    const user = userEvent.setup();
+    const { speaker } = await renderApp();
+    await findHome();
+
+    await user.press(screen.getByRole('button', { name: 'Modifica Casa' }));
+    await measure('editor-grid');
+    await user.press(screen.getByRole('button', { name: 'Sì' }));
+
+    expect(
+      screen.getByRole('header', { name: t('editCardTitle') }),
+    ).toBeOnTheScreen();
+    expect(speaker.requests).toEqual([]);
+  });
+
+  test('a card changed in the editor is the card that communication shows and speaks', async () => {
+    const user = userEvent.setup();
+    const { speaker } = await renderApp();
+    await findHome();
+
+    await user.press(screen.getByRole('button', { name: 'Modifica Casa' }));
+    await measure('editor-grid');
+    await user.press(screen.getByRole('button', { name: 'Sì' }));
+    const field = screen.getByLabelText(t('cardLabelField'));
+    await user.clear(field);
+    await user.type(field, 'Sì, grazie');
+    await user.press(screen.getByRole('button', { name: t('saveAction') }));
+    await screen.findByRole('button', { name: 'Sì, grazie' });
+    await user.press(screen.getByRole('button', { name: t('backToHome') }));
+    await findHome();
+    await openForCommunication(tileName('Casa', 2, 3, 3));
+    await user.press(screen.getByRole('button', { name: 'Sì, grazie' }));
+
+    expect(speaker.requests.map(r => r.text)).toEqual(['Sì, grazie']);
+  });
+
+  test('a new grid opens in the editor, then is listed last on Home', async () => {
+    const user = userEvent.setup();
+    await renderApp();
+    await findHome();
+
+    await user.press(screen.getByRole('button', { name: t('newGrid') }));
+    await user.type(screen.getByLabelText(t('gridNameField')), 'Scuola');
+    await user.press(screen.getByRole('button', { name: t('createAction') }));
+
+    expect(
+      await screen.findByRole('header', { name: 'Scuola' }),
+    ).toBeOnTheScreen();
+    await measure('editor-grid');
+    expect(
+      screen.getAllByRole('button', { name: /^Cella vuota/ }),
+    ).toHaveLength(6);
+    await user.press(screen.getByRole('button', { name: t('backToHome') }));
+    await findHome();
+    const tiles = screen.getAllByRole('button', { name: /, \d+ righ?[ae], / });
+    expect(tiles.at(-1)).toHaveAccessibleName(tileName('Scuola', 2, 3, 0));
+  });
 });
 
 test('follows the system appearance, including changes while running', async () => {
   mockedColorScheme.mockReturnValue('dark');
-  const { speaker, rerender } = await renderApp();
-  await measureGrid();
+  const files = storedFiles();
+  const speaker = new FakeSpeaker();
+  const { view } = await renderApp({ files, speaker });
+  await findHome();
 
-  expect(screen.getByTestId('communication-screen')).toHaveStyle({
+  expect(screen.getByTestId('home-screen')).toHaveStyle({
     backgroundColor: themes.dark.colors.app.background,
   });
-  expect(screen.getByText('2 × 3')).toHaveStyle({
-    color: themes.dark.colors.app.accent,
+  await openForCommunication(tileName('Casa', 2, 3, 3));
+  expect(screen.getByTestId('communication-screen')).toHaveStyle({
+    backgroundColor: themes.dark.colors.app.background,
   });
   expect(screen.getByRole('button', { name: 'Sì' })).toHaveStyle({
     backgroundColor: themes.dark.colors.card.surface,
   });
 
   mockedColorScheme.mockReturnValue('light');
-  await rerender(<App speaker={speaker} />);
+  await view.rerender(<App speaker={speaker} files={files} />);
 
   expect(screen.getByTestId('communication-screen')).toHaveStyle({
     backgroundColor: themes.light.colors.app.background,
@@ -188,47 +382,541 @@ test('follows the system appearance, including changes while running', async () 
   });
 });
 
-test('a card of the demonstration grid speaks its label through the composition root', async () => {
-  const user = userEvent.setup();
-  const { speaker } = await renderApp();
-  await measureGrid();
-
-  await user.press(
-    screen.getByRole('button', { name: 'Ho bisogno di una pausa' }),
-  );
-
-  expect(speaker.requests).toHaveLength(1);
-  expect(speaker.requests[0]).toMatchObject({
-    text: 'Ho bisogno di una pausa',
-    language: 'it-IT',
-  });
-});
-
-test('the format buttons are Italian interface strings from the catalog', async () => {
-  await renderApp();
-
-  for (const grid of demoGrids) {
-    expect(
-      screen.getByRole('button', {
-        name: t('demoGridName')(grid.rows, grid.columns),
-      }),
-    ).toHaveTextContent(t('demoGridFormat')(grid.rows, grid.columns));
+describe('stored data that cannot be used', () => {
+  function damagedFiles() {
+    const files = storedFiles();
+    files.files.current = textFile('{"schemaVersion":1,"grids":[');
+    return files;
   }
+
+  test('a damaged document with a valid recovery copy: restored only after confirmation, the damaged file kept', async () => {
+    const user = userEvent.setup();
+    const files = damagedFiles();
+    await renderApp({ files });
+
+    expect(
+      await screen.findByRole('header', { name: t('recoveryTitle') }),
+    ).toBeOnTheScreen();
+    expect(screen.getByText(t('recoveryBodyDamaged'))).toBeOnTheScreen();
+    expect(screen.getByText(t('recoveryBodyCanRestore'))).toBeOnTheScreen();
+
+    await user.press(
+      screen.getByRole('button', { name: t('restoreAction') }),
+    );
+    const { title, message, buttons } = lastAlert();
+    expect(title).toBe(t('restoreConfirmTitle'));
+    expect(message).toBe(t('restoreConfirmBody'));
+    expect(buttons).toEqual([
+      expect.objectContaining({ text: t('cancel'), style: 'cancel' }),
+      expect.objectContaining({ text: t('restoreConfirmAction') }),
+    ]);
+    expect(writes(files)).toEqual([]);
+
+    await answerAlert(t('restoreConfirmAction'));
+
+    await findHome();
+    expect(
+      screen.getByRole('button', { name: tileName('Casa', 2, 3, 3) }),
+    ).toBeOnTheScreen();
+    expect(stored(files)).toEqual(sampleDocument());
+    expect([...files.evidence.values()]).toEqual([
+      textFile('{"schemaVersion":1,"grids":['),
+    ]);
+  });
+
+  test('cancelling the restore writes nothing', async () => {
+    const user = userEvent.setup();
+    const files = damagedFiles();
+    await renderApp({ files });
+    await screen.findByRole('header', { name: t('recoveryTitle') });
+
+    await user.press(
+      screen.getByRole('button', { name: t('restoreAction') }),
+    );
+    await answerAlert(t('cancel'));
+
+    expect(writes(files)).toEqual([]);
+    expect(
+      screen.getByRole('header', { name: t('recoveryTitle') }),
+    ).toBeOnTheScreen();
+  });
+
+  test('unconfirmed restore remains announced and read-only until verification', async () => {
+    const announce = jest
+      .spyOn(AccessibilityInfo, 'announceForAccessibility')
+      .mockImplementation(() => {});
+    try {
+      const files = damagedFiles();
+      files.planWrite('current', { result: 'late', applied: true });
+      await renderApp({ files });
+      await fireEvent.press(
+        await screen.findByRole('button', { name: t('restoreAction') }),
+      );
+      await answerAlert(t('restoreConfirmAction'));
+      files.nextReadFails = true;
+      await act(async () => files.finishLate());
+      for (const failAgain of [true, false]) {
+        expect(screen.queryByText(t('restoreFailed'))).toBeNull();
+        expect(
+          await screen.findByText(t('restoreUnconfirmed')),
+        ).toBeOnTheScreen();
+        expect(announce).toHaveBeenCalledWith(t('restoreUnconfirmed'));
+        expect(announce).not.toHaveBeenCalledWith(t('restoreFailed'));
+        expect(
+          screen.queryByRole('button', { name: t('restoreAction') }),
+        ).toBeNull();
+        files.nextReadFails = failAgain;
+        await fireEvent.press(screen.getByRole('button', { name: t('retry') }));
+      }
+      await findHome();
+      expect(files.files.current).toEqual(files.files.recovery);
+      expect(writes(files)).toEqual(['preserve current', 'write current']);
+    } finally {
+      announce.mockRestore();
+    }
+  });
+
+  test('a restore that fails says so and deletes nothing', async () => {
+    const user = userEvent.setup();
+    const files = damagedFiles();
+    files.planWrite('current', { result: 'failed' });
+    await renderApp({ files });
+    await screen.findByRole('header', { name: t('recoveryTitle') });
+
+    await user.press(
+      screen.getByRole('button', { name: t('restoreAction') }),
+    );
+    await answerAlert(t('restoreConfirmAction'));
+
+    expect(await screen.findByText(t('restoreFailed'))).toBeOnTheScreen();
+    // The damaged file was moved aside as evidence: the current one is gone.
+    expect(screen.getByText(t('recoveryBodyMissingCurrent'))).toBeOnTheScreen();
+    expect(files.evidence.size).toBe(1);
+    expect(files.files.recovery).toEqual(
+      textFile(serializeDocument(sampleDocument())),
+    );
+  });
+
+  test('"Riprova" reads the documents again', async () => {
+    const user = userEvent.setup();
+    const files = storedFiles();
+    files.nextReadFails = true;
+    await renderApp({ files });
+    await screen.findByRole('header', { name: t('recoveryTitle') });
+    expect(
+      screen.queryByRole('button', { name: t('restoreAction') }),
+    ).not.toBeOnTheScreen();
+
+    await user.press(screen.getByRole('button', { name: t('retry') }));
+
+    await findHome();
+    expect(writes(files)).toEqual([]);
+  });
+
+  test('no document but other VoxTacta data: nothing is created', async () => {
+    const files = new FakeLibraryFiles();
+    files.images = ['00000000-0000-4000-8000-0000000000aa.jpg'];
+    await renderApp({ files });
+
+    expect(
+      await screen.findByRole('header', { name: t('recoveryTitle') }),
+    ).toBeOnTheScreen();
+    expect(screen.getByText(t('recoveryBodyMissingWithData'))).toBeOnTheScreen();
+    expect(writes(files)).toEqual([]);
+  });
+
+  test('no document and a store that cannot be listed: nothing is created', async () => {
+    const files = new FakeLibraryFiles();
+    files.listingFails = true;
+    await renderApp({ files });
+
+    expect(
+      await screen.findByText(t('recoveryBodyMissingUnknown')),
+    ).toBeOnTheScreen();
+    expect(writes(files)).toEqual([]);
+  });
+
+  test('a document of a newer version is left untouched', async () => {
+    const files = new FakeLibraryFiles();
+    files.files.current = textFile('{"schemaVersion":2,"grids":[]}');
+    await renderApp({ files });
+
+    expect(
+      await screen.findByRole('header', { name: t('unsupportedTitle') }),
+    ).toBeOnTheScreen();
+    expect(screen.getByText(t('unsupportedBody'))).toBeOnTheScreen();
+    expect(writes(files)).toEqual([]);
+  });
+
+  test('a starter grid that cannot be saved: a message and "Riprova"', async () => {
+    const user = userEvent.setup();
+    const files = new FakeLibraryFiles();
+    files.planWrite('current', { result: 'failed' });
+    await renderApp({ files });
+
+    expect(
+      await screen.findByRole('header', { name: t('starterFailedTitle') }),
+    ).toBeOnTheScreen();
+    expect(screen.getByText(t('starterFailedBody'))).toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: t('retry') }));
+
+    await findHome();
+    expect(stored(files).grids[0].name).toBe(STARTER_GRID_NAME);
+  });
+
+  test('checking an uncertain save that finds a problem says the change may not be saved', async () => {
+    const user = userEvent.setup();
+    const files = storedFiles();
+    await renderApp({ files });
+    await findHome();
+    files.planWrite('current', { result: 'unknown', applied: true });
+
+    await user.press(screen.getByRole('button', { name: 'Rinomina Casa' }));
+    const field = screen.getByLabelText(t('gridNameField'));
+    await user.clear(field);
+    await user.type(field, 'Cucina');
+    files.nextReadFails = true;
+    await user.press(screen.getByRole('button', { name: t('saveAction') }));
+
+    expect(
+      await screen.findByRole('header', { name: t('recoveryTitle') }),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByText(t('recoveryBodyUnconfirmedChange')),
+    ).toBeOnTheScreen();
+    expect(screen.getByText(t('recoveryBodyPolicy'))).toBeOnTheScreen();
+
+    await user.press(screen.getByRole('button', { name: t('retry') }));
+    await findHome();
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: tileName('Cucina', 2, 3, 3) }),
+      ).toBeOnTheScreen(),
+    );
+  });
 });
 
-// Jest has no VoxSpeech module: the app's own native Speaker must then report
-// a failure, never pretend to speak.
-test('the registered app speaks through the native module, and reports its absence', async () => {
-  const user = userEvent.setup();
-  await render(<VoxTactaApp />);
-  await measureGrid();
+describe('interrupted edits and rapid activation', () => {
+  const button = (name: string) => screen.getByRole('button', { name });
+  const press = (name: string) => fireEvent.press(button(name));
 
-  await user.press(screen.getByRole('button', { name: 'Acqua' }));
+  async function beginCard(edit = false) {
+    const { files } = await renderApp();
+    await findHome();
+    await press(t('editGridName')('Casa'));
+    await measure('editor-grid');
+    await press(edit ? 'Sì' : t('emptyCellName')(1, 2));
+    return files;
+  }
 
-  expect(await screen.findByRole('alert')).toHaveTextContent(
-    t('speechErrorGeneric'),
+  test.each([true, false])(
+    'W-UI-1: after failed reads, retry checks the card without replay (applied %s)',
+    async applied => {
+      const files = await beginCard();
+      const text = '  Ho fame adesso\n🍎 ';
+      await fireEvent.changeText(
+        screen.getByLabelText(t('cardLabelField')),
+        text,
+      );
+      files.planWrite('current', { result: 'unknown', applied });
+      files.nextReadFails = true;
+      await press(t('addAction'));
+      await screen.findByText(t('recoveryBodyUnconfirmedChange'));
+      if (applied) {
+        files.nextReadFails = true;
+        await press(t('retry'));
+        await screen.findByText(t('recoveryBodyUnconfirmedChange'));
+      }
+      expect(screen.queryByRole('button', { name: t('addAction') })).toBeNull();
+      await press(t('retry'));
+      expect(writes(files)).toEqual(['write current']);
+      if (!applied) {
+        expect(
+          await screen.findByLabelText(t('cardLabelField')),
+        ).toHaveDisplayValue(text);
+        expect(screen.getByText(t('cellPosition')(1, 2))).toBeOnTheScreen();
+        expect(screen.getByText(t('saveNotApplied'))).toBeOnTheScreen();
+        await press(t('addAction'));
+      }
+      await waitFor(() =>
+        expect(screen.queryByLabelText(t('cardLabelField'))).toBeNull(),
+      );
+      expect(writes(files)).toHaveLength(applied ? 1 : 2);
+      expect(stored(files).grids[0].cards).toHaveLength(4);
+      expect(stored(files).grids[0].cards[3]).toMatchObject({
+        label: text.trim(),
+        row: 0,
+        column: 1,
+      });
+    },
   );
-  expect(screen.getByRole('button', { name: 'Acqua' })).toHaveStyle({
-    backgroundColor: themes.light.colors.card.surface,
+
+  test.each([false, true])(
+    'both delivered dimensions reach the same-batch submission, interrupted %s',
+    async interrupted => {
+      const { files } = await renderApp();
+      await findHome();
+      await press(t('newGrid'));
+      await fireEvent.changeText(
+        screen.getByLabelText(t('gridNameField')),
+        'Prova',
+      );
+      const moreRows = activation(t('moreRows'));
+      const moreColumns = activation(t('moreColumns'));
+      const create = activation(t('createAction'));
+      if (interrupted) {
+        files.planWrite('current', { result: 'unknown', applied: false });
+        files.nextReadFails = true;
+      }
+      await act(async () => {
+        moreRows();
+        moreColumns();
+        create();
+        create();
+      });
+      expect(writes(files)).toEqual(['write current']);
+      if (interrupted) {
+        await press(t('retry'));
+        expect(screen.getByLabelText(t('rowsValue')(3))).toBeOnTheScreen();
+        expect(screen.getByLabelText(t('columnsValue')(4))).toBeOnTheScreen();
+        await press(t('createAction'));
+      }
+      expect(stored(files).grids).toHaveLength(3);
+      expect(stored(files).grids[2]).toMatchObject({
+        name: 'Prova',
+        rows: 3,
+        columns: 4,
+      });
+    },
+  );
+
+  test('retry restores the chosen dimensions and original untrimmed grid name', async () => {
+    const { files } = await renderApp();
+    await findHome();
+    await press(t('newGrid'));
+    await press(t('moreRows'));
+    await press(t('fewerColumns'));
+    await fireEvent.changeText(
+      screen.getByLabelText(t('gridNameField')),
+      '  Prova ',
+    );
+    files.planWrite('current', { result: 'unknown', applied: false });
+    files.nextReadFails = true;
+    await press(t('createAction'));
+    await screen.findByText(t('recoveryTitle'));
+    await press(t('retry'));
+    expect(await screen.findByLabelText(t('gridNameField'))).toHaveDisplayValue(
+      '  Prova ',
+    );
+    expect(writes(files)).toHaveLength(1);
+    await press(t('createAction'));
+    expect(stored(files).grids[2]).toMatchObject({
+      name: 'Prova',
+      rows: 3,
+      columns: 2,
+    });
   });
+
+  test.each(['deleted', 'changed'])(
+    'a %s edit target requires explicit resolution and preserves the text',
+    async kind => {
+      const files = await beginCard(true);
+      await fireEvent.changeText(
+        screen.getByLabelText(t('cardLabelField')),
+        'Bozza sospesa',
+      );
+      files.planWrite('current', { result: 'unknown', applied: false });
+      files.nextReadFails = true;
+      await press(t('saveAction'));
+      await screen.findByText(t('recoveryTitle'));
+      const newer = storedFiles({
+        ...sampleDocument(),
+        grids:
+          kind === 'deleted'
+            ? []
+            : [grid(1, 'Casa', 2, 3, [card(2, 0, 0, 'Nuovo')])],
+      }).files.current;
+      files.files.current = newer;
+      await press(t('retry'));
+      expect(await screen.findByText('Bozza sospesa')).toBeOnTheScreen();
+      expect(
+        screen.queryByRole('button', { name: t('saveAction') }),
+      ).toBeNull();
+      expect(
+        screen.queryByRole('button', { name: t('restoreAction') }),
+      ).toBeNull();
+      await press('Scarta la bozza e riapri le griglie');
+      await findHome();
+      expect(writes(files)).toEqual(['write current']);
+      expect(files.files.current).toEqual(newer);
+    },
+  );
+
+  // Deliver both activations to the same rendered Pressable before React
+  // can commit disabled. RNTL fireEvent is async, so use the captured props.
+  function activation(name: string) {
+    const target = button(name);
+    const handler = target.props.onClick;
+    expect(handler).toEqual(expect.any(Function));
+    return handler as () => void;
+  }
+
+  test.each(['grid', 'card'])(
+    'W-UI-3: last delivered paste, duplicate %s submit, failed attempt and explicit retry',
+    async kind => {
+      const creating = kind === 'grid';
+      const files = creating ? (await renderApp()).files : await beginCard();
+      if (creating) {
+        await findHome();
+        await press(t('newGrid'));
+      }
+      const field = screen.getByLabelText(
+        t(creating ? 'gridNameField' : 'cardLabelField'),
+      );
+      const action = t(creating ? 'createAction' : 'addAction');
+      await fireEvent.changeText(field, 'Cucin');
+      const submit = activation(action);
+      files.planWrite('current', { result: 'failed' });
+      await act(async () => {
+        await fireEvent.changeText(field, 'Cucina 🍝');
+        submit();
+        submit();
+      });
+      expect(writes(files)).toEqual(['write current']);
+      await screen.findByText(t('saveFailed'));
+      const retry = activation(action);
+      await act(async () => {
+        retry();
+        retry();
+      });
+      expect(writes(files)).toEqual(['write current', 'write current']);
+      const grids = stored(files).grids;
+      expect(
+        creating ? grids.map(g => g.name) : grids[0].cards.map(c => c.label),
+      ).toContain('Cucina 🍝');
+      expect(creating ? grids.length : grids[0].cards.length).toBe(
+        creating ? 3 : 4,
+      );
+    },
+  );
+});
+
+test.each([true, false])(
+  'W-UI-2: no previous failure or announcement on a new visit (same grid %s)',
+  async same => {
+    const announce = jest
+      .spyOn(AccessibilityInfo, 'announceForAccessibility')
+      .mockImplementation(() => {})
+      .mockClear();
+    try {
+      const { speaker } = await renderApp();
+      await findHome();
+      const first = tileName('Casa', 2, 3, 3);
+      const user = await openForCommunication(first);
+      await user.press(screen.getByRole('button', { name: 'Sì' }));
+      const requestId = speaker.requests[0].id;
+      await act(async () => {
+        speaker.fail('voiceUnavailable');
+        speaker.deliver();
+      });
+      expect(screen.getByText(t('speechErrorNoVoice'))).toBeOnTheScreen();
+      expect(announce).toHaveBeenCalledTimes(1);
+      await user.press(screen.getByRole('button', { name: t('backToHome') }));
+      await openForCommunication(same ? first : tileName('Vuota', 1, 1, 0));
+      if (same) {
+        await user.press(screen.getByRole('button', { name: 'Sì' }));
+      }
+      await act(async () => {
+        speaker.queueEvent({
+          type: 'failed',
+          requestId,
+          error: 'audioSessionFailed',
+        });
+        speaker.deliver();
+      });
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(announce).toHaveBeenCalledTimes(1);
+    } finally {
+      announce.mockRestore();
+    }
+  },
+);
+
+test('W-UI-3b: rename stores the last delivered character in the submit batch', async () => {
+  const { files } = await renderApp();
+  await findHome();
+  await fireEvent.press(screen.getByRole('button', { name: 'Rinomina Casa' }));
+  const input = screen.getByLabelText(t('gridNameField'));
+  await fireEvent.changeText(input, 'Cucin');
+  const submit = screen.getByRole('button', { name: t('saveAction') }).props
+    .onClick;
+  await act(async () => {
+    await fireEvent.changeText(input, 'Cucina');
+    submit();
+  });
+  expect(stored(files).grids[0].name).toBe('Cucina');
+});
+
+test('a replaced sheet ignores a late deletion confirmation from a different card', async () => {
+  const { files } = await renderApp();
+  await findHome();
+  const press = (name: string) =>
+    fireEvent.press(screen.getByRole('button', { name }));
+  await press('Modifica Casa');
+  await measure('editor-grid');
+  await press('Sì');
+  await press(t('deleteCardAction'));
+  const stale = lastAlert().buttons.find(b => b.style === 'destructive')!;
+  await press(t('cancel'));
+  await press('No');
+  await act(async () => {
+    stale.onPress?.();
+  });
+  expect(screen.getByLabelText(t('cardLabelField'))).toHaveDisplayValue('No');
+  expect(writes(files)).toEqual([]);
+});
+
+test('a submitted sheet cannot create again after settlement in the same render batch', async () => {
+  const { files } = await renderApp();
+  await findHome();
+  await fireEvent.press(screen.getByRole('button', { name: t('newGrid') }));
+  await fireEvent.changeText(screen.getByLabelText(t('gridNameField')), 'Una');
+  const click = screen.getByRole('button', { name: t('createAction') }).props
+    .onClick;
+  await act(async () => {
+    click();
+    await new Promise<void>(resolve => setImmediate(resolve));
+    click();
+  });
+  expect(stored(files).grids.map(g => g.name)).toEqual([
+    'Casa',
+    'Vuota',
+    'Una',
+  ]);
+});
+
+test('a pending Home deletion cannot strand a new draft when it enters recovery', async () => {
+  const { files } = await renderApp();
+  await findHome();
+  files.hold();
+  files.planWrite('current', { result: 'unknown', applied: false });
+  files.nextReadFails = true;
+  await fireEvent.press(screen.getByRole('button', { name: 'Elimina Casa' }));
+  const confirm = lastAlert().buttons.find(b => b.style === 'destructive')!;
+  const create = screen.getByRole('button', { name: t('newGrid') });
+  await act(async () => {
+    confirm.onPress?.();
+    create.props.onClick();
+  });
+  expect(screen.queryByLabelText(t('gridNameField'))).toBeNull();
+  expect(screen.getByRole('button', { name: t('newGrid') })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Modifica Casa' })).toBeDisabled();
+  await act(async () => {
+    files.resume();
+  });
+  await screen.findByText(t('recoveryBodyUnconfirmedChange'));
+  await fireEvent.press(screen.getByRole('button', { name: t('retry') }));
+  await findHome();
+  expect(writes(files)).toEqual(['write current']);
+  expect(stored(files)).toEqual(sampleDocument());
 });

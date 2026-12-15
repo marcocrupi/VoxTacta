@@ -7,10 +7,12 @@ data, invariants and delivery order are in [ARCHITECTURE.md](ARCHITECTURE.md),
 [DATA_MODEL.md](DATA_MODEL.md), [INVARIANTS.md](INVARIANTS.md) and
 [ROADMAP.md](ROADMAP.md).
 
-Implemented: the Design System Foundation and the M1 communication core. The
-app shows a temporary demonstration grid ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md))
-whose cards speak their labels offline in Italian (D5 to D7, D9). Persistence
-and editing do not exist yet.
+Implemented: the Design System Foundation, the M1 communication core and,
+pending independent review, the M2A grid library: a persistent list of named
+grids, communication with any of them, and a basic editor for grids and text
+cards ([ROADMAP.md](ROADMAP.md#m2a-persistent-grid-library-and-basic-editor)).
+The temporary demonstration grid of the DSF and M1 is removed. Images, backup
+and settings do not exist yet.
 
 ## Status labels
 
@@ -57,6 +59,16 @@ Authorities cited:
   language of card labels for VoiceOver (D13). It kept the M1 error messages,
   speaking colors and error notice (D9), D12's customization for M5 and D5's
   open part for M2.
+- **PO M2A**: the PO's M2A persistent grid library and basic editor task
+  contract of 2026-12-12. It authorized persistence and basic editing before
+  the physical qualification of M1, without waiving it, and decided the
+  library, Home, editing, starter-grid, card-kind, spoken-text, deletion and
+  recovery rules recorded below (D2 to D5, D8, D10, D11), the technical limits
+  of D18 and the VoxStorage module (D17). It removed the demonstration grid
+  from the app.
+- **PO M2A.1** (2026-12-15) scopes speech errors to one visit and requires
+  draft retention, duplicate submission protection, version checks on both
+  documents and confirmation of uncertain writes (D8, D11).
 
 Recommendations attached to open decisions come from the Phase 00D exploration.
 They are not approved.
@@ -98,10 +110,9 @@ Its scope is the planned feature list of AGENTS.md without backup, which PO
 
 ### Not decided
 
-Everything marked Open below, for example moving between grids, links from
-cards to other grids, grid pages, spoken text that differs from the label, a
-choice of voice and Personal Voice. None of it is implemented unless the
-PO approves it.
+Everything marked Open below, for example reordering grids, links from cards
+to other grids, grid pages, resizing a grid, moving cards, a choice of voice and
+Personal Voice. None of it is implemented unless the PO approves it.
 
 ## Decision register
 
@@ -109,22 +120,22 @@ PO approves it.
 | --- | ----------------------------------------- | ------------------------------ |
 | D1  | Cell layout                               | Approved                       |
 | D2  | Grid dimensions                           | Approved                       |
-| D3  | Moving between grids                      | Partly approved                |
-| D4  | Card kinds                                | Open                           |
-| D5  | Spoken text                               | Partly approved (PO M1)        |
+| D3  | Grid library and moving between grids     | Partly approved (PO M2A)       |
+| D4  | Card kinds                                | Approved (PO M2A)              |
+| D5  | Spoken text                               | Approved (PO M1, PO M2A)       |
 | D6  | Speech concurrency                        | Approved (PO M1, PO M1.1)      |
 | D7  | Audio                                     | Approved (completed by PO M1)  |
-| D8  | Entering editing                          | Open                           |
+| D8  | Entering editing                          | Partly approved (PO M2A)       |
 | D9  | Activation and feedback                   | Approved (PO M1, PO M1.1)      |
-| D10 | First-launch content                      | Approved                       |
-| D11 | Deletions and save failures               | Approved                       |
+| D10 | First-launch content                      | Approved (completed by PO M2A) |
+| D11 | Deletions and save failures               | Approved (completed by PO M2A) |
 | D12 | Voice                                     | Open; M1 rule by PO M1.1       |
 | D13 | Interface language                        | Approved (PO M1, PO M1.1)      |
 | D14 | Presentation                              | Approved (revised by PO DSF.1) |
 | D15 | Images                                    | Open                           |
 | D16 | Backup and restore                        | Partly approved                |
-| D17 | Native code and integration configuration | Approved; VoxSpeech done in M1 |
-| D18 | Data limits                               | Partly approved                |
+| D17 | Native code and integration configuration | Approved; VoxStorage in M2A    |
+| D18 | Data limits                               | Partly approved (PO M2A)       |
 | D19 | Device backups and cloud                  | Approved                       |
 
 Approved decisions can still have open follow-up questions, listed with each
@@ -137,6 +148,9 @@ follow-ups have no authority yet: only the PO can decide them.
 - **Contract:** each card occupies a fixed cell coordinate. Relative positions
   and empty cells are preserved when the orientation or the window size
   changes. Nothing is reordered automatically.
+- **M2A (PO M2A):** cards are added, edited and deleted at fixed cell
+  coordinates; empty cells are kept. There is no moving, drag and drop or
+  duplication of cards.
 - **Open:** what happens when a grid is full (grid pages are not approved);
   moving a card onto an occupied cell (swap or refuse).
 
@@ -145,35 +159,45 @@ follow-ups have no authority yet: only the PO can decide them.
 - **Status:** Approved. **Authority:** PO 00D.1.
 - **Contract:** the number of rows and the number of columns are configured
   independently, each from 1 to 6.
-- **Open:** the dimensions of a new grid; resizing a grid when cards lie
+- **New grids (PO M2A):** a new grid starts empty with 2 rows and 3 columns;
+  the user can choose other dimensions before creating it.
+- **Open:** resizing an existing grid, which M2A does not offer, when cards lie
   outside the new bounds (refuse, explicit relocation or confirmed deletion;
   never a silent removal, see D11).
 
-### D3: Moving between grids
+### D3: Grid library and moving between grids
 
-- **Status:** Partly approved. **Authority:** AGENTS.md; PO DSF.
+- **Status:** Partly approved. **Authority:** AGENTS.md; PO DSF; PO M2A.
 - **Contract:** multiple customizable grids are an MVP requirement.
-- **Open:** navigation between grids: how the user moves between grids while
-  communicating; whether a library may have no grid; the order of the grid
-  list; cards that open other grids.
-- **Recommendation:** no cards that open other grids in the MVP.
+- **Library (PO M2A):**
+  - The app opens on Home, "Le mie griglie", which lists every grid with its
+    name, its dimensions and a preview. Home may scroll; a communication grid
+    never does (D14).
+  - Grids have a name, which is not an identifier: duplicate names are
+    allowed. The list is in creation order.
+  - From Home the user creates a grid, opens one for communication, edits,
+    renames or deletes it. Communication keeps the fit-to-screen grid with a
+    compact control that returns to Home.
+  - The library may have no grid: deleting the last grid is allowed and shows
+    an empty Home. The starter grid is not recreated (D10).
+  - No cards that open other grids in M2A.
+- **Open:** reordering the grid list; cards that open other grids; moving
+  between grids without passing through Home.
 
 ### D4: Card kinds
 
-- **Status:** Open. AGENTS.md plans letter, word and phrase cards.
-- **Open:** whether the kind is descriptive only or changes behavior or
-  appearance. The data model gets a kind field only if the kind has a defined
-  behavior.
+- **Status:** Approved. **Authority:** AGENTS.md; PO M2A.
+- **Contract:** letters, words and phrases share one label model. A card has
+  one label, whatever its length; there is no kind field and no behavior that
+  depends on a kind.
 
 ### D5: Spoken text
 
-- **Status:** Partly approved. **Authority:** AGENTS.md, PO M1.
+- **Status:** Approved. **Authority:** AGENTS.md, PO M1; PO M2A for the
+  question PO M1.1 left open.
 - **Contract:** the app speaks the card's original label, exactly as shown,
-  with an offline Italian voice.
-- **Open:** whether a later version lets a card have spoken text that differs
-  from its visible label, to be decided for M2 (PO M1.1). M1 speaks the
-  original label.
-- **Recommendation:** speak exactly the label; no separate field.
+  with an offline Italian voice. A card has no spoken text separate from its
+  label (PO M2A).
 
 ### D6: Speech concurrency
 
@@ -197,12 +221,16 @@ follow-ups have no authority yet: only the PO can decide them.
   - Speech that started always ends, also when the device does not report its
     end (PO M1.1): the app ends it when the device is seen paused, or no
     longer speaking it, for a short grace, or when it still speaks it 120
-    seconds after its start (an emergency ceiling for M1 labels, to be
-    revisited with D18 in M2). Such an end is never reported as completed
+    seconds after its start (an emergency ceiling, kept by PO M2A: a label of
+    the D18 maximum length is spoken well within it). Such an end is never
+    reported as completed
     and never replayed; the audio is released and the card can be activated
     again. A pause ends as an interruption; any other such end shows the
     generic error message.
-- **Open:** a stop control after M1; whether entering editing stops speech.
+- **Open:** a stop control after M1. Editing is reached only from Home, and
+  leaving communication cancels speech (D8, PO M2A) and clears the error
+  for that visit. Neither the notice nor its announcement carries over, even
+  when reopening the same grid (PO M2A.1).
 - Technical definitions: [INVARIANTS.md](INVARIANTS.md#speech-s).
 
 ### D7: Audio
@@ -229,10 +257,12 @@ follow-ups have no authority yet: only the PO can decide them.
 
 ### D8: Entering editing
 
-- **Status:** Open.
-- **Open:** how the user enters and leaves editing, and how accidental entry is
-  prevented: a plain visible control, a control with confirmation, or reliance
-  on iPadOS Guided Access. Whether anything is spoken while editing.
+- **Status:** Partly approved. **Authority:** PO M2A.
+- **Contract:** editing is reached from Home, never from a communication grid,
+  whose only control returns to Home. Nothing is spoken while editing.
+  Leaving communication cancels active or pending speech.
+- **Open:** further protection against accidental entry (a confirmation, or
+  guidance on iPadOS Guided Access).
 
 ### D9: Activation and feedback
 
@@ -260,18 +290,40 @@ follow-ups have no authority yet: only the PO can decide them.
   existing image assets, or an unknown state, are an anomaly, not a first
   launch: the assets are kept and nothing is initialized or collected
   automatically (PO DSF; [DATA_MODEL.md](DATA_MODEL.md#reading)).
-- **Open:** its vocabulary, dimensions and images, and who writes and approves
-  them; whether the starter grid can be recreated later.
+- **Starter grid (PO M2A):** one editable 2 x 3 grid, "Comunicazione
+  quotidiana", with the cards Sì, No, Aiutami, Ho sete, Ho dolore and Sono
+  stanco, without images. It is written only when the absence of data is
+  positively established, and it is not recreated when the user deletes the
+  last grid (D3).
+- **Open:** starter images (M4).
 
 ### D11: Deletions and save failures
 
 - **Status:** Approved. **Authority:** PO 00D.1.
 - **Contract:** destructive deletions are confirmed. A failed save never
   silently loses data and never appears successful.
-- **Open:** undo; which actions besides deleting a grid or a card count as
-  destructive (for example removing or replacing a card's image); the
-  wording of errors; what the user sees and can do when stored data cannot be
-  loaded ([DATA_MODEL.md](DATA_MODEL.md#reading)).
+- **M2A (PO M2A):**
+  - Deleting a grid and deleting a single card are each confirmed.
+  - A confirmed failure keeps the draft for explicit resubmission. An
+    uncertain save remains unconfirmed and blocks other changes. Retry checks
+    stored data without replay. A confirmed change closes the draft. A
+    confirmed unchanged document reopens it. If the stored library changed
+    incompatibly, keep the input until the user resolves the conflict.
+    Retention is in memory only (PO M2A.1).
+  - Each sheet accepts one submission at a time using the latest delivered
+    text. Pending native events and uncommitted composition are unverified.
+  - Names and labels must not be blank and are never silently truncated (D18).
+  - When stored data cannot be used, the app explains it, writes nothing and
+    offers an explicit retry. Only a missing or corrupt current
+    file and a valid recovery copy permit confirmed restore, with no pending
+    edit or unknown version. The app keeps the damaged file as
+    evidence ([DATA_MODEL.md](DATA_MODEL.md#recovery-actions)).
+  - There is no automatic destructive reset. The wording is in the Italian
+    catalog (`src/i18n/it.ts`).
+- **Open:** undo; which further actions count as destructive (for example
+  removing or replacing a card's image, M4); a way forward when only stored
+  data that is not a document survives (see
+  [DATA_MODEL.md](DATA_MODEL.md#limitations-of-m2a)).
 
 ### D12: Voice
 
@@ -388,16 +440,22 @@ follow-ups have no authority yet: only the PO can decide them.
   removal of the template's empty `NSLocationWhenInUseUsageDescription` (no
   location API is used) under PO M1; the removal of the starter dependency
   `@react-native/new-app-screen` under PO DSF.1.
-- **Open:** VoxStorage, to be done by the milestone that needs it (M2).
+- **Done in M2A (PO M2A):** VoxStorage, its Codegen configuration and its
+  membership in the native project and the unit test target
+  ([ARCHITECTURE.md](ARCHITECTURE.md#voxstorage-implemented-in-m2a)).
 
 ### D18: Data limits
 
-- **Status:** Partly approved: the principle is approved, the values are open.
-  **Authority:** PO 00D.1.
-- **Contract:** reasonable technical limits only; no commercial restrictions.
-- **Open:** the exact limits: label and grid name length, number of grids,
-  image pixel size and file size, total storage. The 120-second ceiling of
-  speech (D6, PO M1.1) is revisited with the label length in M2.
+- **Status:** Partly approved. **Authority:** PO 00D.1 for the principle; PO
+  M2A for establishing and documenting the text and storage limits.
+- **Contract:** reasonable technical limits only; no commercial restrictions
+  and no limit on the number of grids.
+- **M2A values:** grid names up to 100 and card labels up to 500 Unicode code
+  points, after trimming; grids of 1 to 6 rows and columns (D2); a document of
+  at most 16 MiB of UTF-8. Their rationale is in
+  [DATA_MODEL.md](DATA_MODEL.md#limits). The 120-second speech ceiling (D6)
+  stays: a 500-character label is spoken well within it.
+- **Open:** image pixel size and file size (M4); total storage.
 
 ### D19: Device backups and cloud
 

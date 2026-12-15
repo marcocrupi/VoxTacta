@@ -29,7 +29,7 @@ export type Playback =
       readonly requestId: string;
     };
 
-/** The last request that failed, until a later request starts speaking. */
+/** The last request that failed, until speech starts or the visit ends. */
 export type SpeechFailure = {
   readonly cardId: string;
   readonly requestId: string;
@@ -120,6 +120,14 @@ export class SpeechController {
       language: this.language,
     });
     return 'accepted';
+  }
+
+  /** A visit ends even if its final request already failed. */
+  leaveScreen(): void {
+    this.cancel();
+    if (this.snapshot.failure) {
+      this.update({ playback: IDLE, failure: null });
+    }
   }
 
   /** Stops the request in progress, if any; its settlement is ignored. */

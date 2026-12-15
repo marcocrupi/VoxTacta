@@ -18,12 +18,19 @@ type ButtonProps = {
    * out for a plain action: no selection state is exposed then.
    */
   selected?: boolean;
+  /** Not available now: exposed as disabled and ignores presses. */
+  disabled?: boolean;
+  /** `destructive`: an action that deletes, in the notice color. */
+  tone?: 'accent' | 'destructive';
+  /** `primary`: the main action of a screen or sheet, filled. */
+  emphasis?: 'primary' | 'secondary';
 };
 
 /**
  * Application control (not a communication card): outlined in the brand
- * accent, filled when selected. It grows with its text and never goes below
- * the minimum control size.
+ * accent, filled when selected or primary. A destructive action is outlined
+ * in the notice color; a disabled one in the secondary text color. It grows
+ * with its text and never goes below the minimum control size.
  */
 export function Button({
   label,
@@ -31,20 +38,38 @@ export function Button({
   accessibilityLabel,
   accessibilityHint,
   selected,
+  disabled = false,
+  tone = 'accent',
+  emphasis = 'secondary',
 }: ButtonProps) {
   const { colors } = useTheme();
+  const filled = !disabled && (selected === true || emphasis === 'primary');
+  const ink = disabled
+    ? colors.app.textSecondary
+    : tone === 'destructive'
+    ? colors.app.notice
+    : colors.app.accent;
+  const state =
+    selected === undefined && !disabled
+      ? undefined
+      : {
+          ...(selected === undefined ? {} : { selected }),
+          ...(disabled ? { disabled } : {}),
+        };
+
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
-      accessibilityState={selected === undefined ? undefined : { selected }}
+      accessibilityState={state}
+      disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
         {
-          borderColor: colors.app.accent,
-          backgroundColor: selected
+          borderColor: filled ? colors.app.accent : ink,
+          backgroundColor: filled
             ? pressed
               ? colors.app.accentStrong
               : colors.app.accent
@@ -59,7 +84,7 @@ export function Button({
         style={[
           textStyles.button,
           styles.label,
-          { color: selected ? colors.app.onAccent : colors.app.accent },
+          { color: filled ? colors.app.onAccent : ink },
         ]}
       >
         {label}

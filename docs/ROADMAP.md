@@ -12,9 +12,11 @@ which open decisions are needed (DSF: D14; M1: D9, D13 and the follow-ups of
 D6, D7 and D17; M2: D4 and D5) and Switch Control in the physical gate of M1.
 Milestone contents and the other gates are Recommended. Each milestone starts
 only with its own PO task contract, which can refine its scope and gates. The
-DSF is implemented and visually approved by the PO. M1 is implemented under
-the PO M1 contract and awaits its independent review and its physical iPad
-qualification.
+DSF is implemented and visually approved by the PO. M1 is implemented,
+reviewed and committed, and awaits its physical iPad qualification. PO M2A
+authorized persistence and basic editing before that qualification, without
+waiving it: M2A is implemented and awaits focused re-review and its own
+physical iPad qualification.
 
 ## Rules for every milestone
 
@@ -26,20 +28,23 @@ qualification.
   starts.
 - A milestone leaves the app usable and keeps every earlier verification
   passing.
-- An independent review is recommended for M1, M2 and M4 (native code and data
-  safety). It runs only when the PO authorizes it.
+- An independent review is recommended for M1, M2A and M4 (native code and
+  data safety). It runs only when the PO authorizes it.
+- PO M2A allowed M2A to start before the physical qualification of M1. That
+  qualification remains a gate: M1 and M2A are accepted only with their
+  physical evidence.
 
 ## Sequence
 
-| Milestone                     | Depends on                     | Open decisions to resolve                                 |
-| ----------------------------- | ------------------------------ | --------------------------------------------------------- |
-| DSF: Design System Foundation | PO approval of these documents | D14 (approved; revised by PO DSF.1)                       |
-| M1: Communication slice       | DSF                            | D9, D13; follow-ups of D6, D7, D17 (all decided, PO M1)   |
-| M2: Persistence               | M1                             | D4, D5, D18; D10 starter content; D11 recovery experience |
-| M3: Editing                   | M2                             | D3 navigation, D8; follow-ups of D1, D2, D6 and D11       |
-| M4: Images                    | M3                             | D15; D18 image limits                                     |
-| M5: Settings                  | M2; placed after M4            | D12                                                       |
-| M6: Qualification             | M1 to M5                       | Assistive technology and device matrix                    |
+| Milestone                     | Depends on                     | Open decisions to resolve                               |
+| ----------------------------- | ------------------------------ | ------------------------------------------------------- |
+| DSF: Design System Foundation | PO approval of these documents | D14 (approved; revised by PO DSF.1)                     |
+| M1: Communication slice       | DSF                            | D9, D13; follow-ups of D6, D7, D17 (all decided, PO M1) |
+| M2A: Library and editor       | M1 implemented (PO M2A)        | D3, D4, D5, D8, D10, D11, D18 (decided, PO M2A)         |
+| M3: Editing                   | M2A                            | Follow-ups of D1, D2, D3, D8 and D11                    |
+| M4: Images                    | M3                             | D15; D18 image limits                                   |
+| M5: Settings                  | M2A; placed after M4           | D12                                                     |
+| M6: Qualification             | M1 to M5                       | Assistive technology and device matrix                  |
 
 After M6 the MVP is complete. Backup and restore (D16) follow the MVP, after a
 dedicated exploration phase. Open questions not listed in this table are not
@@ -93,9 +98,10 @@ Goal: a person taps a card and hears its label.
 independently (approved with notes); hardened on 2026-12-12 under the PO M1.1
 contract (the end of speech whose end the device does not report, the
 cleanup after system deactivations and across module instances, diagnostics,
-the voice rule and the Italian language of card labels for VoiceOver).
-Uncommitted; a focused re-review of M1.1 and the physical iPad qualification
-are pending.
+the voice rule and the Italian language of card labels for VoiceOver). The
+focused re-review of M1.1 approved it with notes; it is committed (`4697761`).
+Physical qualification remains mandatory on the integrated application.
+Image-specific checks remain pending until image cards are available.
 
 Scope, as approved by the PO M1 contract:
 
@@ -116,8 +122,8 @@ Acceptance:
   M1.1 cases; V-S4 on the simulator. Component tests: one activation makes one speech request; each
   card has the button role and its label as accessible name; the DSF anchors
   (geometry, typography, appearance, contrast, accessibility) still pass.
-- An independent review of the candidate (done for M1; a focused re-review
-  of the M1.1 corrections is a later gate).
+- An independent review of the candidate (done for M1, and a focused
+  re-review of the M1.1 corrections, approved with notes).
 - Physical iPad (a later M1 gate): V-P1; a card activated with VoiceOver and
   with Switch Control speaks its label; the offline Italian voice used on the
   test device is recorded; the DSF late-measurement behavior. Procedure:
@@ -125,38 +131,67 @@ Acceptance:
 - `PrivacyInfo.xcprivacy` declares every required-reason API that the new
   native code uses. VoxSpeech uses none: no change was needed.
 
-## M2: Persistence
+## M2A: Persistent grid library and basic editor
 
-Goal: the library survives relaunches, failures and crashes, and the first
-launch gives the starter grid.
+Goal: the library survives relaunches, failures and crashes; the user
+creates, opens, renames and deletes grids and adds, edits and deletes text
+cards; the first launch gives the starter grid.
 
-Scope: the library types, validation and the operations M2 needs; the library
-store; `LibraryFiles` and the VoxStorage document functions; a storage
-location included in device backups (D19); load states and the recovery
-screen; schema v1; the starter grid (D10), which replaces the M1 development
-grid.
+**Status:** implemented on 2026-12-12 under the PO M2A contract,
+uncommitted, with M2A.1 corrections awaiting focused re-review and physical iPad
+qualification. PO M2A replaced the earlier M2 (persistence) and took the
+basic editing of M3 with it.
+
+Scope, as approved by the PO M2A contract:
+
+- `library`: types, limits (D18), validation, pure operations, starter grid
+  (D10), load states, the store with its commit, reconciliation and recovery
+  rules, `LibraryFiles` and its native adapter; schema v1
+  ([DATA_MODEL.md](DATA_MODEL.md)).
+- VoxStorage document functions (D17), with a Debug-only fault injection for
+  V-N2.
+- Home, "Le mie griglie" (D3); the editor of a grid's text cards at fixed
+  cells; sheets to create and rename grids and to add and edit cards;
+  confirmed deletions; save outcomes shown truthfully (D11); communication
+  of any grid with a control back to Home that cancels speech (D8).
+- Recovery screens: retry, confirmed restore from the recovery document, the
+  newer-version screen.
+- Removal of the demonstration grid and its format controls.
+- Out of scope: images, image collection, backup, advanced settings, Android,
+  resizing grids, moving or duplicating cards, links from cards to grids.
 
 Acceptance:
 
-- V-D1 and V-R1 to V-R7.
-- V-N1 and V-N2 on the simulator; V-N1, V-N3 and V-N4 on a physical iPad.
-- The termination injection method for V-N2 is authorized in the M2 task
-  contract and absent from Release builds.
+- V-D1, V-D2 (as far as M2A's operations go) and V-R1 to V-R5 and V-R7, in
+  Jest with causal RED; behavioral component tests of Home, the editor,
+  navigation, save outcomes and speech cancellation; the M1 speech and DSF
+  anchors still pass.
+- VoxStorage XCTest; V-N1 and V-N2 on the simulator, with relaunches and
+  controlled terminations around every commit boundary
+  ([TESTING.md](TESTING.md#storage-evidence-m2a)); the fault injection absent
+  from Release builds.
+- Simulator screenshots of Home, the editor and communication in both
+  orientations and both appearances.
+- An independent review of the candidate (a later gate).
+- Physical iPad (a later gate): V-N1, V-N3, V-N4 and the editing
+  accessibility, by the procedure in
+  [TESTING.md](TESTING.md#physical-ipad-qualification-m2a).
 
 ## M3: Editing
 
-Goal: the user creates, changes, moves and deletes grids and cards.
+Goal: the remaining editing: the user resizes grids and moves cards.
 
-Scope: the editor; entering and leaving editing (D8); resizing grids (D2) and
-moving cards (D1) without silent removals; confirmed deletions and reported
-save failures (D11). M3 makes the starter grid editable, completing D10.
+Scope: resizing grids (D2) and moving cards (D1) without silent removals;
+the further editing decisions that the PO approves (for example reordering
+grids, protection against accidental editing, D3 and D8 follow-ups).
+Deletions stay confirmed and save failures reported (D11).
 
 Acceptance:
 
-- V-D2. Component tests: deletions happen only after confirmation, and save
-  failures are shown as failures. V-R tests still pass.
-- Physical iPad: VoiceOver and Switch Control reach and operate the editing
-  controls and confirmation dialogs; communication behaves as in M1.
+- V-D2 in full. Component tests: deletions happen only after confirmation,
+  and save failures are shown as failures. V-R tests still pass.
+- Physical iPad: VoiceOver and Switch Control reach and operate the new
+  editing controls; communication behaves as in M1.
 
 ## M4: Images
 

@@ -1,7 +1,8 @@
 /**
  * The interface strings, one entry per message (D13, ADR-0002). Every
  * language implements this type, so a missing or extra message is a type
- * error. Card labels are user content: they never pass through here.
+ * error. Card labels and grid names are user content: they never pass
+ * through here, except as values inserted into a message.
  *
  * @format
  */
@@ -13,8 +14,130 @@ export type Strings = {
   speechErrorAudio: string;
   /** Any other speech failure. */
   speechErrorGeneric: string;
-  /** Visible text of a temporary demonstration format button, e.g. "4 × 6". */
-  demoGridFormat: (rows: number, columns: number) => string;
-  /** Accessible name of the same button. */
-  demoGridName: (rows: number, columns: number) => string;
+
+  // Startup and stored data that cannot be used (D10, D11)
+
+  /** While the stored grids are read. */
+  libraryLoading: string;
+  /** Title: the starter grid could not be saved on first launch. */
+  starterFailedTitle: string;
+  starterFailedBody: string;
+  /** Title: stored data exists but cannot be used as is. */
+  recoveryTitle: string;
+  draftConflict: string;
+  inconsistentFiles: string;
+  heldDraft: string;
+  discardDraft: string;
+  openStored: string;
+  versionUnknown: string;
+  /** The documents are damaged, unreadable or inconsistent. */
+  recoveryBodyDamaged: string;
+  /** The current document is missing; the recovery copy is not. */
+  recoveryBodyMissingCurrent: string;
+  /** What VoxTacta never does without confirmation. */
+  recoveryBodyPolicy: string;
+  /** No document, but other VoxTacta data (such as images) exists. */
+  recoveryBodyMissingWithData: string;
+  /** No document, and the storage could not be checked. */
+  recoveryBodyMissingUnknown: string;
+  /** Added when checking an uncertain save found the problem. */
+  recoveryBodyUnconfirmedChange: string;
+  /** Added when a valid recovery copy exists. */
+  recoveryBodyCanRestore: string;
+  /** Title: the data was saved by a newer version. */
+  unsupportedTitle: string;
+  unsupportedBody: string;
+  /** Reads the stored data again. */
+  retry: string;
+  /** Replaces the current document with the recovery copy. */
+  restoreAction: string;
+  restoreConfirmTitle: string;
+  restoreConfirmBody: string;
+  restoreConfirmAction: string;
+  restoreInProgress: string;
+  restoreUnconfirmed: string;
+  restoreFailed: string;
+  restoreUnavailable: string;
+
+  // Home: the grid list
+
+  homeTitle: string;
+  newGrid: string;
+  homeEmptyTitle: string;
+  homeEmptyBody: string;
+  /** Size of a grid, e.g. "2 righe, 3 colonne". */
+  gridSize: (rows: number, columns: number) => string;
+  /** Number of cards of a grid. */
+  cardCount: (count: number) => string;
+  /** Hint of a grid tile, which opens the grid for communication. */
+  openGridHint: string;
+  /** Visible text of the grid actions. */
+  editAction: string;
+  renameAction: string;
+  deleteAction: string;
+  /** Accessible names of the grid actions, with the grid name. */
+  editGridName: (name: string) => string;
+  renameGridName: (name: string) => string;
+  deleteGridName: (name: string) => string;
+  deleteGridTitle: (name: string) => string;
+  deleteGridBody: string;
+  cancel: string;
+
+  // Grid sheets
+
+  newGridTitle: string;
+  renameGridTitle: string;
+  gridNameField: string;
+  rowsField: string;
+  columnsField: string;
+  fewerRows: string;
+  moreRows: string;
+  fewerColumns: string;
+  moreColumns: string;
+  /** Accessible value of a dimension, e.g. "2 righe". */
+  rowsValue: (rows: number) => string;
+  columnsValue: (columns: number) => string;
+  createAction: string;
+  saveAction: string;
+  gridNameBlank: string;
+  gridNameTooLong: (max: number) => string;
+  gridNameMalformed: string;
+
+  // Editor
+
+  /** Returns to the grid list, from the editor or from communication. */
+  backToHome: string;
+  backToHomeHint: string;
+  editorInstructions: string;
+  /** Accessible name of an empty cell in the editor (1-based). */
+  emptyCellName: (row: number, column: number) => string;
+  emptyCellHint: string;
+  /** Visible text of an empty cell in the editor. */
+  emptyCellText: string;
+  editCardHint: string;
+  newCardTitle: string;
+  editCardTitle: string;
+  /** Where a card is, 1-based. */
+  cellPosition: (row: number, column: number) => string;
+  cardLabelField: string;
+  cardLabelHelp: string;
+  addAction: string;
+  deleteCardAction: string;
+  deleteCardTitle: string;
+  deleteCardBody: (label: string) => string;
+  cardLabelBlank: string;
+  cardLabelTooLong: (max: number) => string;
+  cardLabelMalformed: string;
+
+  // Saving
+
+  saving: string;
+  /** A save whose outcome was unknown is being checked. */
+  checkingSave: string;
+  saveFailed: string;
+  saveNotApplied: string;
+  saveBlocked: string;
+  saveConflict: string;
+  saveInvalid: string;
+  saveRecoveryRequired: string;
 };

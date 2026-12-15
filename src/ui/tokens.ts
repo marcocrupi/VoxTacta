@@ -26,8 +26,15 @@ export type AppColors = {
   accentPressed: string;
   /** Fill of a pressed selected control. */
   accentStrong: string;
-  /** Outline of a notice, such as a speech error. */
+  /**
+   * Outline of a notice, such as a speech error; also the text of an error
+   * message and the label and outline of a destructive action.
+   */
   notice: string;
+  /** Fill of a grid tile, a text field or another raised area. */
+  surface: string;
+  /** Outline of a surface or a text field. */
+  border: string;
 };
 
 /**
@@ -68,6 +75,8 @@ const light: Theme = {
       accentPressed: '#DCEDED',
       accentStrong: '#12585C',
       notice: '#B3261E',
+      surface: '#FFFFFF',
+      border: '#6F8A8B',
     },
     card: {
       surface: '#FFFFFF',
@@ -96,6 +105,8 @@ const dark: Theme = {
       accentPressed: '#17393B',
       accentStrong: '#4AA7AA',
       notice: '#F2B8B5',
+      surface: '#1B2829',
+      border: '#6B8A8B',
     },
     card: {
       surface: '#1B2829',

@@ -7,17 +7,22 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		076887D6A52D6CBD00CBF537 /* VoxStorageEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 899285DEC1D3AFF262C5A329 /* VoxStorageEngine.swift */; };
 		0C80B921A6F3F58F76C31292 /* libPods-VoxTacta.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 5DCACB8F33CDC322A6C60F78 /* libPods-VoxTacta.a */; };
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
+		1879FA27DFB421140059C49E /* VoxSpeech.mm in Sources */ = {isa = PBXBuildFile; fileRef = A397E90A6389660BB38C38D4 /* VoxSpeech.mm */; };
+		20E6ED9AE0CCAA6FE2D18571 /* VoxStorageEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 899285DEC1D3AFF262C5A329 /* VoxStorageEngine.swift */; };
+		2D0554908821B5B9513B577F /* VoxSpeechEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A20B83A49CDC889253DDD47 /* VoxSpeechEngine.swift */; };
+		2DFD906B8D88206D3C1D47B4 /* VoxStorageSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF9A595308F3D05838E3A2F4 /* VoxStorageSystem.swift */; };
+		34AA40A0DB93524EF0DD8F05 /* VoxStorage.mm in Sources */ = {isa = PBXBuildFile; fileRef = 655EBF882023672880A1EDAB /* VoxStorage.mm */; };
+		53CFFD89C6CAE3486A0DE7A2 /* VoxSpeechEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 781B6FF8A215B1A2BAAC7055 /* VoxSpeechEngineTests.swift */; };
 		5CCBED7B0B93974436585D4C /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */; };
+		7086CB6AC88132EB45DBAEA3 /* VoxSpeechSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FCA23C90F6DB7406AE5148B /* VoxSpeechSystem.swift */; };
 		761780ED2CA45674006654EE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EC2CA45674006654EE /* AppDelegate.swift */; };
 		761780EF2CA45674006654EF /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EE2CA45674006654EF /* SceneDelegate.swift */; };
+		7ED22BA72A60FF59642E0463 /* VoxStorageEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB439CA6F7C6C483CD6DA5BC /* VoxStorageEngineTests.swift */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
-		2D0554908821B5B9513B577F /* VoxSpeechEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A20B83A49CDC889253DDD47 /* VoxSpeechEngine.swift */; };
-		7086CB6AC88132EB45DBAEA3 /* VoxSpeechSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FCA23C90F6DB7406AE5148B /* VoxSpeechSystem.swift */; };
-		1879FA27DFB421140059C49E /* VoxSpeech.mm in Sources */ = {isa = PBXBuildFile; fileRef = A397E90A6389660BB38C38D4 /* VoxSpeech.mm */; };
 		F7905BF0148DF2E005473B47 /* VoxSpeechEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A20B83A49CDC889253DDD47 /* VoxSpeechEngine.swift */; };
-		53CFFD89C6CAE3486A0DE7A2 /* VoxSpeechEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 781B6FF8A215B1A2BAAC7055 /* VoxSpeechEngineTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -25,17 +30,21 @@
 		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = VoxTacta/Images.xcassets; sourceTree = "<group>"; };
 		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = VoxTacta/Info.plist; sourceTree = "<group>"; };
 		13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = PrivacyInfo.xcprivacy; path = VoxTacta/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		2A20B83A49CDC889253DDD47 /* VoxSpeechEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoxSpeechEngine.swift; sourceTree = "<group>"; };
+		2FCA23C90F6DB7406AE5148B /* VoxSpeechSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoxSpeechSystem.swift; sourceTree = "<group>"; };
 		3B4392A12AC88292D35C810B /* Pods-VoxTacta.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-VoxTacta.debug.xcconfig"; path = "Target Support Files/Pods-VoxTacta/Pods-VoxTacta.debug.xcconfig"; sourceTree = "<group>"; };
 		5709B34CF0A7D63546082F79 /* Pods-VoxTacta.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-VoxTacta.release.xcconfig"; path = "Target Support Files/Pods-VoxTacta/Pods-VoxTacta.release.xcconfig"; sourceTree = "<group>"; };
 		5DCACB8F33CDC322A6C60F78 /* libPods-VoxTacta.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-VoxTacta.a"; sourceTree = BUILT_PRODUCTS_DIR; };
+		655EBF882023672880A1EDAB /* VoxStorage.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = VoxStorage.mm; sourceTree = "<group>"; };
 		761780EC2CA45674006654EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = VoxTacta/AppDelegate.swift; sourceTree = "<group>"; };
 		761780EE2CA45674006654EF /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SceneDelegate.swift; path = VoxTacta/SceneDelegate.swift; sourceTree = "<group>"; };
-		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = VoxTacta/LaunchScreen.storyboard; sourceTree = "<group>"; };
-		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
-		2A20B83A49CDC889253DDD47 /* VoxSpeechEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoxSpeechEngine.swift; sourceTree = "<group>"; };
-		2FCA23C90F6DB7406AE5148B /* VoxSpeechSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoxSpeechSystem.swift; sourceTree = "<group>"; };
-		A397E90A6389660BB38C38D4 /* VoxSpeech.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = VoxSpeech.mm; sourceTree = "<group>"; };
 		781B6FF8A215B1A2BAAC7055 /* VoxSpeechEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoxSpeechEngineTests.swift; sourceTree = "<group>"; };
+		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = VoxTacta/LaunchScreen.storyboard; sourceTree = "<group>"; };
+		899285DEC1D3AFF262C5A329 /* VoxStorageEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoxStorageEngine.swift; sourceTree = "<group>"; };
+		A397E90A6389660BB38C38D4 /* VoxSpeech.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = VoxSpeech.mm; sourceTree = "<group>"; };
+		CF9A595308F3D05838E3A2F4 /* VoxStorageSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoxStorageSystem.swift; sourceTree = "<group>"; };
+		EB439CA6F7C6C483CD6DA5BC /* VoxStorageEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoxStorageEngineTests.swift; sourceTree = "<group>"; };
+		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 		FFBB2D3D717B5D8C56066DAF /* VoxTactaTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = VoxTactaTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -68,6 +77,7 @@
 				81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */,
 				13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */,
 				A4EE533980C2B0E0A2F6DFC8 /* VoxSpeech */,
+				DDE301CF1E4AD8CB443599FC /* VoxStorage */,
 			);
 			name = VoxTacta;
 			sourceTree = "<group>";
@@ -79,6 +89,15 @@
 				5DCACB8F33CDC322A6C60F78 /* libPods-VoxTacta.a */,
 			);
 			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		47255BE1A44A4ECC63A2ACE4 /* VoxTactaTests */ = {
+			isa = PBXGroup;
+			children = (
+				781B6FF8A215B1A2BAAC7055 /* VoxSpeechEngineTests.swift */,
+				EB439CA6F7C6C483CD6DA5BC /* VoxStorageEngineTests.swift */,
+			);
+			path = VoxTactaTests;
 			sourceTree = "<group>";
 		};
 		832341AE1AAA6A7D00B99B32 /* Libraries */ = {
@@ -112,15 +131,6 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
-		BBD78D7AC51CEA395F1C20DB /* Pods */ = {
-			isa = PBXGroup;
-			children = (
-				3B4392A12AC88292D35C810B /* Pods-VoxTacta.debug.xcconfig */,
-				5709B34CF0A7D63546082F79 /* Pods-VoxTacta.release.xcconfig */,
-			);
-			path = Pods;
-			sourceTree = "<group>";
-		};
 		A4EE533980C2B0E0A2F6DFC8 /* VoxSpeech */ = {
 			isa = PBXGroup;
 			children = (
@@ -132,17 +142,45 @@
 			path = VoxTacta/Native/VoxSpeech;
 			sourceTree = "<group>";
 		};
-		47255BE1A44A4ECC63A2ACE4 /* VoxTactaTests */ = {
+		BBD78D7AC51CEA395F1C20DB /* Pods */ = {
 			isa = PBXGroup;
 			children = (
-				781B6FF8A215B1A2BAAC7055 /* VoxSpeechEngineTests.swift */,
+				3B4392A12AC88292D35C810B /* Pods-VoxTacta.debug.xcconfig */,
+				5709B34CF0A7D63546082F79 /* Pods-VoxTacta.release.xcconfig */,
 			);
-			path = VoxTactaTests;
+			path = Pods;
+			sourceTree = "<group>";
+		};
+		DDE301CF1E4AD8CB443599FC /* VoxStorage */ = {
+			isa = PBXGroup;
+			children = (
+				655EBF882023672880A1EDAB /* VoxStorage.mm */,
+				899285DEC1D3AFF262C5A329 /* VoxStorageEngine.swift */,
+				CF9A595308F3D05838E3A2F4 /* VoxStorageSystem.swift */,
+			);
+			name = VoxStorage;
+			path = VoxTacta/Native/VoxStorage;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		00E356ED1AD99517003FC87E /* VoxTactaTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A09CF28D60F4ED3B0AF6663C /* Build configuration list for PBXNativeTarget "VoxTactaTests" */;
+			buildPhases = (
+				1442872D89E9747B109CB926 /* Sources */,
+				E9D1E1F398E4B9FB83D2455C /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = VoxTactaTests;
+			productName = VoxTactaTests;
+			productReference = FFBB2D3D717B5D8C56066DAF /* VoxTactaTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		13B07F861A680F5B00A75B9A /* VoxTacta */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 13B07F931A680F5B00A75B9A /* Build configuration list for PBXNativeTarget "VoxTacta" */;
@@ -163,22 +201,6 @@
 			productName = VoxTacta;
 			productReference = 13B07F961A680F5B00A75B9A /* VoxTacta.app */;
 			productType = "com.apple.product-type.application";
-		};
-		00E356ED1AD99517003FC87E /* VoxTactaTests */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = A09CF28D60F4ED3B0AF6663C /* Build configuration list for PBXNativeTarget "VoxTactaTests" */;
-			buildPhases = (
-				1442872D89E9747B109CB926 /* Sources */,
-				E9D1E1F398E4B9FB83D2455C /* Frameworks */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			name = VoxTactaTests;
-			productName = VoxTactaTests;
-			productReference = FFBB2D3D717B5D8C56066DAF /* VoxTactaTests.xctest */;
-			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
 
@@ -310,6 +332,9 @@
 				1879FA27DFB421140059C49E /* VoxSpeech.mm in Sources */,
 				2D0554908821B5B9513B577F /* VoxSpeechEngine.swift in Sources */,
 				7086CB6AC88132EB45DBAEA3 /* VoxSpeechSystem.swift in Sources */,
+				34AA40A0DB93524EF0DD8F05 /* VoxStorage.mm in Sources */,
+				076887D6A52D6CBD00CBF537 /* VoxStorageEngine.swift in Sources */,
+				2DFD906B8D88206D3C1D47B4 /* VoxStorageSystem.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -319,6 +344,8 @@
 			files = (
 				F7905BF0148DF2E005473B47 /* VoxSpeechEngine.swift in Sources */,
 				53CFFD89C6CAE3486A0DE7A2 /* VoxSpeechEngineTests.swift in Sources */,
+				20E6ED9AE0CCAA6FE2D18571 /* VoxStorageEngine.swift in Sources */,
+				7ED22BA72A60FF59642E0463 /* VoxStorageEngineTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -380,47 +407,6 @@
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 2;
 				VERSIONING_SYSTEM = "apple-generic";
-			};
-			name = Release;
-		};
-		950AA738B12970D8856465A1 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CURRENT_PROJECT_VERSION = 1;
-				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@loader_path/Frameworks",
-				);
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = it.marcocrupi.voxtacta.tests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 2;
-			};
-			name = Debug;
-		};
-		CAE262F688CB500103B5CD32 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CURRENT_PROJECT_VERSION = 1;
-				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@loader_path/Frameworks",
-				);
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = it.marcocrupi.voxtacta.tests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 2;
 			};
 			name = Release;
 		};
@@ -577,6 +563,47 @@
 				SDKROOT = iphoneos;
 				USE_HERMES = true;
 				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		950AA738B12970D8856465A1 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = it.marcocrupi.voxtacta.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 2;
+			};
+			name = Debug;
+		};
+		CAE262F688CB500103B5CD32 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = it.marcocrupi.voxtacta.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 2;
 			};
 			name = Release;
 		};

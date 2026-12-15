@@ -1,8 +1,9 @@
 # Testing
 
 How VoxTacta's tests work today: the JavaScript tests (toolchain, commands,
-conventions and the limits of what Jest can prove), the native unit tests, and
-the physical iPad qualification procedure of M1. Project-wide rules for test-first changes,
+conventions and the limits of what Jest can prove), the native unit tests, the
+storage evidence on the simulator, and the physical iPad qualification
+procedures of M1 and M2A. Project-wide rules for test-first changes,
 gates and reports are in [AGENTS.md](../AGENTS.md); this document does not
 repeat them.
 
@@ -191,6 +192,27 @@ Jest runs JavaScript only. Native modules are replaced by mocks:
   and each request settles once. The registered app (`App.tsx` without a
   speaker) runs against the real adapter, which reports the missing module as
   an asynchronous `moduleUnavailable` failure.
+- VoxStorage is not in the registry either. Tests give the composition root
+  a `FakeLibraryFiles` (`src/library/testing/FakeLibraryFiles.ts`) through
+  `<App files={...} />`, or test the native adapter with a fake module
+  object (`src/library/__tests__/nativeLibraryFiles.test.ts`). The fake keeps
+  the `LibraryFiles` contract: in-memory files, calls answered asynchronously
+  and in order, and a journal of every call. A test can make any write or
+  preservation fail, give an unknown outcome (applied or not), report it as
+  unknown at once and let the device finish later (a timeout followed by a
+  late write), hold calls until it releases them, or simulate a termination
+  before or after the atomic replacement, then restart over the same files; the
+  fixtures in `src/library/testing/fixtures.ts` build valid documents. The
+  registered app (`App.tsx` without `files`) runs against the real adapter,
+  whose reads are unreadable without the module, so it shows the recovery
+  screen and writes nothing. A readable result in the fake assumes that any
+  required directory confirmation succeeded. Failed reads model withheld
+  results. Verify the actual barrier with XCTest and simulator logs.
+- React Native's `Alert` is not mocked globally. Tests of confirmations spy
+  on `Alert.alert` and press the button they need through its `onPress`.
+- Text fields are uncontrolled (`defaultValue`): a test types with
+  `userEvent.type` or sets a whole value with `fireEvent.changeText`, and
+  reads the draft through what the save sends, not through a `value` prop.
 
 Rules for new mocks:
 
@@ -217,9 +239,9 @@ Before relying on it:
 3. Restore the exact production bytes (compare checksums or check
    `git diff --exit-code -- <file>`) and confirm the test passes.
 
-Example: the App test was checked by rendering the React Native starter
-screen instead of the app (failure: `Unable to find an element with testID:
-demo-screen`) and by rendering the app twice (failure: `Found multiple
+Example: in M1, the App test was checked by rendering the React Native
+starter screen instead of the app (failure: `Unable to find an element with
+testID: demo-screen`) and by rendering the app twice (failure: `Found multiple
 elements`). Keep RED evidence under `.agent-artifacts/`, as described in
 AGENTS.md, not in the repository.
 
@@ -227,9 +249,20 @@ AGENTS.md, not in the repository.
 
 The `VoxTactaTests` target (`ios/VoxTactaTests/`) is a unit-test bundle
 without a host app and without Pods. It compiles
-`ios/VoxTacta/Native/VoxSpeech/VoxSpeechEngine.swift`, which uses Foundation
-only, together with the tests, and drives the engine through fakes of the
-synthesizer, the audio session and time that record every call in one
+`ios/VoxTacta/Native/VoxSpeech/VoxSpeechEngine.swift` and
+`ios/VoxTacta/Native/VoxStorage/VoxStorageEngine.swift`, which use Foundation
+only, together with the tests.
+
+The VoxStorage tests (`VoxStorageEngineTests.swift`) run the engine on real
+files in a temporary directory: exact bytes, the order of the write steps,
+every step failing through the Debug fault hook (confirmed failures leave no
+temporary file; a rename `EIO` and a failed directory flush are unknown),
+real permission and path errors, preservation that never replaces a file,
+invalid evidence identifiers and listings. They prove the engine's rules on
+the simulator's file system, not durability across power loss.
+
+The VoxSpeech tests drive the engine and drives the engine through fakes of the
+synthesizer, the audio session and time, which record every call in one
 ordered journal; several engines can share one fake session, as the
 engines of successive module instances share the process's audio session.
 The engine's diagnostic log is captured too. The shared scheme runs it as its
@@ -243,11 +276,102 @@ Run them as the README shows, with `-destination` naming an iPad simulator
 installed on the machine (for example `id=<simulator UDID>` from
 `xcrun simctl list devices`).
 
+## Storage evidence (M2A)
+
+Simulator evidence for V-N1 and V-N2 ([INVARIANTS.md](INVARIANTS.md#native-and-physical-ipad)).
+Use a dedicated simulator, synthetic grid names and labels only, and a Debug
+build installed on that simulator. The app's files are in the data container:
+`xcrun simctl get_app_container <udid> it.marcocrupi.voxtacta data`, then
+`Library/Application Support/VoxTacta/`. Copy them before and after every
+step; compare the documents by content and hash.
+
+### Storage fault injection (Debug only)
+
+`VOXTACTA_STORAGE_FAULT=<operation>:<step>:<action>` arms one fault, which
+acts once, just before the step. For M2A.1, a comma-separated sequence
+consumes one matching fault at a time in the specified order.
+
+- operation: `write-current`, `write-recovery`, `preserve-current`,
+  `preserve-recovery` or `confirm` (directory synchronization only).
+- step: `createDirectory`, `openTemporary`, `writeTemporary`,
+  `syncTemporary`, `closeTemporary`, `rename`, `syncDirectory` or `done`
+  (after the last step, before the result reaches JavaScript); preservation
+  uses `rename`, `syncDirectory` and `done`;
+- action: `terminate` (the process kills itself with `SIGKILL`), or an error
+  name, `EIO`, `ENOSPC` or `EACCES`, which the step reports instead of running.
+
+Pass it at launch with `SIMCTL_CHILD_VOXTACTA_STORAGE_FAULT=… xcrun simctl
+launch <udid> it.marcocrupi.voxtacta`, or through an XCUITest
+`launchEnvironment`. The log (category `VoxStorage`) shows `debug fault armed`
+and the step where it acted. Judge a termination by the process list
+(`pgrep`) and the files, not by `XCUIApplication.state`, which can stay
+stale for an app killed during its launch. A Release build must contain
+neither the hook nor the variable's name; check it with `strings` and `nm`,
+with the Debug build as positive control.
+
+For M2A.1, use identical valid documents with a synthetic empty cell.
+Submit a card with
+`write-current:syncDirectory:EIO,confirm:syncDirectory:EIO,confirm:syncDirectory:EIO`.
+Expect an unknown write, two failed directory confirmations (initial check
+and first Retry) and a successful confirmation on the next Retry. Capture
+the recovery screen with the draft and no conflicting action at both
+failures. Verify the card exactly once, recovery unchanged and both files
+unchanged after relaunch. Repeat with `rename` for the first fault. The
+original cell must remain empty until explicit resubmission of the returned
+draft. Verify both documents separately with a future version above 16 MiB
+and with a file beyond 64 MiB. Check the message, absence of Restore and
+unchanged bytes. Repeat ordinary corrupt-file restore as a positive control.
+For M2A.2 repeat the two failed confirmations during restore. Expect an
+unconfirmed notice at both checks, a single write, exact copies after
+confirmation and the original damaged bytes preserved. Test both file
+positions with an overflowing integer version, a number rounded to 1 and
+invalid UTF-8 over 16 MiB. Verify unchanged bytes and no restore or edit.
+A small invalid UTF-8 file still permits confirmed recovery.
+Keep fault injection confined to Debug.
+
+### Procedure and M2A results
+
+On 2026-12-12, on the iPad (A16) simulator with iOS 27.0 and the M2A
+candidate (Debug), every row below matched; the evidence is in the M2A
+implementer run under `.agent-artifacts/` (not versioned).
+
+| Case                                                                     | Expected                                                                                                                      |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| First launch, then relaunch                                              | `library.json` holds the starter grid only; the relaunch writes nothing                                                       |
+| Create a grid and a card, relaunch                                       | Both are shown; the recovery file holds the document before the last change                                                   |
+| First launch, `write-current:rename:terminate`                           | Only a temporary file; the next launch writes the starter grid                                                                |
+| First launch, `write-current:done:terminate`                             | The starter grid; the next launch rewrites nothing                                                                            |
+| Rename, `write-recovery:rename:terminate`                                | Current `D`, recovery older; next launch `READY` with `D`                                                                     |
+| Rename, `write-current:openTemporary:terminate`                          | Current `D`, recovery `D`, no new temporary file; next launch `D`                                                             |
+| Rename, `write-current:rename:terminate`                                 | Current `D`, recovery `D`, a temporary file with `D′`; next launch `D`                                                        |
+| Rename, `write-current:syncDirectory:terminate`                          | Current `D′`, recovery `D`; next launch `D′`                                                                                  |
+| Rename, `write-current:done:terminate`                                   | Current `D′`, recovery `D`; next launch `D′`                                                                                  |
+| Rename, `write-current:openTemporary:ENOSPC`                             | "not saved" in the sheet, the draft kept, files unchanged                                                                     |
+| Rename, `write-current:rename:EIO`                                       | Checked, then "not saved" (unchanged), the draft kept, files unchanged                                                        |
+| Rename, `write-current:syncDirectory:EIO`                                | Historical visibility only. M2A.1 also requires successful directory confirmation                                             |
+| Truncated `library.json`, valid recovery                                 | The recovery screen; after the confirmed restore the evidence file holds the exact damaged bytes                              |
+| Damaged `library.recovery.json`, then a rename                           | Saved; the damaged file kept as `library.recovery.damaged-<uuid>.json`                                                        |
+| Damaged recovery, a rename, `preserve-recovery:rename:terminate`         | The damaged file untouched; next launch `READY` with `D`                                                                      |
+| Damaged recovery, a rename, `preserve-recovery:done:terminate`           | The damaged file kept as evidence, no recovery file; next launch `D`; the next save writes a valid recovery                   |
+| Truncated `library.json`, restore with `preserve-current:done:terminate` | The damaged file kept as evidence; next launch: the recovery screen (main file missing) with the restore, which then succeeds |
+| No document, a file in `images/`                                         | The recovery screen with Retry only; nothing written                                                                          |
+| `library.json` with `schemaVersion` 2                                    | The newer-version screen; nothing written                                                                                     |
+| Release build                                                            | No fault hook or variable name in the binary                                                                                  |
+
+A termination on the simulator does not lose cached writes: these runs show
+the order of the steps, not their durability across power loss (V-N3 on a
+physical iPad).
+
 ## Physical iPad qualification (M1)
 
-The M1 physical gate (V-P1, [INVARIANTS.md](INVARIANTS.md#native-and-physical-ipad)),
-to run on a physical iPad with a build of the reviewed candidate. It is not
-part of the implementation task. Record the iPad model, the iPadOS version,
+The M1 physical gate (V-P1, [INVARIANTS.md](INVARIANTS.md#native-and-physical-ipad))
+remains mandatory and NOT_RUN. Use the reviewed integrated application on a
+physical iPad. Create separate synthetic 2 × 3, 4 × 6 and 6 × 6 grids from
+Home. Include short labels, "Ho bisogno di una pausa", a longer phrase,
+adjacent cards and an empty cell. Open each tile for communication. Use
+"Le mie griglie" to switch grids. Run M2A first-launch checks before adding
+these fixtures if sharing an installation. Record the candidate manifest,
+the iPad model, the iPadOS version,
 the build (configuration and commit), the Italian voice used (the
 `speaking … with <voice identifier>` line of the log) and, for every step,
 PASS, FAIL, NOT_RUN or INCONCLUSIVE with the evidence. Capture the log with
@@ -257,7 +381,7 @@ causes, never the spoken text; each event line reads
 `event <type> <request id> <reason or error> via <cause>`, with the causes
 listed in [ARCHITECTURE.md](ARCHITECTURE.md#voxspeech-implemented-in-m1)) and
 a screen recording with sound where useful. Use only the synthetic
-demonstration cards. Run the procedures on iPadOS 27 and, if such an iPad is
+editor-created cards. Run the procedures on iPadOS 27 and, if such an iPad is
 available, on iPadOS 26 or earlier: only there does the app observe
 `interruptionNotification` (procedure 4).
 
@@ -324,26 +448,30 @@ device, record any `via watchdog.…` line seen during these procedures.
    speech and VoxTacta's coexist (overlap, ducking). Set the iPad's language
    to one other than Italian (for example English) and repeat the focus
    moves: VoiceOver reads the card names with an Italian voice
-   (`accessibilityLanguage`); record what it does with the format buttons and
-   the error notice, whose language is not set.
+   (`accessibilityLanguage`). Repeat for each grid size. Record how it reads
+   Home tiles, the back control and the error notice (no explicit language).
 9. **Switch Control:** with item scanning, select a card: it is spoken once.
    Scanning over cards speaks nothing. With the error notice of procedure 10
    shown, record whether the scanning stops on it and how many steps it adds
-   before the grid.
+   before the grid. Count from the back control, with and without the
+   notice. Record the scan order and count for each grid size.
 10. **No Italian voice:** if the device allows removing every Italian voice
     (Settings › Accessibility › Spoken Content › Voices), remove them and tap a
     card: the Italian message about the missing voice appears above the grid
     and is announced, no other language is used, and nothing suggests
     success. Record, with a screenshot, how much the grid shrinks while the
     message is shown (see the speech error notice in
-    [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md#speech-error-notice)). Restore the
-    voices afterwards. If no Italian voice can be removed, record NOT_RUN.
+    [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md#speech-error-notice)). Before restoring the
+    voices, leave the failed visit and open another grid, then reopen the first. Neither visit may display or
+    announce the previous error. A new failure on activation must still be
+    announced. Restore the voices afterwards. If the condition cannot be created, record NOT_RUN.
 11. **Speaking feedback:** the speaking colors appear only while the card is
-    heard and the grid does not move, on text-only and image cards, in the
-    light and dark appearances. After every end of speech in procedures 3 to
-    6 the card returns to rest; a card that stays speaking after its speech
+    heard and the grid does not move. Test text cards in both light and
+    dark appearances. Retain the same requirement for image cards and
+    record that part separately as NOT_RUN until images are available.
+    After every end of speech in procedures 3 to 6 the card returns to rest; a card that stays speaking after its speech
     is over is a FAIL.
-12. **DSF late measurement:** after launch, after rotating and after
+12. **DSF late measurement:** for all three grid sizes after opening from Home, after rotating and after
     changing the text size in Control Center, every label ends whole inside
     its card, with no visible jump of the grid (the label sizing measures
     labels after layout, which Jest cannot show).
@@ -351,6 +479,80 @@ device, record any `via watchdog.…` line seen during these procedures.
     and the Italian voice selected in Settings › Accessibility › Spoken
     Content › Voices. The M1 rule (D12) does not claim that they match;
     record whether they do.
+
+## Physical iPad qualification (M2A)
+
+The M2A physical gate (V-N1, V-N3, V-N4 and the editing accessibility of
+[ROADMAP.md](ROADMAP.md#m2a-persistent-grid-library-and-basic-editor)), to run
+on a physical iPad with a build of the reviewed M2A candidate, after or
+together with the M1 gate. It remains mandatory and NOT_RUN. Record
+the iPad model, the iPadOS version, the build (configuration and commit) and,
+for every step, PASS, FAIL, NOT_RUN or INCONCLUSIVE with the evidence.
+Capture the log with Console (subsystem `it.marcocrupi.voxtacta`, categories
+`VoxStorage` and `VoxSpeech`; no content is logged). Use synthetic names and
+labels only; start from a fresh install (deleting the app deletes its data).
+
+1. **First launch and relaunch (V-N4):** the starter grid "Comunicazione
+   quotidiana" appears. Create a grid "Prova" of 3 x 4, add three cards,
+   rename the starter grid. Force quit from the app switcher and relaunch:
+   everything is as left. Restart the iPad, unlock it and relaunch: the same.
+2. **Force quit during saves (V-N3):** in the editor, add a card and, within
+   a second of tapping "Aggiungi", force quit. Relaunch: the grid shows the
+   cards as before that save, or with the new card; never anything else, and
+   never the recovery screen. Repeat 10 times, alternating adding, editing,
+   renaming and deleting (each deletion confirmed), and once by restarting the
+   iPad right after a save. Record each result and the last `VoxStorage` lines
+   before the quit, the visible outcome and the first read after relaunch.
+   Distinguish a confirmed current write, recovery-only progress, an uncertain
+   write and insufficient logs. Missing logs prove no boundary. A completed
+   save must survive. If timing cannot establish an in-flight interruption,
+   record that part as INCONCLUSIVE. An orderly reboot or force quit cannot
+   qualify power-loss behavior. Use the Debug simulator for precise faults.
+3. **Reading after restart and lock (V-N1):** with a passcode set, restart the
+   iPad, unlock it, and launch: the library loads with no recovery screen.
+   Lock the iPad with the app open, wait one minute, unlock: the library is
+   unchanged and a save still works. Record any `read … unreadable` line; a
+   data protection error must appear as unreadable, never as missing. If no
+   unreadable state can be provoked, record INCONCLUSIVE for that part.
+4. **Text entry:** type a grid name and a card label quickly with the
+   on-screen keyboard, with a hardware keyboard and with dictation; accept
+   and reject an Italian autocorrection. The stored text is exactly what the
+   field showed when saving after the documented trim (relaunch to check).
+   Type the final character or paste, then immediately activate Crea, Salva or
+   Aggiungi. Repeat with an emoji and a multiline label. Record the final
+   input, visible field, action and exact reopened text. Test marked text
+   separately and distinguish pending composition or undelivered events
+   from confirmed delivery. Change the rows and columns, immediately
+   activate Crea and verify the chosen dimensions after reopening. Repeat
+   with VoiceOver and Switch Control.
+5. **Speech while navigating:** nothing is spoken on Home or in the editor,
+   including when a card is tapped there. In communication, tap a long card
+   and tap "Le mie griglie" while it is spoken: the speech stops at once and
+   is not replayed; ducked music returns to its volume. Repeat while pending.
+   Follow M1 step 10 for error isolation on another grid and on reopening
+   the same grid, recording visible notices and announcements independently.
+6. **VoiceOver:** on Home, each tile reads the grid's name, dimensions and
+   number of cards, the preview is not read, and the three actions are read
+   with the grid's name. In the editor, empty cells read as "Cella vuota, riga
+   …, colonna …" and add a card on a double tap; cards read their label and
+   the editing hint. In each sheet the focus stays inside the sheet; a
+   refused name or label and a failed save are announced. Deleting a grid
+   and a card asks for confirmation. Record the reading order of a sheet.
+7. **Switch Control:** with item scanning, create a grid, add a card, edit
+   it, delete it (with its confirmation) and return to Home. Record the
+   number of scanning steps on Home with three grids.
+8. **Layout:** on Home with several grids and in the editor of a 6 x 6 grid,
+   in portrait and landscape, light and dark, and at the largest
+   accessibility text size: every control is reachable, Home scrolls, and a
+   communication grid never scrolls.
+9. **Duplicate activation and assistive input.** Activate Crea and Aggiungi
+   twice rapidly with touch, then repeat through VoiceOver, Switch Control,
+   Voice Control and Full Keyboard Access. Record focus, scanning, named
+   commands and activation counts. Verify exactly one entity after relaunch
+   and no stale draft after cancelling and opening a different sheet. If a
+   save fails, verify retained input and explicit retry. If recovery occurs,
+   verify the draft stays readable, only safe actions are available, and
+   Retry never replays the change. Record unprovoked conditions separately.
 
 ## Regression tests
 

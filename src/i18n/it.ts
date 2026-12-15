@@ -6,6 +6,10 @@
 
 import type { Strings } from './strings';
 
+function plural(count: number, one: string, many: string): string {
+  return `${count} ${count === 1 ? one : many}`;
+}
+
 export const it: Strings = {
   speechErrorNoVoice:
     'Nessuna voce italiana disponibile su questo iPad. Puoi aggiungerne una nelle impostazioni di Accessibilità.',
@@ -13,7 +17,118 @@ export const it: Strings = {
     "L'audio non è disponibile in questo momento. Riprova tra poco.",
   speechErrorGeneric:
     'Non è stato possibile pronunciare il messaggio. Riprova.',
-  demoGridFormat: (rows, columns) => `${rows} × ${columns}`,
-  demoGridName: (rows, columns) =>
-    `Griglia di prova: ${rows} righe, ${columns} colonne`,
+
+  libraryLoading: 'Apertura delle griglie…',
+  starterFailedTitle: 'Impossibile preparare le griglie',
+  starterFailedBody:
+    'Non è stato possibile salvare la prima griglia su questo iPad. Controlla lo spazio disponibile e riprova.',
+  recoveryTitle: 'Le griglie non possono essere aperte',
+  draftConflict: 'Le griglie salvate sono cambiate. Puoi riprovare la verifica o aprire le griglie senza applicare la modifica.',
+  inconsistentFiles: 'I file delle griglie non corrispondono al salvataggio previsto.',
+  heldDraft: 'Bozza conservata finché l’app resta aperta',
+  discardDraft: 'Scarta la bozza e riapri le griglie',
+  openStored: 'Apri le griglie salvate',
+  versionUnknown: 'Riprova per verificare la versione dei file senza sostituirli.',
+  recoveryBodyDamaged:
+    'I dati salvati delle griglie sono danneggiati o non possono essere letti.',
+  recoveryBodyMissingCurrent:
+    'Il file principale delle griglie non è stato trovato.',
+  recoveryBodyPolicy:
+    'VoxTacta non cancella e non sostituisce dati senza la tua conferma.',
+  recoveryBodyMissingWithData:
+    "L'elenco delle griglie non è stato trovato, ma su questo iPad ci sono altri dati di VoxTacta. Per proteggerli non è stata creata nessuna griglia.",
+  recoveryBodyMissingUnknown:
+    'Non è stato possibile controllare i dati salvati su questo iPad. Per proteggerli non è stata creata nessuna griglia.',
+  recoveryBodyUnconfirmedChange:
+    "Non è stato possibile verificare l'ultima modifica: potrebbe non essere stata salvata.",
+  recoveryBodyCanRestore: 'È disponibile una copia di sicurezza valida.',
+  unsupportedTitle: 'Dati di una versione più recente',
+  unsupportedBody:
+    "Le griglie sono state salvate da una versione più recente di VoxTacta. Aggiorna l'app per aprirle. I dati non sono stati modificati.",
+  retry: 'Riprova',
+  restoreAction: 'Ripristina la copia di sicurezza',
+  restoreConfirmTitle: 'Ripristinare la copia di sicurezza?',
+  restoreConfirmBody:
+    "Le griglie torneranno all'ultima copia di sicurezza valida: le modifiche successive potrebbero non esserci. I dati attuali restano conservati su questo iPad.",
+  restoreConfirmAction: 'Ripristina',
+  restoreInProgress: 'Ripristino in corso…',
+  restoreUnconfirmed:
+    'Non è ancora possibile confermare il ripristino. Tocca Riprova per controllare i file senza modificarli.',
+  restoreFailed:
+    'Il ripristino non è riuscito. Nessun dato è stato cancellato.',
+  restoreUnavailable:
+    'La copia di sicurezza non è più disponibile. Nessun dato è stato modificato.',
+
+  homeTitle: 'Le mie griglie',
+  newGrid: 'Nuova griglia',
+  homeEmptyTitle: 'Nessuna griglia',
+  homeEmptyBody: 'Crea una nuova griglia per iniziare.',
+  gridSize: (rows, columns) =>
+    `${plural(rows, 'riga', 'righe')}, ${plural(columns, 'colonna', 'colonne')}`,
+  cardCount: count =>
+    count === 0 ? 'Nessuna carta' : plural(count, 'carta', 'carte'),
+  openGridHint: 'Apre la griglia per comunicare',
+  editAction: 'Modifica',
+  renameAction: 'Rinomina',
+  deleteAction: 'Elimina',
+  editGridName: name => `Modifica ${name}`,
+  renameGridName: name => `Rinomina ${name}`,
+  deleteGridName: name => `Elimina ${name}`,
+  deleteGridTitle: name => `Eliminare «${name}»?`,
+  deleteGridBody:
+    "La griglia e tutte le sue carte verranno eliminate da questo iPad. L'operazione non può essere annullata.",
+  cancel: 'Annulla',
+
+  newGridTitle: 'Nuova griglia',
+  renameGridTitle: 'Rinomina griglia',
+  gridNameField: 'Nome della griglia',
+  rowsField: 'Righe',
+  columnsField: 'Colonne',
+  fewerRows: 'Diminuisci le righe',
+  moreRows: 'Aumenta le righe',
+  fewerColumns: 'Diminuisci le colonne',
+  moreColumns: 'Aumenta le colonne',
+  rowsValue: rows => plural(rows, 'riga', 'righe'),
+  columnsValue: columns => plural(columns, 'colonna', 'colonne'),
+  createAction: 'Crea',
+  saveAction: 'Salva',
+  gridNameBlank: 'Scrivi un nome per la griglia.',
+  gridNameTooLong: max => `Il nome può avere al massimo ${max} caratteri.`,
+  gridNameMalformed: 'Il nome contiene caratteri non validi.',
+
+  backToHome: 'Le mie griglie',
+  backToHomeHint: "Torna all'elenco delle griglie",
+  editorInstructions:
+    'Tocca una cella vuota per aggiungere una carta, o una carta per modificarla.',
+  emptyCellName: (row, column) => `Cella vuota, riga ${row}, colonna ${column}`,
+  emptyCellHint: 'Aggiunge una carta in questa cella',
+  emptyCellText: '+ Aggiungi',
+  editCardHint: 'Modifica la carta',
+  newCardTitle: 'Nuova carta',
+  editCardTitle: 'Modifica carta',
+  cellPosition: (row, column) => `Riga ${row}, colonna ${column}`,
+  cardLabelField: 'Testo della carta',
+  cardLabelHelp:
+    'Può essere una lettera, una parola o una frase. Viene mostrato sulla carta e pronunciato così come è scritto.',
+  addAction: 'Aggiungi',
+  deleteCardAction: 'Elimina la carta',
+  deleteCardTitle: 'Eliminare la carta?',
+  deleteCardBody: label =>
+    `La carta «${label}» verrà eliminata da questa griglia. L'operazione non può essere annullata.`,
+  cardLabelBlank: 'Scrivi il testo della carta.',
+  cardLabelTooLong: max => `Il testo può avere al massimo ${max} caratteri.`,
+  cardLabelMalformed: 'Il testo contiene caratteri non validi.',
+
+  saving: 'Salvataggio in corso…',
+  checkingSave: "Verifica dell'ultimo salvataggio in corso…",
+  saveFailed: 'Non è stato possibile salvare la modifica. Riprova.',
+  saveNotApplied:
+    "Non è stato possibile verificare il salvataggio: la modifica non è stata salvata. Riprova.",
+  saveBlocked:
+    'È in corso la verifica di un salvataggio. Attendi qualche istante e riprova.',
+  saveConflict:
+    'Non è stato possibile applicare la modifica perché la griglia è cambiata.',
+  saveInvalid: 'Questa modifica non può essere salvata.',
+  saveRecoveryRequired:
+    'La modifica non è stata salvata: i dati salvati devono essere controllati.',
 };

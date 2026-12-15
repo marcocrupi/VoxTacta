@@ -10,14 +10,18 @@ files, [ADR-0003](adr/0003-json-document-and-image-files.md)) and the
 persistence invariants are Approved (PO 00D.1). PO DSF approved the Phase
 00D.1 interpretations marked _Approved_ below and corrected two of them: an
 unknown state is never treated as absence, and an unknown write outcome is
-never treated as a confirmed failure. Everything else in this document is
-Recommended design for M2 and M4. Nothing is implemented. No runtime guarantee
-exists until the verification listed in
-[INVARIANTS.md](INVARIANTS.md#required-verification) has passed.
+never treated as a confirmed failure. PO M2A approved the library, starter,
+recovery and limit rules marked as such below. PO M2A.1 amends version checks, draft retention and durability confirmation. M2A implements schema v1, the
+reading, commit, reconciliation and recovery rules, and the native document
+functions of VoxStorage; everything about images is Recommended design for M4
+and not implemented. Runtime claims are limited to the verification recorded
+in [TESTING.md](TESTING.md#storage-evidence-m2a); the physical iPad part of
+[INVARIANTS.md](INVARIANTS.md#required-verification) is still pending.
 
 ## Library document v1
 
-Recommended. Schema v1 is fixed by M2.
+Implemented in M2A. Schema v1 is fixed by M2A, but not frozen: see Schema
+versions.
 
 ```ts
 type GridId = string; // see Identifiers
@@ -26,13 +30,13 @@ type ImageId = string;
 
 type LibraryDocumentV1 = {
   schemaVersion: 1;
-  grids: GridV1[]; // array order is the grid list order (D3)
+  grids: GridV1[]; // array order is the grid list order: creation order (D3)
   images: ImageAssetV1[]; // each asset that the document references, once
 };
 
 type GridV1 = {
   id: GridId;
-  name: string; // limits: D18; use depends on D3
+  name: string; // shown, not an identifier; duplicates allowed (D3); limits: D18
   rows: number; // integer, 1 to 6 (D2)
   columns: number; // integer, 1 to 6 (D2)
   cards: CardV1[]; // array order carries no meaning
@@ -40,7 +44,7 @@ type GridV1 = {
 
 type CardV1 = {
   id: CardId;
-  label: string; // shown and spoken (AGENTS.md, D5); limits: D18
+  label: string; // shown and spoken exactly (D4, D5); limits: D18
   row: number; // integer, 0 <= row < grid.rows (D1)
   column: number; // integer, 0 <= column < grid.columns (D1)
   imageId: ImageId | null; // null: the card has no image (D15)
@@ -63,16 +67,23 @@ type ImageAssetV1 = {
 - There is no settings field in v1 (Approved, PO DSF). Settings are added when
   a decision approves one; D14 follows the system appearance and text size and
   needs none.
-- Fields that wait on open decisions: card kind (D4), spoken text (D5), image
-  rules (D15), limits (D18), grid name and list order (D3).
-- Before an optional field is added, its definition states what absence and
-  `null` mean (DI-8).
+- There is no card kind and no spoken-text field (D4, D5, PO M2A).
+- Every field is required; there are no optional fields. `imageId` is `null`
+  for a card without an image, never absent (DI-8). Unknown fields make a
+  document `CORRUPT`, so that a document from a newer build is never
+  rewritten without them.
+- M2A writes no image entry and no `imageId` other than `null`; a v1 document
+  with image entries is validated by the same rules and kept as is.
+- Documents are serialized as compact JSON (`JSON.stringify`) in UTF-8,
+  without a byte order mark.
 
 ### Identifiers
 
-Random version 4 UUID strings, created with the object. Generated either in
-JavaScript, if Hermes provides `crypto.randomUUID` in React Native 0.88
-(Unverified), or by VoxStorage with `NSUUID`.
+Random version 4 UUID strings in lower case, created with the object, never
+changed and never reused (DI-1). M2A creates them with VoxStorage
+(`NSUUID`), through a synchronous call; whether Hermes provides
+`crypto.randomUUID` is not relied on. Validation accepts only lower-case
+version 4 UUIDs.
 
 ### Schema versions
 
@@ -81,25 +92,59 @@ that writes it is installed outside development devices; when that happens is
 the PO's decision. After that, any change to the schema needs a new version
 and a migration.
 
+## Limits
+
+D18 asks for reasonable technical limits and no commercial ones. PO M2A asked
+M2A to establish and justify them. They are enforced by validation, before
+anything is written (DI-9).
+
+| Limit           | Value                         | Rationale                                                                                                                                                                                     |
+| --------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Grid name       | 1 to 100 code points, trimmed | Far longer than any useful name; still fits the Home tile and the editor header without layout surprises. Blank names are refused.                                                            |
+| Card label      | 1 to 500 code points, trimmed | Holds a long phrase or a short paragraph; spoken at the default rate it stays well within the 120-second speech ceiling (D6). Blank labels are refused.                                       |
+| Rows, columns   | 1 to 6 each (D2)              | Approved by D2. A new grid starts with 2 rows and 3 columns (PO M2A).                                                                                                                         |
+| Number of grids | none                          | D18: no commercial limit. Only the document size bounds it, at thousands of grids.                                                                                                            |
+| Document        | 16 MiB of UTF-8               | Bounds the v1 document and the time of one atomic write, far above any realistic library: a full 6 x 6 grid of 500-character labels takes under 100 KB even if every character needs 4 bytes. |
+| Native read     | 64 MiB                        | VoxStorage refuses to read a larger file (`EFBIG`, unreadable). It only protects the app's memory; the document limit governs.                                                                |
+| Images          | deferred to M4 (D15, D18)     | Not part of M2A.                                                                                                                                                                              |
+
+- Text is trimmed of leading and trailing white space before it is checked
+  and stored. A text that is empty after trimming, or made only of white
+  space or invisible format characters (such as zero-width spaces), is blank.
+- Lengths count Unicode code points, not UTF-16 units or bytes. A text with an
+  unpaired surrogate is refused as malformed.
+- Nothing is truncated: a text over its limit is refused with a message, and
+  the draft stays in its sheet (D11).
+- The editor shows each refusal next to its field; the limits are in
+  `src/library/limits.ts`.
+
 ## Storage location
 
-Recommended layout:
+Implemented in M2A:
 
 ```text
 <Application Support>/VoxTacta/
-  library.json             current document
-  library.recovery.json    recovery document: the previous valid document
-  images/<image id>.jpg    immutable image assets (.png for transparent images)
+  library.json                          current document
+  library.recovery.json                 recovery document: the previous valid document
+  library.damaged-<uuid>.json           a damaged current document, kept as evidence
+  library.recovery.damaged-<uuid>.json  a damaged recovery document, kept as evidence
+  .tmp-<uuid>                           a temporary file of an interrupted write
+  images/<image id>.jpg                 immutable image assets, from M4 (.png for transparent images)
 ```
 
+- JavaScript names a document by kind (`current` or `recovery`) and never
+  sends paths: VoxStorage maps kinds to these names.
 - Temporary files are written in the directory of their final file, under
   names that no document can reference.
+- Evidence files are never read as documents, overwritten or deleted by
+  VoxTacta (P-16). Removing them has no user interface in M2A.
 - Application Support is part of OS device backups, and VoxTacta does not set
   the exclude-from-backup flag (D19). Whether a restored backup behaves as
   expected is Unverified.
-- Files use the default data protection class. VoxTacta has no background work
-  (D7) that would need to read them while the device is locked; how a locked
-  device affects reading is Unverified.
+- Files use the default data protection class and are created with owner-only
+  permissions. VoxTacta has no background work (D7) that would need to read
+  them while the device is locked; how a locked device affects reading is
+  Unverified.
 
 ## Reading
 
@@ -107,17 +152,38 @@ Recommended layout:
 
 Each document file is classified when it is read:
 
-| File state            | Meaning                                                                                                          |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `MISSING`             | The file does not exist.                                                                                         |
-| `UNREADABLE`          | The file exists but cannot be read: input/output error, permission, data protection.                             |
-| `CORRUPT`             | The file was read but is not JSON, has no known integer version, or fails validation (after migration if older). |
-| `UNSUPPORTED_VERSION` | `schemaVersion` is newer than this build knows.                                                                  |
-| `VALID`               | Read, migrated if needed, and validated.                                                                         |
+| File state            | Meaning                                                                                   |
+| --------------------- | ----------------------------------------------------------------------------------------- |
+| `MISSING`             | The file does not exist.                                                                  |
+| `UNREADABLE`          | A read, confirmation or safe version check could not complete. Compatibility is unknown.  |
+| `CORRUPT`             | The file is malformed, lacks a version or fails validation after the compatibility check. |
+| `UNSUPPORTED_VERSION` | `schemaVersion` is newer than this build knows.                                           |
+| `VALID`               | Read, migrated if needed, and validated.                                                  |
 
-### Image store states
+How VoxStorage reports a read (M2A):
 
-When both documents are `MISSING`, the image directory is listed too:
+- Only "no such file" (`ENOENT`) is `MISSING`. Any other failure to open or
+  read, a path that is not a regular file, a file over the read limit and a
+  call that does not answer within 30 seconds are `UNREADABLE`, with the
+  system error name as detail (P-8).
+- For both files, check the top-level JSON version before enforcing the
+  16 MiB v1 limit. Recognized newer integers are unsupported even with a
+  byte order mark. Only the exact numeric token `1` identifies v1 (PO M2A.2).
+  Unsafe integers, overflow, fractions and alternate spellings that parse
+  as v1 are `UNREADABLE`. A known v1 file with a byte order mark or over
+  16 MiB is corrupt.
+- On invalid UTF-8, VoxStorage reports the actual byte count. The adapter
+  treats sizes above 16 MiB or missing size information as `UNREADABLE`.
+  Invalid UTF-8 within the limit and malformed small JSON remain corrupt.
+- Version checks stop at 64 MiB, depth 128 or 2,000,000 container openings
+  and commas outside strings. Exceeding a budget, duplicate top-level
+  version keys or an oversized document without a reliable version yields
+  `UNREADABLE`. No version comes from a nested key or text fragment.
+
+### Stored data
+
+When both documents are `MISSING`, the VoxTacta directory and its `images`
+directory are listed too:
 
 | Image store | Meaning                                                                          |
 | ----------- | -------------------------------------------------------------------------------- |
@@ -128,56 +194,67 @@ When both documents are `MISSING`, the image directory is listed too:
 `UNKNOWN` is never treated as `EMPTY` (P-8): a result that cannot establish
 whether data exists is not evidence of absence.
 
+- A missing VoxTacta directory, or a missing `images` directory, lists as
+  empty. A directory that exists but cannot be listed, or a listing that does
+  not answer within 30 seconds, is `UNKNOWN`.
+- M2A counts as `ASSETS` any entry other than the `images` directory and
+  leftover temporary files (`.tmp-` names), in either directory: an image, a
+  preserved evidence file or a file VoxTacta does not know (P-9, PO M2A).
+- Leftover temporary files alone count as no data: the starter grid is
+  written next to them (resolves the open question of the Phase 00D.1
+  design).
+
 ### Library states
 
 The library state follows from the two files and, when both are missing, the
-image store. The first matching row applies.
+stored data. The first matching row applies.
 
-| Current file          | Recovery file             | Image store           | Library state       | Commits           | Image collection |
-| --------------------- | ------------------------- | --------------------- | ------------------- | ----------------- | ---------------- |
-| `UNSUPPORTED_VERSION` | any                       | —                     | `UNSUPPORTED`       | no                | no               |
-| any                   | `UNSUPPORTED_VERSION`     | —                     | `UNSUPPORTED`       | no                | no               |
-| `MISSING`             | `MISSING`                 | `EMPTY`               | `MISSING`           | starter grid only | no               |
-| `MISSING`             | `MISSING`                 | `ASSETS` or `UNKNOWN` | `RECOVERY_REQUIRED` | no                | no               |
-| `VALID`               | `VALID` or `MISSING`      | —                     | `READY`             | yes               | yes              |
-| `VALID`               | `UNREADABLE` or `CORRUPT` | —                     | `READY`             | yes               | no               |
-| any other combination | —                         | —                     | `RECOVERY_REQUIRED` | no                | no               |
+| Current file          | Recovery file         | Stored data           | Library state       | Commits           | Image collection |
+| --------------------- | --------------------- | --------------------- | ------------------- | ----------------- | ---------------- |
+| `UNSUPPORTED_VERSION` | any                   | —                     | `UNSUPPORTED`       | no                | no               |
+| any                   | `UNSUPPORTED_VERSION` | —                     | `UNSUPPORTED`       | no                | no               |
+| `MISSING`             | `MISSING`             | `EMPTY`               | `MISSING`           | starter grid only | no               |
+| `MISSING`             | `MISSING`             | `ASSETS` or `UNKNOWN` | `RECOVERY_REQUIRED` | no                | no               |
+| `VALID`               | `VALID` or `MISSING`  | —                     | `READY`             | yes               | yes              |
+| `VALID`               | `CORRUPT`             | —                     | `READY`             | yes               | no               |
+| any other combination | —                     | —                     | `RECOVERY_REQUIRED` | no                | no               |
 
 - `MISSING` is the first launch, which needs positive evidence that no data
   exists (Approved, PO DSF): the app commits the starter grid (D10). If that
-  commit fails, the state stays `MISSING` and the failure is reported. If its
-  outcome is unknown, see Commit protocol.
-- Missing documents next to image assets, or next to an image store that
-  cannot be listed, are an anomalous state, not a first launch (Approved, PO
-  DSF). The assets are preserved; neither the starter grid nor image
-  collection runs automatically.
-- Open for M2: whether leftover temporary files alone, with no asset and no
-  document, need handling beyond being ignored.
-- `READY` with an unusable recovery file: the next successful commit replaces
-  that file with a valid document. Collection waits for a later launch, when
-  both files can be read.
-- `RECOVERY_REQUIRED` covers an unreadable or corrupt current file, a missing
-  current file next to a recovery file, and missing documents next to assets
-  or an unknown image store. Nothing is written or deleted.
-  The user is told, and any restore of the recovery document or new read
-  attempt is an explicit user action.
-- `UNSUPPORTED` data is never modified or downgraded.
-- What the user sees in `RECOVERY_REQUIRED` and `UNSUPPORTED`, and whether a
-  readable document can still be used for communication without changes, is
-  open (D11).
+  commit fails, the state stays `MISSING`, the failure is reported and the
+  user can retry. If its outcome is unknown, see Commit protocol.
+- Missing documents next to image assets or other stored data, or next to a
+  store that cannot be listed, are an anomalous state, not a first launch
+  (Approved, PO DSF). The data is preserved; neither the starter grid nor
+  image collection runs automatically.
+- `READY` with a corrupt recovery file: the next commit first keeps that
+  file as evidence, then writes a valid recovery document. Collection waits
+  for a later launch, when both files can be read.
+- `RECOVERY_REQUIRED` covers either file unreadable, a corrupt current file, a missing
+  current file next to a recovery file, and missing documents next to stored
+  data or an unknown store. Nothing is written or deleted. The user is told,
+  and any restore of the recovery document or new read attempt is an
+  explicit user action (Recovery actions).
+- `UNSUPPORTED` data is never modified or downgraded. The app says that a
+  newer version of VoxTacta saved the grids and that nothing was changed.
+- M2A does not use a readable document for communication while the library
+  is in `RECOVERY_REQUIRED` or `UNSUPPORTED` (D11 follow-up, not decided).
 
 ## Commit protocol
 
-Recommended. Changes run one at a time from a single queue (P-4).
+Implemented in M2A. Changes run one at a time from a single queue (P-4).
 
 1. Apply the pure operation to the latest durable document `D`, giving `D′`.
    If the operation's preconditions fail, for example because the card no
    longer exists, reject the change; nothing is written.
 2. Validate `D′` in full. If it is invalid, reject the change; nothing is
-   written.
+   written. If `D′` serializes to exactly the text of `D`, the change is saved
+   without writing.
 3. Write `D` as the recovery document: a temporary file, flushed to storage,
    then atomically renamed over `library.recovery.json`. Skip this step if the
-   recovery file already holds `D`.
+   recovery file already holds `D`. If the recovery file is
+   corrupt, it is first renamed to an evidence name (P-16); if that rename
+   fails, the change is not saved.
 4. Write `D′` the same way and atomically rename it over `library.json`.
 5. After step 4 succeeds, publish `D′` as the durable state and report success.
 
@@ -186,43 +263,122 @@ Outcomes:
 - **Confirmed failure** before the rename of step 4, when the native call
   reports that nothing was replaced: `D` stays durable and published, and the
   failure is reported (D11). The recovery file may already hold `D`, which is
-  valid.
+  valid. The editor keeps the draft.
 - **Unknown outcome** at any step, when a native call fails or times out in a
   way that leaves the result uncertain: an unknown outcome is not a confirmed
   failure (Approved, PO DSF). Nothing is published, the change is reported
   neither as saved nor as failed, and the store accepts no further change
-  until it has reconciled the durable state: it reads both documents again and
-  publishes what it finds. After step 4, that is `D` or `D′`; after step 3,
-  `D` with a recovery file holding either of two valid documents. Then it
-  reports what happened. Any other content, or a failed read, leads to
-  `RECOVERY_REQUIRED`.
+  until it has reconciled the durable state (Reconciliation).
 
 The first-launch commit writes the validated starter document as in step 4.
 There is no previous document, so step 3 does not apply. An unknown outcome of
 the first-launch commit is reconciled the same way: the starter document found
-gives `READY`, both documents missing with an empty image store give `MISSING`
+gives `READY`, both documents missing with no stored data give `MISSING`
 again, anything else `RECOVERY_REQUIRED`. The recovery document is written as a
 copy before the atomic replacement, rather than through the backup option of a
-replace call (Approved, PO DSF). The native APIs for flushing and atomic
-replacement (for
-example `F_FULLFSYNC`, `rename(2)`, `FileManager.replaceItemAt`) are chosen in
-M2; their exact behavior is Unverified.
+replace call (Approved, PO DSF).
+
+### Native write
+
+VoxStorage replaces a document in these steps, each on the storage queue:
+
+| Step              | What happens                                                                                           | A failure is                     |
+| ----------------- | ------------------------------------------------------------------------------------------------------ | -------------------------------- |
+| `createDirectory` | the VoxTacta directory is created if missing                                                           | confirmed                        |
+| `openTemporary`   | a new `.tmp-<uuid>` file, exclusive create, owner-only permissions                                     | confirmed                        |
+| `writeTemporary`  | the UTF-8 bytes are written                                                                            | confirmed                        |
+| `syncTemporary`   | `F_FULLFSYNC`; `fsync` where the file system does not support it                                       | confirmed                        |
+| `closeTemporary`  | the file is closed                                                                                     | confirmed                        |
+| `rename`          | `rename(2)` over the document                                                                          | confirmed, except `EIO`: unknown |
+| `syncDirectory`   | the directory is flushed (`F_FULLFSYNC`, or `fsync`), to confirm the rename at the filesystem boundary | unknown                          |
+
+- After a confirmed failure the temporary file is removed and the document is
+  untouched. A failure of `syncDirectory` is unknown because the rename has
+  already happened in the file system's view.
+- Keeping a damaged document as evidence uses `renamex_np` with
+  `RENAME_EXCL`, so it never replaces another file, then flushes the
+  directory: "no such file" means there was nothing to keep, `EIO` or a failed
+  flush is unknown, any other error is a confirmed failure.
+- Every result reaches JavaScript as data: a call never rejects. A call that
+  does not answer within 30 seconds is treated as unknown (a write or a
+  preservation) or unreadable (a read); its late answer is ignored.
+- All storage calls of the process run in request order on one serial queue
+  (P-15). A read that follows an unknown or timed-out write therefore starts
+  only after that write has finished on the device, and sees what it left.
+
+### Reconciliation
+
+A native rename returning EIO or a failed directory flush sets a pending
+barrier in the process-wide engine. Before returning any document, the next
+read synchronizes the VoxTacta directory on the same queue. Both files are
+unreadable if it fails. Each explicit retry attempts the outstanding barrier
+again. The temporary file already passed its own flush before rename. A
+timed-out write still completes first on that queue. Readback alone proves
+visibility. A successful barrier provides filesystem confirmation within
+the limits under Failure boundaries.
+
+After an unknown outcome the store marks the save as being checked, refuses
+new changes (and changes already queued behind it) as not saved, reads both
+documents again and decides:
+
+| Interrupted step                             | Current file holds | Recovery file holds                         | Result                                  |
+| -------------------------------------------- | ------------------ | ------------------------------------------- | --------------------------------------- |
+| step 4 (`D′` over `library.json`)            | `D′`               | `D`                                         | `READY` with `D′`: saved                |
+| any step                                     | `D`                | `D`, or what it held before the commit      | `READY` with `D`: not saved (unchanged) |
+| any step, recovery corrupt before            | `D`                | missing (kept as evidence) or still corrupt | `READY` with `D`: not saved             |
+| anything else, failed read or failed barrier | —                  | —                                           | `RECOVERY_REQUIRED`: unresolved         |
+
+An interrupted edit retains the exact original and attempted documents and
+the in-memory draft, including raw text, dimensions, identities and cell as
+applicable. Retry repeats the comparison without writing or creating starter
+data. Only an unchanged result reopens the sheet for explicit submission.
+An applied change is never repeated. For a different valid current document
+the user may copy the input and explicitly discard the draft to open that
+library after a fresh check. This cannot accept the attempted document with
+a missing or incorrect recovery copy. Closing the process loses drafts.
+
+### Recovery actions
+
+From `RECOVERY_REQUIRED`, and from a failed first launch, the user can:
+
+- **Retry:** read both documents (and the stored data) again; the result is
+  whatever the reading finds, subject to the interrupted edit rules above.
+  Only a verified first launch without an interrupted edit permits a starter
+  write.
+- **Restore the recovery document,** offered only when the recovery file is
+  `VALID`, the current file is missing or corrupt, no edit is unresolved,
+  and only after the user confirms. The store reads both documents again; if the state no longer
+  allows a restore, nothing is written. Otherwise a current file that exists
+  is first kept as evidence (`library.damaged-<uuid>.json`; if that fails or
+  is unknown, the restore stops), the exact text of the recovery document is
+  written as the current document, and the documents are loaded again. The
+  recovery document is not changed.
+- **Restore confirmation (PO M2A.2).** After an uncertain preservation or
+  write, the same native barrier applies. Success requires a write attempt
+  and a confirmed read of both files matching the expected recovery text
+  exactly. While unresolved, the app announces that verification is pending
+  and blocks changes. Retry only checks again, even if both files disappear.
+  Confirmed non-application requires a fresh restore confirmation.
+
+There is no automatic or destructive reset (PO M2A).
 
 ### Crash consistency
 
 Required outcomes for process termination (crash, force quit, termination by
-the OS) during a commit. M2 must show them; none is qualified yet.
+the OS) during a commit. M2A shows them on the simulator with the Debug-only
+fault injection ([TESTING.md](TESTING.md#storage-evidence-m2a)); the physical
+iPad part (V-N3) is pending.
 
 | Termination point                          | `library.json` | `library.recovery.json` | Next launch                                              |
 | ------------------------------------------ | -------------- | ----------------------- | -------------------------------------------------------- |
 | Before the rename of step 3                | `D`            | older document          | `READY` with `D`; the change was never reported as saved |
 | Between the renames of steps 3 and 4       | `D`            | `D`                     | `READY` with `D`; the change was never reported as saved |
-| After the rename of step 4, before publish | `D′`           | `D`                     | `READY` with `D′`; saved, but never acknowledged         |
+| After the rename of step 4, before publish | `D′`           | `D`                     | `READY` with visible `D′`, never acknowledged            |
 | After publish                              | `D′`           | `D`                     | `READY` with `D′`                                        |
 
 After the first commit, `library.json` always exists. Leftover temporary files,
 of documents and of images, are ignored when reading and removed by image
-collection.
+collection (M4).
 
 ## Images
 
@@ -245,7 +401,7 @@ Recommended, implemented in M4.
 ## Image collection
 
 The rules are P-12 and P-13 in [INVARIANTS.md](INVARIANTS.md#persistence-p).
-Recommended procedure:
+Recommended procedure, implemented in M4:
 
 - Run once per launch, after loading and before the first image import of the
   session, and only when the library state allows it (see Library states).
@@ -253,7 +409,8 @@ Recommended procedure:
 - The referenced set is every image identifier referenced by the current
   document or by the recovery document.
 - Delete image files with VoxTacta names outside the referenced set, and
-  leftover temporary files. Files with other names are left alone.
+  leftover temporary files. Files with other names, including evidence files,
+  are left alone.
 - A failed deletion is retried at the next launch. Collection never changes a
   document.
 
@@ -275,22 +432,42 @@ mechanics, which apply from the first schema change after v1:
 
 ## Failure boundaries
 
-Covered by the design, to be qualified in M2 and M4:
+Covered by the design and by the M2A evidence on the simulator; the physical
+iPad qualification is pending (V-N1, V-N3, V-N4):
 
 - process termination at any point;
 - failed writes, including a full disk;
 - unreadable, corrupt and newer-version files;
-- missing or unreadable image files, including after a device backup restores
-  documents and images that do not match.
+- missing documents next to other stored data.
+
+To be qualified in M4: missing or unreadable image files, including after a
+device backup restores documents and images that do not match.
 
 Not guaranteed by the design:
 
 - **Power loss or an OS crash:** safety depends on flushing data to storage
-  before each rename. This is Unverified until M2 and hard to qualify, so
-  claims are limited to what is tested.
+  before each rename. A process termination on the simulator does not lose
+  cached writes, so it shows the ordering of the steps, not their
+  durability. Claims are limited to what is tested.
 - Both documents damaged at once, or faulty storage hardware.
 - **Deleting the app:** iPadOS deletes its data. Only device backups remain
   (D19).
 - **Concurrent writers:** one store runs per app process, and the app declares
   a single scene (`UIApplicationSupportsMultipleScenes` is false). Supporting
   multiple windows would require revisiting this.
+
+## Limitations of M2A
+
+- A transient access failure can block use even with a valid other file
+  (H-2). Retry after access returns. Recovery may be older than current,
+  and preserved evidence has no in-app viewer.
+- First creation of the VoxTacta directory does not synchronize its parent
+  (H-3). Power-loss behavior remains unverified.
+- Leftover temporary files stay until image collection (M4) removes them.
+- Evidence files are kept indefinitely; there is no way to inspect or remove
+  them in the app.
+- When both documents are missing next to other stored data, or the stored
+  data cannot be listed, the only action is Retry: there is no recovery
+  document to restore, and no reset (D11 follow-up).
+- A readable but unusable library cannot be used for communication until it
+  is recovered (D11 follow-up).

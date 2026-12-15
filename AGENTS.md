@@ -62,6 +62,9 @@ All agent-created work artifacts belong under the repository root in `.agent-art
 
 ## Engineering and product safeguards
 
+- Build the MVP first. Prefer KISS and YAGNI. Prioritize data integrity, accessibility, offline operation and ordinary user workflows. For speculative scenarios, prefer conservative failure handling over extra complexity.
+- Match verification depth to user impact and regression risk. Distinguish confirmed defects from hypothetical limitations, reuse applicable evidence and reserve extensive fuzzing, mutation campaigns and exhaustive adversarial exploration for critical components or demonstrated risks. Product invariants, independent review, mandatory milestone gates and physical qualification still apply.
+
 - Prefer minimal, maintainable implementations and behavior-oriented tests. Keep platform-specific code isolated when needed, but avoid premature abstractions. Follow existing conventions and actual scripts/configuration; do not invent commands or dependencies.
 - For communication UI, prioritize large, well-spaced touch targets, readable text, semantic accessibility and predictable interaction. Do not trade accessibility for aesthetics. Evaluate relevant assistive input, focus and text scaling when the task requires them. Do not claim clinical suitability or accessibility compliance without appropriate evidence.
 - Protect user intent and stored communication data: avoid unintended speech or mutations, silent data loss and remote runtime reliance. Define exact speech interruption/repeat, persistence, deletion, migration and restore policies through approved task contracts; do not infer them from these principles. Distinguish unknown, absent and null where relevant.

@@ -29,6 +29,8 @@ export type CommunicationCardProps = {
   /** A local image, shown above the label. Decorative for VoiceOver. */
   image?: ImageSourcePropType;
   onPress?: () => void;
+  /** What activating the card does, when it is not speaking its label. */
+  accessibilityHint?: string;
   /** Position and size, set by the grid. */
   style?: StyleProp<ViewStyle>;
   /**
@@ -74,6 +76,7 @@ export function CommunicationCard({
   labelLanguage,
   image,
   onPress,
+  accessibilityHint,
   style,
   labelSize = typography.cardLabel.fontSize,
   speaking = false,
@@ -106,6 +109,7 @@ export function CommunicationCard({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityLanguage={labelLanguage}
+      accessibilityHint={accessibilityHint}
       onPress={onPress}
       style={({ pressed }) => [
         styles.card,

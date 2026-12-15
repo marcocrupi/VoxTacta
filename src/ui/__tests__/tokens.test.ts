@@ -61,6 +61,25 @@ const textPairs: ReadonlyArray<[string, (theme: Theme) => [string, string]]> = [
     'card label on a speaking card',
     t => [t.colors.card.speakingLabel, t.colors.card.speakingSurface],
   ],
+  // M2A: grid tiles, sheets and text fields draw on the surface color.
+  [
+    'primary text on a surface',
+    t => [t.colors.app.textPrimary, t.colors.app.surface],
+  ],
+  [
+    'secondary text on a surface',
+    t => [t.colors.app.textSecondary, t.colors.app.surface],
+  ],
+  ['button label on a surface', t => [t.colors.app.accent, t.colors.app.surface]],
+  [
+    'notice text on the screen background',
+    t => [t.colors.app.notice, t.colors.app.background],
+  ],
+  ['notice text on a surface', t => [t.colors.app.notice, t.colors.app.surface]],
+  [
+    'pressed destructive button label',
+    t => [t.colors.app.notice, t.colors.app.accentPressed],
+  ],
 ];
 
 // Boundaries that locate a control or a card against what surrounds it.
@@ -95,6 +114,22 @@ const boundaryPairs: ReadonlyArray<
   [
     'notice border against the screen background',
     t => [t.colors.app.notice, t.colors.app.background],
+  ],
+  [
+    'surface outline against the screen background',
+    t => [t.colors.app.border, t.colors.app.background],
+  ],
+  [
+    'surface outline against the surface',
+    t => [t.colors.app.border, t.colors.app.surface],
+  ],
+  [
+    'notice outline of a field against the surface',
+    t => [t.colors.app.notice, t.colors.app.surface],
+  ],
+  [
+    'disabled button border against the screen background',
+    t => [t.colors.app.textSecondary, t.colors.app.background],
   ],
 ];
 

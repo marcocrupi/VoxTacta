@@ -4,11 +4,13 @@ Properties that must always hold, their authority, and the evidence each needs.
 Mechanisms are in [DATA_MODEL.md](DATA_MODEL.md) and
 [ARCHITECTURE.md](ARCHITECTURE.md); product behavior is in
 [PRODUCT.md](PRODUCT.md). The presentation invariants (UI) are implemented by
-the DSF and the speech invariants (S) by M1. An invariant is a requirement, not a guarantee, until
+the DSF, the speech invariants (S) by M1, and the data integrity (DI) and
+persistence (P) invariants by M2A, except those about images (M4). An
+invariant is a requirement, not a guarantee, until
 its verification has passed in the milestone that [ROADMAP.md](ROADMAP.md)
 assigns it to.
 
-Each invariant names its source. A PO 00D.1, PO DSF, PO M1, decision (Dn) or
+Each invariant names its source. A PO 00D.1, PO DSF, PO M1, PO M2A, decision (Dn) or
 AGENTS.md source makes it Approved. "Derived from" makes it Recommended: it is needed to satisfy
 its source and changes only if the source still holds without it.
 
@@ -41,7 +43,8 @@ its source and changes only if the source still holds without it.
   restore it; they are not a second source. _Source: PO 00D.1; D19._
 - **P-2:** every document carries its schema version. The version changes only
   through explicit migrations; a newer version is never modified or
-  downgraded. _Source: PO 00D.1._
+  downgraded. If either version cannot be established because of a read or
+  size limit, block replacement and restore. _Source: PO 00D.1, PO M2A.1._
 - **P-3:** writes are atomic: each document file holds either its previous or
   its new complete content, never a mix or a fragment. _Source: PO 00D.1._
 - **P-4:** changes are serialized: one at a time, in request order, each
@@ -52,7 +55,10 @@ its source and changes only if the source still holds without it.
 - **P-6:** an unknown write outcome is not a confirmed failure. Until the
   durable state has been read again and reconciled, nothing is published, the
   change is reported neither as saved nor as failed, and no further change
-  runs. This holds at every commit step, including the first-launch commit.
+  runs. Visibility alone cannot confirm a write. The serialized native queue
+  must successfully synchronize the containing directory before confirmation.
+  An unresolved edit retains its input across retries without replay (PO M2A.1).
+  This holds at every commit step, including the first-launch commit.
   _Source: PO DSF; derived from P-4 and P-5._
 - **P-7:** a previous valid document is kept for recovery: once a commit has
   replaced a document, a valid recovery document exists, and VoxTacta only ever
@@ -66,7 +72,10 @@ its source and changes only if the source still holds without it.
   the recovery document exists and the image store is known to hold no image
   asset. Missing documents next to existing assets, or an image store that
   cannot be listed, are an anomalous state: the assets are preserved and
-  nothing is initialized automatically. _Source: PO 00D.1; D10; PO DSF._
+  nothing is initialized automatically. M2A counts any stored entry other
+  than a leftover temporary file, such as a preserved damaged document, as
+  existing data ([DATA_MODEL.md](DATA_MODEL.md#stored-data)). _Source: PO
+  00D.1; D10; PO DSF; PO M2A._
 - **P-10:** image assets are immutable: once written under an identifier, the
   file never changes. _Source: PO 00D.1._
 - **P-11:** an image file is complete before any document that references it is
@@ -80,6 +89,17 @@ its source and changes only if the source still holds without it.
   load); derived from P-11 for the rest._
 - **P-14:** a missing or unreadable image file never causes an automatic change
   to a document. _Derived from P-9; AGENTS.md (no silent data loss)._
+- **P-15:** a native storage call that has not settled, or settled late, never
+  changes what a later read finds: storage calls run one at a time, in request
+  order, on one queue for the whole process, and a read starts only after
+  every earlier call has finished on the device, including a call that
+  JavaScript already treats as unknown after a timeout. _Source: PO M2A;
+  derived from P-4 and P-6._
+- **P-16:** a damaged document is never overwritten or
+  deleted by VoxTacta: before a write would replace it, it is kept as evidence
+  under a name that no document reads. An unreadable file blocks replacement. Restoring the recovery document is an
+  explicit action that the user confirms. _Source: PO M2A; derived from P-7
+  and P-9._
 
 ## Presentation (UI)
 
@@ -110,8 +130,11 @@ are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
   DSF.1)._
 - **UI-5:** each card is one accessibility element with the button role and
   its label as name, read in row-major order. Images, empty cells and
-  measurement layers are hidden from assistive technology. _Source:
-  AGENTS.md (semantic accessibility); D14._
+  measurement layers are hidden from assistive technology. In the editor only,
+  each empty cell is a button named by its row and column, which adds a card
+  there (PO M2A). Grid previews on Home are hidden from assistive technology;
+  the tile that contains one names the grid, its dimensions and its number of
+  cards. _Source: AGENTS.md (semantic accessibility); D14; PO M2A._
 - **UI-6:** every text and background pair in both appearances reaches at
   least 4.5:1; card and control boundaries reach at least 3:1. _Source: D14
   (text); derived from D14 for boundaries._
@@ -126,7 +149,9 @@ make it precise enough to test.
 - **S-1:** speech starts only in response to a user's activation: a completed
   press, a VoiceOver double tap or a Switch Control selection. Touch-down,
   focus, a long press held without release or an empty cell never starts it.
-  _Source: AGENTS.md (no unintended speech); D6; D9 (PO M1)._
+  Nothing is spoken on Home or in the editor, and leaving a communication
+  grid cancels speech and clears the failure for that visit (PO M2A.1). _Source: AGENTS.md (no unintended
+  speech); D6; D9 (PO M1); D8 (PO M2A)._
 - **S-2:** a card's speech is in progress from the accepted activation until
   the utterance settles: finished, cancelled or failed. The D6 rule that
   ignores a repeated activation applies only during this time, while the
@@ -145,15 +170,19 @@ make it precise enough to test.
 - **S-6:** cancelled speech is never resumed or replayed: neither after an
   interruption, a system pause or the background, nor when the app returns.
   _Source: D6 (PO M1)._
-- **S-7:** the app holds the audio session only while speech is pending or in
-  progress, plus a short release delay; every terminal path releases it, and
-  no release ever cuts a newer request. A deactivation that the system
-  reports does not count as a release. Across module instances (a JavaScript
-  reload), an invalidated module never retries its release, and an engine
-  deactivates the session only if no newer engine activated it since. A
-  release is retried a bounded number of times, and none is reported as done
-  without the session call succeeding. _Source: D7 (PO M1); PO M1.1 for the
-  timing values and the cleanup rules._
+- **S-7:** after speech is pending or in progress, every terminal path
+  releases the audio session after a short release delay, and no release ever
+  cuts a newer request. A deactivation that the system reports does not count
+  as a release. Across module instances (a JavaScript reload), an invalidated
+  module never retries its release, and an engine deactivates the session
+  only if no newer engine activated it since. A release makes a bounded number
+  of attempts, and none is reported as done without the session call
+  succeeding. When every attempt of a release fails, or the single attempt
+  after invalidation fails, the session stays active until a later request
+  ends: a known, logged limitation
+  ([ARCHITECTURE.md](ARCHITECTURE.md#voxspeech-implemented-in-m1)), not a
+  guarantee that the session is held only while speech is pending. _Source:
+  D7 (PO M1); PO M1.1 for the timing values and the cleanup rules._
 
 ## Required verification
 
@@ -170,8 +199,10 @@ are separate requirements.
   unknown or newer versions, and an absent field where only a value or `null`
   is allowed. _Covers DI-1 to DI-3, DI-6, DI-8, DI-9, P-2._
 - **V-D2:** operations: only an explicit move changes a card's cell; making a
-  grid smaller never drops cards silently; every result passes validation.
-  _Covers DI-4, DI-5, DI-7._
+  grid smaller never drops cards silently; every result passes validation. In
+  M2A, which offers neither moving nor resizing: creating, renaming and
+  deleting grids and adding, editing and deleting cards keep every other
+  card's identifier and cell. _Covers DI-4, DI-5, DI-7._
 - **V-R1:** load matrix: every combination of `MISSING`, `UNREADABLE`,
   `CORRUPT` (not JSON), `CORRUPT` (invalid content), `UNSUPPORTED_VERSION` and
   `VALID` for the current and the recovery file, and for two missing files
@@ -185,10 +216,12 @@ are separate requirements.
 - **V-R3:** an unknown outcome at each commit step, and of the first-launch
   commit, publishes nothing, is reported neither as saved nor as failed, holds
   later changes, and publishes what the reconciling read finds, for both the
-  old and the new document; a failed reconciling read leads to
+  old and the new document. A failed barrier or reconciling read leads to
   `RECOVERY_REQUIRED`. _Covers P-6._
 - **V-R4:** concurrent change requests apply in order, each to the previous
-  result; a delayed settlement cannot publish out of order. _Covers P-4._
+  result; a delayed settlement cannot publish out of order; a late answer of
+  a timed-out native call is ignored, and the reconciling read sees what that
+  call left. _Covers P-4, P-15._
 - **V-R5:** termination simulated at each commit step: a new store over the
   same fake storage loads the outcome given in the crash consistency table of
   [DATA_MODEL.md](DATA_MODEL.md#crash-consistency). _Covers P-3, P-7._
@@ -289,9 +322,10 @@ are separate requirements.
   errors as distinct results. Simulator, plus a physical iPad for data
   protection. _Covers P-8._
 - **V-N2:** termination injected between the native commit steps leaves the
-  files as in the crash consistency table. The injection method is authorized
-  in the M2 task contract and is absent from Release builds. _Covers P-3,
-  P-7._
+  files as in the crash consistency table, and the next launch loads them as
+  the table says. The injection method (PO M2A) is a Debug-only environment
+  variable ([TESTING.md](TESTING.md#storage-fault-injection-debug-only)),
+  absent from Release builds. _Covers P-3, P-7, P-16._
 - **V-N3:** physical iPad: force quit during repeated saves, then relaunch, and
   device restart. The library loads `READY` with the last acknowledged
   document or the one being saved. Attempts are bounded and logged. _Covers

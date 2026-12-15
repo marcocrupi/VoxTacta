@@ -4,7 +4,9 @@
 
 import { useLayoutEffect, useRef, useState } from 'react';
 import {
+  Pressable,
   StyleSheet,
+  Text,
   View,
   useWindowDimensions,
   type ImageSourcePropType,
@@ -23,8 +25,9 @@ import {
   shrinkForHeight,
   shrinkForWidth,
 } from './labelSizing';
+import { textStyles } from './AppText';
 import { useTheme } from './theme';
-import { layout, radius } from './tokens';
+import { cardMetrics, layout, radius, typography } from './tokens';
 
 /** Wide enough that no single word wraps while it is measured. */
 const MEASURE_WIDTH = 10000;
@@ -61,7 +64,24 @@ type CardGridProps = {
   speakingCardKey?: string | null;
   /** BCP 47 language of the card labels, for VoiceOver. */
   labelLanguage?: string;
+  /**
+   * Makes every empty cell a button, for editing: its accessible name and
+   * hint, its visible text and its action. Without it, empty cells have no
+   * action and are hidden from assistive technology.
+   */
+  emptyCell?: EmptyCellAction;
+  /** Hint of every card, telling what activating it does. */
+  cardAccessibilityHint?: string;
   testID?: string;
+};
+
+export type EmptyCellAction = {
+  /** Accessible name of the cell at a coordinate (0-based). */
+  name: (row: number, column: number) => string;
+  hint?: string;
+  /** Short visible text, in the accent color. */
+  text?: string;
+  onPress: (row: number, column: number) => void;
 };
 
 function coordinate(row: number, column: number) {
@@ -117,8 +137,10 @@ function frameStyle(cell: CellFrame) {
  * A communication grid with fixed coordinates (D1, D14). It measures the area
  * it is given and always fills it exactly, so every cell is visible: nothing
  * scrolls. Empty cells keep their place; they are visible but hidden from
- * assistive technology, which reads the cards in row-major order. The grid
- * never changes the cards it receives.
+ * assistive technology, which reads the cards in row-major order. For
+ * editing, `emptyCell` makes each empty cell a named button instead, read in
+ * row-major order with the cards. The grid never changes the cards it
+ * receives.
  *
  * Labels take their size from the cells (D14, see labelSizing): every label
  * starts at the base size of the cells, Dynamic Type applies on top, and
@@ -137,6 +159,8 @@ export function CardGrid({
   onCardPress,
   speakingCardKey = null,
   labelLanguage,
+  emptyCell,
+  cardAccessibilityHint,
   testID,
 }: CardGridProps) {
   const { colors } = useTheme();
@@ -292,8 +316,47 @@ export function CardGrid({
               labelSize={shownSize(card)}
               speaking={card.key === speakingCardKey}
               onPress={onCardPress ? () => onCardPress(card.key) : undefined}
+              accessibilityHint={cardAccessibilityHint}
               style={frameStyle(frame)}
             />
+          );
+        }
+        if (emptyCell) {
+          const { row, column } = frame;
+          return (
+            <Pressable
+              key={`empty-${coordinate(row, column)}`}
+              testID={testID && `${testID}-empty-${row}-${column}`}
+              accessibilityRole="button"
+              accessibilityLabel={emptyCell.name(row, column)}
+              accessibilityHint={emptyCell.hint}
+              onPress={() => emptyCell.onPress(row, column)}
+              style={({ pressed }) => [
+                styles.emptyCell,
+                styles.emptyAction,
+                {
+                  // An actionable cell is outlined like a card (3:1).
+                  borderColor: colors.card.border,
+                  backgroundColor: pressed
+                    ? colors.app.accentPressed
+                    : 'transparent',
+                },
+                frameStyle(frame),
+              ]}
+            >
+              {emptyCell.text ? (
+                <Text
+                  dynamicTypeRamp={typography.button.dynamicTypeRamp}
+                  style={[
+                    textStyles.button,
+                    styles.emptyText,
+                    { color: colors.app.accent },
+                  ]}
+                >
+                  {emptyCell.text}
+                </Text>
+              ) : null}
+            </Pressable>
           );
         }
         return (
@@ -331,5 +394,14 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderStyle: 'dashed',
     borderRadius: radius.card,
+  },
+  emptyAction: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: cardMetrics.padding,
+    overflow: 'hidden',
+  },
+  emptyText: {
+    textAlign: 'center',
   },
 });

@@ -1,0 +1,754 @@
+/**
+ * The library store: the only owner of the durable library document and of
+ * its load state (docs/ARCHITECTURE.md#state-ownership). It loads the stored
+ * documents, commits every change through LibraryFiles and publishes a
+ * document only once it is durable (P-5). Components read it with
+ * useSyncExternalStore (subscribe, getSnapshot) and submit changes as
+ * commands, which apply to the latest durable document (P-4).
+ *
+ * Every load, change, retry and restore runs in one queue, one at a time, in
+ * request order. A change whose outcome is unknown is never reported as
+ * saved or failed until the stored documents have been read again and
+ * reconciled (P-6); meanwhile, and for every change requested before it, no
+ * further change runs. LibraryFiles runs its calls in order on one native
+ * queue, so the reconciling read always sees what the uncertain write left,
+ * also when that write finishes late.
+ *
+ * Pure TypeScript: no React, React Native or native imports.
+ *
+ * @format
+ */
+
+import type { DocumentReads, LibraryFiles } from './LibraryFiles';
+import {
+  classifyDocument,
+  classifyStore,
+  libraryState,
+  type ClassifiedFile,
+  type FileState,
+  type ImageStoreState,
+} from './loadState';
+import {
+  addCard,
+  createGrid,
+  deleteCard,
+  deleteGrid,
+  editCardLabel,
+  renameGrid,
+  type OperationFailure,
+  type OperationResult,
+} from './operations';
+import { createStarterDocument } from './starter';
+import type { CardId, GridId, LibraryDocument } from './types';
+import { serializeDocument, validateDocument } from './validation';
+
+/** What the store is doing with a ready library. */
+export type StoreActivity =
+  | 'idle'
+  /** Writing a change. */
+  | 'saving'
+  /** Reading the documents again after a write whose outcome is unknown. */
+  | 'checking';
+
+/** What was found when the library could not be used. */
+export type LibraryProblem = {
+  readonly current: FileState;
+  readonly recovery: FileState;
+  /** The image store, listed only when both documents are missing. */
+  readonly store: ImageStoreState | null;
+  /** Why the library needs attention, also after a read-only retry. */
+  readonly cause:
+    | 'load'
+    | 'reconciliation'
+    | 'restoreUnconfirmed'
+    | 'restoreFailed';
+};
+
+export type LibrarySnapshot =
+  | { readonly status: 'loading' }
+  | {
+      readonly status: 'ready';
+      readonly document: LibraryDocument;
+      readonly activity: StoreActivity;
+      /** A retried check found the original bytes. Only then resume editing. */
+      readonly resumeDraft?: boolean;
+    }
+  /** No data exists, and writing the starter grid failed (D10). */
+  | { readonly status: 'starterFailed' }
+  /**
+   * Stored data exists but cannot be used as is. Nothing is written or
+   * deleted unless the user restores the recovery document.
+   */
+  | {
+      readonly status: 'recoveryRequired';
+      readonly problem: LibraryProblem;
+      /** The recovery document is valid and can replace the current one. */
+      readonly canRestore: boolean;
+      /** A different valid library requires an explicit choice. */
+      readonly conflict?: boolean;
+      readonly activity: 'idle' | 'restoring';
+    }
+  /** A document of a newer version: never modified (P-2). */
+  | { readonly status: 'unsupported'; readonly problem: LibraryProblem };
+
+export type MutationOutcome =
+  /** Durable and shown. createdId names the grid or card created. */
+  | { readonly status: 'saved'; readonly createdId?: string }
+  /** The change does not apply; nothing was written. */
+  | {
+      readonly status: 'rejected';
+      readonly failure:
+        | ({ readonly ok: false } & OperationFailure)
+        | { readonly reason: 'invalidDocument' };
+    }
+  | {
+      readonly status: 'notSaved';
+      readonly reason: /** Confirmed failure: the durable document is unchanged. */
+      | 'writeFailed'
+        /** The outcome was unknown; reading again showed it did not apply. */
+        | 'unchanged'
+        /** Refused: a save is being checked, or the library is loading. */
+        | 'blocked'
+        /** The library cannot be used; see the recovery snapshot. */
+        | 'recoveryRequired';
+    };
+
+export type RestoreOutcome =
+  | 'restored'
+  | 'failed'
+  | 'unconfirmed'
+  | 'unavailable';
+
+type RestoreCheck = {
+  readonly expected: string;
+  readonly result: 'preserveUnknown' | 'unknown' | 'written';
+};
+
+/** A document together with its exact stored text. */
+type Durable = { readonly document: LibraryDocument; readonly text: string };
+
+/** What the recovery file is known to hold. */
+type RecoveryFile = { readonly state: FileState; readonly text: string | null };
+
+const NOT_SAVED = {
+  writeFailed: { status: 'notSaved', reason: 'writeFailed' },
+  unchanged: { status: 'notSaved', reason: 'unchanged' },
+  blocked: { status: 'notSaved', reason: 'blocked' },
+  recoveryRequired: { status: 'notSaved', reason: 'recoveryRequired' },
+} as const satisfies Record<string, MutationOutcome>;
+
+function textOf(file: ClassifiedFile): string | null {
+  return file.state === 'VALID' ? file.text : null;
+}
+
+export class LibraryStore {
+  private snapshot: LibrarySnapshot = { status: 'loading' };
+  private readonly listeners = new Set<() => void>();
+  private queue: Promise<unknown> = Promise.resolve();
+  private started = false;
+  private durable: Durable | null = null;
+  private recovery: RecoveryFile = { state: 'MISSING', text: null };
+  /** A reconciliation is in progress: changes are refused. */
+  private reconciling = false;
+  /** Grows with every unknown outcome; older pending changes are refused. */
+  private epoch = 0;
+  // Preserve the exact comparison across read or confirmation failures.
+  // Never enqueue the command again, even if both files disappear.
+  private pendingRestore: RestoreCheck | null = null;
+  private interrupted: {
+    before: Durable;
+    after: Durable | null;
+    conflictText: string | null;
+  } | null = null;
+
+  constructor(private readonly files: LibraryFiles) {}
+
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+
+  getSnapshot = (): LibrarySnapshot => this.snapshot;
+
+  /** Loads the library once; later calls do nothing. */
+  start(): void {
+    if (!this.started) {
+      this.started = true;
+      this.enqueue(() => this.load());
+    }
+  }
+
+  /** Reads the stored documents again (an explicit user action). */
+  retry(): Promise<void> {
+    return this.enqueue(async () => {
+      const { status } = this.snapshot;
+      if (status === 'ready' || status === 'loading') {
+        return;
+      }
+      this.publish({ status: 'loading' });
+      if (this.pendingRestore) {
+        await this.verifyRestore(this.pendingRestore);
+      } else if (this.interrupted) {
+        const { before, after } = this.interrupted;
+        await this.reconcile(before, after);
+      } else {
+        await this.load();
+      }
+    });
+  }
+
+  /** Explicitly abandon a conflicting edit. Recheck before using stored data. */
+  acceptStoredLibrary(): Promise<void> {
+    const choice = this.snapshot;
+    return this.enqueue(async () => {
+      if (
+        this.snapshot !== choice ||
+        choice.status !== 'recoveryRequired' ||
+        !choice.conflict
+      ) {
+        return;
+      }
+      const reads = await this.readDocuments();
+      const current = classifyDocument(reads.current);
+      const recovery = classifyDocument(reads.recovery);
+      if (
+        current.state === 'VALID' &&
+        current.text === this.interrupted?.conflictText &&
+        libraryState(current.state, recovery.state) === 'READY'
+      ) {
+        this.interrupted = null;
+        await this.settleLoad(current, recovery, null);
+      } else {
+        if (this.interrupted) {
+          this.interrupted.conflictText = null;
+        }
+        this.requireRecovery(
+          current.state,
+          recovery.state,
+          null,
+          'reconciliation',
+        );
+      }
+    });
+  }
+
+  /**
+   * Replaces a damaged or missing current document with the valid recovery
+   * document, after the user confirmed it. The damaged file is kept as
+   * evidence, never overwritten or deleted. The documents are read again
+   * first. Success requires exact readback of both copies.
+   */
+  restoreFromRecovery(): Promise<RestoreOutcome> {
+    // A queued request cannot inherit permission from a later Retry.
+    const before = this.snapshot;
+    return this.enqueue(async (): Promise<RestoreOutcome> => {
+      if (
+        this.snapshot !== before ||
+        before.status !== 'recoveryRequired' ||
+        !before.canRestore
+      ) {
+        return 'unavailable';
+      }
+      this.publish({ ...before, activity: 'restoring' });
+      const reads = await this.readDocuments();
+      const current = classifyDocument(reads.current);
+      const recovery = classifyDocument(reads.recovery);
+      if (
+        current.state === 'UNREADABLE' ||
+        recovery.state !== 'VALID' ||
+        libraryState(current.state, recovery.state) !== 'RECOVERY_REQUIRED'
+      ) {
+        await this.settleLoad(current, recovery, null);
+        return 'unavailable';
+      }
+      if (current.state !== 'MISSING') {
+        const kept = await this.files
+          .preserveDocument('current', this.newIdentifier())
+          .catch(() => ({ kind: 'unknown' as const }));
+        if (kept.kind === 'failed') {
+          this.requireRecovery(current.state, 'VALID', null, 'restoreFailed');
+          return 'failed';
+        }
+        if (kept.kind === 'unknown') {
+          return this.verifyRestore({
+            expected: recovery.text,
+            result: 'preserveUnknown',
+          });
+        }
+      }
+      const written = await this.files
+        .writeDocument('current', recovery.text)
+        .catch(() => ({ kind: 'unknown' as const }));
+      if (written.kind === 'failed') {
+        // Current was missing or moved to evidence before the failed write.
+        this.requireRecovery('MISSING', 'VALID', null, 'restoreFailed');
+        return 'failed';
+      }
+      return this.verifyRestore({
+        expected: recovery.text,
+        result: written.kind,
+      });
+    });
+  }
+
+  /** Read only, including after a timeout. Never resume a stopped restore. */
+  private async verifyRestore(check: RestoreCheck): Promise<RestoreOutcome> {
+    const reads = await this.readDocuments();
+    const current = classifyDocument(reads.current);
+    const recovery = classifyDocument(reads.recovery);
+    if (textOf(recovery) === check.expected) {
+      if (
+        check.result !== 'preserveUnknown' &&
+        textOf(current) === check.expected
+      ) {
+        this.pendingRestore = null;
+        await this.settleLoad(current, recovery, null);
+        return 'restored';
+      }
+      // Preservation alone can only move the damaged file aside. An
+      // unapplied write leaves no current file. Both need new consent.
+      if (
+        (check.result !== 'written' && current.state === 'MISSING') ||
+        (check.result === 'preserveUnknown' && current.state === 'CORRUPT')
+      ) {
+        this.pendingRestore = null;
+        this.requireRecovery(
+          current.state,
+          recovery.state,
+          null,
+          'restoreFailed',
+        );
+        return 'failed';
+      }
+    }
+    this.pendingRestore = check;
+    this.requireRecovery(
+      current.state,
+      recovery.state,
+      null,
+      'restoreUnconfirmed',
+    );
+    return 'unconfirmed';
+  }
+
+  createGrid(grid: {
+    name: string;
+    rows: number;
+    columns: number;
+  }): Promise<MutationOutcome> {
+    return this.mutate(id => createGrid(this.latest(), { ...grid, id }), true);
+  }
+
+  renameGrid(gridId: GridId, name: string): Promise<MutationOutcome> {
+    return this.mutate(() => renameGrid(this.latest(), { gridId, name }));
+  }
+
+  /** Deletes a grid and its cards; the user has confirmed it (D11). */
+  deleteGrid(gridId: GridId): Promise<MutationOutcome> {
+    return this.mutate(() => deleteGrid(this.latest(), { gridId }));
+  }
+
+  addCard(
+    gridId: GridId,
+    card: { row: number; column: number; label: string },
+  ): Promise<MutationOutcome> {
+    return this.mutate(
+      cardId => addCard(this.latest(), { ...card, gridId, cardId }),
+      true,
+    );
+  }
+
+  editCard(
+    gridId: GridId,
+    cardId: CardId,
+    label: string,
+  ): Promise<MutationOutcome> {
+    return this.mutate(() =>
+      editCardLabel(this.latest(), { gridId, cardId, label }),
+    );
+  }
+
+  /** Deletes a card; the user has confirmed it (D11). */
+  deleteCard(gridId: GridId, cardId: CardId): Promise<MutationOutcome> {
+    return this.mutate(() => deleteCard(this.latest(), { gridId, cardId }));
+  }
+
+  // Queue
+
+  private enqueue<T>(job: () => Promise<T>): Promise<T> {
+    const run = this.queue.then(job);
+    this.queue = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  }
+
+  private publish(snapshot: LibrarySnapshot): void {
+    this.snapshot = snapshot;
+    for (const listener of [...this.listeners]) {
+      listener();
+    }
+  }
+
+  private setActivity(activity: StoreActivity): void {
+    if (
+      this.snapshot.status === 'ready' &&
+      this.snapshot.activity !== activity
+    ) {
+      this.publish({ ...this.snapshot, activity });
+    }
+  }
+
+  private latest(): LibraryDocument {
+    if (!this.durable) {
+      throw new Error('LibraryStore: no durable document');
+    }
+    return this.durable.document;
+  }
+
+  private newIdentifier(): string {
+    try {
+      return this.files.createIdentifier();
+    } catch {
+      // Refused by every operation as an invalid identifier.
+      return '';
+    }
+  }
+
+  private async readDocuments(): Promise<DocumentReads> {
+    try {
+      return await this.files.readDocuments();
+    } catch {
+      const unreadable = { kind: 'unreadable', detail: 'exception' } as const;
+      return { current: unreadable, recovery: unreadable };
+    }
+  }
+
+  // Loading
+
+  private async load(): Promise<void> {
+    const reads = await this.readDocuments();
+    const current = classifyDocument(reads.current);
+    const recovery = classifyDocument(reads.recovery);
+    let store: ImageStoreState | null = null;
+    if (current.state === 'MISSING' && recovery.state === 'MISSING') {
+      store = classifyStore(
+        await this.files
+          .inspectStore()
+          .catch(() => ({ kind: 'failed', detail: 'exception' } as const)),
+      );
+    }
+    await this.settleLoad(current, recovery, store);
+  }
+
+  /** Publishes what a load found; writes only the starter grid (P-9). */
+  private async settleLoad(
+    current: ClassifiedFile,
+    recovery: ClassifiedFile,
+    store: ImageStoreState | null,
+  ): Promise<void> {
+    const state = libraryState(
+      current.state,
+      recovery.state,
+      store ?? undefined,
+    );
+    switch (state) {
+      case 'READY':
+        if (current.state === 'VALID') {
+          this.becomeReady(
+            { document: current.document, text: current.text },
+            { state: recovery.state, text: textOf(recovery) },
+          );
+        }
+        return;
+      case 'MISSING':
+        await this.commitStarter();
+        return;
+      case 'UNSUPPORTED':
+        this.durable = null;
+        this.publish({
+          status: 'unsupported',
+          problem: {
+            current: current.state,
+            recovery: recovery.state,
+            store,
+            cause: 'load',
+          },
+        });
+        return;
+      case 'RECOVERY_REQUIRED':
+        this.requireRecovery(current.state, recovery.state, store, 'load');
+        return;
+    }
+  }
+
+  private becomeReady(
+    durable: Durable,
+    recovery: RecoveryFile,
+    resumeDraft = false,
+  ): void {
+    this.interrupted = null;
+    this.durable = durable;
+    this.recovery = recovery;
+    this.publish({
+      status: 'ready',
+      document: durable.document,
+      activity: 'idle',
+      ...(resumeDraft && { resumeDraft: true }),
+    });
+  }
+
+  private requireRecovery(
+    current: FileState,
+    recovery: FileState,
+    store: ImageStoreState | null,
+    cause: LibraryProblem['cause'],
+  ): void {
+    this.durable = null;
+    this.publish({
+      status: 'recoveryRequired',
+      problem: { current, recovery, store, cause },
+      conflict: !!this.interrupted?.conflictText,
+      canRestore:
+        !this.interrupted &&
+        !this.pendingRestore &&
+        current !== 'UNREADABLE' &&
+        recovery === 'VALID' &&
+        libraryState(current, recovery, store ?? undefined) ===
+          'RECOVERY_REQUIRED',
+      activity: 'idle',
+    });
+  }
+
+  /**
+   * The first launch: no document and no stored data. The starter grid is
+   * written as the current document; there is no recovery document yet.
+   */
+  private async commitStarter(): Promise<void> {
+    const document = createStarterDocument(() => this.newIdentifier());
+    const check = validateDocument(document);
+    if (!check.ok) {
+      this.publish({ status: 'starterFailed' });
+      return;
+    }
+    const starter: Durable = {
+      document: check.document,
+      text: serializeDocument(check.document),
+    };
+    const result = await this.files
+      .writeDocument('current', starter.text)
+      .catch(() => ({ kind: 'unknown' as const }));
+    if (result.kind === 'written') {
+      this.becomeReady(starter, { state: 'MISSING', text: null });
+      return;
+    }
+    if (result.kind === 'failed') {
+      this.publish({ status: 'starterFailed' });
+      return;
+    }
+    // Unknown: read again. The starter found gives READY; no data at all
+    // gives the first-launch failure again; anything else needs recovery.
+    const reads = await this.readDocuments();
+    const current = classifyDocument(reads.current);
+    const recovery = classifyDocument(reads.recovery);
+    if (
+      current.state === 'VALID' &&
+      current.text === starter.text &&
+      recovery.state === 'MISSING'
+    ) {
+      this.becomeReady(starter, { state: 'MISSING', text: null });
+      return;
+    }
+    if (current.state === 'MISSING' && recovery.state === 'MISSING') {
+      const store = classifyStore(
+        await this.files
+          .inspectStore()
+          .catch(() => ({ kind: 'failed', detail: 'exception' } as const)),
+      );
+      if (store === 'EMPTY') {
+        this.publish({ status: 'starterFailed' });
+        return;
+      }
+      this.requireRecovery(
+        current.state,
+        recovery.state,
+        store,
+        'reconciliation',
+      );
+      return;
+    }
+    this.requireRecovery(current.state, recovery.state, null, 'reconciliation');
+  }
+
+  // Changes
+
+  /**
+   * Queues a change. apply runs on the latest durable document; a change
+   * that creates a grid or a card receives a new identifier, which a saved
+   * outcome reports.
+   */
+  private mutate(
+    apply: (newId: string) => OperationResult,
+    creates = false,
+  ): Promise<MutationOutcome> {
+    if (this.snapshot.status === 'recoveryRequired') {
+      return Promise.resolve(NOT_SAVED.recoveryRequired);
+    }
+    if (this.reconciling || this.snapshot.status !== 'ready') {
+      return Promise.resolve(NOT_SAVED.blocked);
+    }
+    const epoch = this.epoch;
+    return this.enqueue(async (): Promise<MutationOutcome> => {
+      if (epoch !== this.epoch || this.reconciling) {
+        return NOT_SAVED.blocked;
+      }
+      const before = this.durable;
+      if (this.snapshot.status !== 'ready' || !before) {
+        return this.snapshot.status === 'recoveryRequired'
+          ? NOT_SAVED.recoveryRequired
+          : NOT_SAVED.blocked;
+      }
+      const newId = creates ? this.newIdentifier() : '';
+      const result = apply(newId);
+      if (!result.ok) {
+        return { status: 'rejected', failure: result };
+      }
+      const check = validateDocument(result.document);
+      if (!check.ok) {
+        return { status: 'rejected', failure: { reason: 'invalidDocument' } };
+      }
+      const after: Durable = {
+        document: check.document,
+        text: serializeDocument(check.document),
+      };
+      if (after.text === before.text) {
+        return { status: 'saved' };
+      }
+      const outcome = await this.commit(before, after);
+      return outcome.status === 'saved' && creates
+        ? { status: 'saved', createdId: newId }
+        : outcome;
+    });
+  }
+
+  /**
+   * The commit protocol (docs/DATA_MODEL.md#commit-protocol): the recovery
+   * file is made to hold the durable document `before`, then `after`
+   * replaces the current document and is published.
+   */
+  private async commit(
+    before: Durable,
+    after: Durable,
+  ): Promise<MutationOutcome> {
+    this.setActivity('saving');
+    try {
+      if (this.recovery.text !== before.text) {
+        if (this.recovery.state === 'CORRUPT') {
+          // Never overwritten: kept as evidence first.
+          const kept = await this.files
+            .preserveDocument('recovery', this.newIdentifier())
+            .catch(() => ({ kind: 'unknown' as const }));
+          if (kept.kind === 'failed') {
+            return NOT_SAVED.writeFailed;
+          }
+          if (kept.kind === 'unknown') {
+            return await this.reconcile(before, null);
+          }
+          this.recovery = { state: 'MISSING', text: null };
+        }
+        const saved = await this.files
+          .writeDocument('recovery', before.text)
+          .catch(() => ({ kind: 'unknown' as const }));
+        if (saved.kind === 'failed') {
+          return NOT_SAVED.writeFailed;
+        }
+        if (saved.kind === 'unknown') {
+          return await this.reconcile(before, null);
+        }
+        this.recovery = { state: 'VALID', text: before.text };
+      }
+      const written = await this.files
+        .writeDocument('current', after.text)
+        .catch(() => ({ kind: 'unknown' as const }));
+      if (written.kind === 'written') {
+        this.becomeReady(after, this.recovery);
+        return { status: 'saved' };
+      }
+      if (written.kind === 'failed') {
+        return NOT_SAVED.writeFailed;
+      }
+      return await this.reconcile(before, after);
+    } finally {
+      this.setActivity('idle');
+    }
+  }
+
+  /**
+   * After an unknown outcome: reads both documents and publishes what they
+   * hold, if it is what the interrupted commit can have left. The current
+   * document is `before`, or `after` if the commit reached its last step, in
+   * which case the recovery document must be `before` (P-7). The recovery
+   * file holds what it held or `before`. Anything else, or a failed read,
+   * requires recovery.
+   */
+  private async reconcile(
+    before: Durable,
+    after: Durable | null,
+  ): Promise<MutationOutcome> {
+    this.epoch += 1;
+    this.reconciling = true;
+    this.setActivity('checking');
+    try {
+      const reads = await this.readDocuments();
+      const current = classifyDocument(reads.current);
+      const recovery = classifyDocument(reads.recovery);
+      const currentText = textOf(current);
+      const recoveryText = textOf(recovery);
+
+      if (after && currentText === after.text) {
+        if (recoveryText === before.text) {
+          this.becomeReady(after, { state: 'VALID', text: before.text });
+          return { status: 'saved' };
+        }
+      } else if (currentText === before.text) {
+        const knownBefore = this.recovery;
+        const recoveryExpected =
+          recovery.state === 'VALID'
+            ? recoveryText === before.text ||
+              (knownBefore.state === 'VALID' &&
+                recoveryText === knownBefore.text)
+            : (recovery.state === 'MISSING' || recovery.state === 'CORRUPT') &&
+              knownBefore.state !== 'VALID';
+        if (recoveryExpected) {
+          this.becomeReady(
+            before,
+            { state: recovery.state, text: recoveryText },
+            !!this.interrupted,
+          );
+          return NOT_SAVED.unchanged;
+        }
+      }
+      // A third valid document may be opened only by explicit choice.
+      // Never use this path to accept D′ without the P-7 recovery copy.
+      const conflictText =
+        currentText !== before.text &&
+        currentText !== after?.text &&
+        libraryState(current.state, recovery.state) === 'READY'
+          ? currentText
+          : null;
+      this.interrupted = { before, after, conflictText };
+      this.requireRecovery(
+        current.state,
+        recovery.state,
+        null,
+        'reconciliation',
+      );
+      return NOT_SAVED.recoveryRequired;
+    } finally {
+      this.reconciling = false;
+    }
+  }
+}

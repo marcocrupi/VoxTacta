@@ -1,0 +1,81 @@
+// The VoxStorage TurboModule: the Codegen binding of
+// src/library/NativeVoxStorage.ts. It only forwards calls to VoxStorageNative
+// (VoxStorageSystem.swift), which runs them in order on one process-wide
+// queue, and resolves each promise with the result; no call rejects. The
+// behavior is in VoxStorageEngine.swift.
+
+#import <VoxTactaSpec/VoxTactaSpec.h>
+
+// See VoxSpeech.mm: VoxTacta-Swift.h needs this header imported first, and
+// its deprecation warning comes from React Native's own headers.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+#import <React_RCTAppDelegate/RCTDefaultReactNativeFactoryDelegate.h>
+#pragma clang diagnostic pop
+#import "VoxTacta-Swift.h"
+
+@interface VoxStorage : NSObject <NativeVoxStorageSpec>
+@end
+
+@implementation VoxStorage
+
++ (NSString *)moduleName
+{
+  return @"VoxStorage";
+}
+
++ (BOOL)requiresMainQueueSetup
+{
+  return NO;
+}
+
+- (void)readDocuments:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
+{
+  [VoxStorageNative readDocuments:^(NSDictionary *result) {
+    resolve(result);
+  }];
+}
+
+- (void)writeDocument:(NSString *)kind
+                 text:(NSString *)text
+              resolve:(RCTPromiseResolveBlock)resolve
+               reject:(RCTPromiseRejectBlock)reject
+{
+  [VoxStorageNative writeDocument:kind
+                             text:text
+                       completion:^(NSDictionary *result) {
+                         resolve(result);
+                       }];
+}
+
+- (void)preserveDocument:(NSString *)kind
+              evidenceId:(NSString *)evidenceId
+                 resolve:(RCTPromiseResolveBlock)resolve
+                  reject:(RCTPromiseRejectBlock)reject
+{
+  [VoxStorageNative preserveDocument:kind
+                          evidenceId:evidenceId
+                          completion:^(NSDictionary *result) {
+                            resolve(result);
+                          }];
+}
+
+- (void)inspectStore:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
+{
+  [VoxStorageNative inspectStore:^(NSDictionary *result) {
+    resolve(result);
+  }];
+}
+
+- (NSString *)generateIdentifier
+{
+  return [VoxStorageNative generateIdentifier];
+}
+
+- (std::shared_ptr<facebook::react::TurboModule>)getTurboModule:
+    (const facebook::react::ObjCTurboModule::InitParams &)params
+{
+  return std::make_shared<facebook::react::NativeVoxStorageSpecJSI>(params);
+}
+
+@end

@@ -31,7 +31,7 @@ export type CommunicationGrid = {
 
 type CommunicationScreenProps = {
   grid: CommunicationGrid;
-  /** Shown at the end of the top bar, e.g. temporary layout controls. */
+  /** Shown at the start of the top bar, e.g. the control back to Home. */
   controls?: ReactNode;
 };
 
@@ -55,7 +55,7 @@ function failureMessage(error: SpeechError): string {
  * A card speaks its label when it is activated (a completed press). The card
  * shows the speaking colors while the device reports its speech. A failure
  * shows an Italian message in the top bar, outside the grid, and is announced
- * to VoiceOver; it stays until a later request starts speaking. Empty cells
+ * to VoiceOver; it stays until speech starts or this visit ends. Empty cells
  * have no action. Leaving the screen stops its speech.
  */
 export function CommunicationScreen({
@@ -67,7 +67,7 @@ export function CommunicationScreen({
   const { colors } = useTheme();
 
   // Disposal of the screen cancels speech; it is never replayed.
-  useEffect(() => () => speech.cancel(), [speech]);
+  useEffect(() => () => speech.leaveScreen(), [speech]);
 
   const message = failure ? failureMessage(failure.error) : null;
   // Each failure is a new object: announce every one, also a repeated error.
@@ -88,6 +88,7 @@ export function CommunicationScreen({
   return (
     <Screen testID="communication-screen">
       <View style={styles.bar}>
+        {controls}
         <View style={styles.status}>
           {message ? (
             <View
@@ -99,7 +100,6 @@ export function CommunicationScreen({
             </View>
           ) : null}
         </View>
-        {controls}
       </View>
       <CardGrid
         // A new grid starts with fresh measurements.

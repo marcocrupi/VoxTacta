@@ -607,3 +607,82 @@ describe('cards that cannot be laid out are rejected, never hidden', () => {
     ).rejects.toThrow();
   });
 });
+
+describe('editing: actionable empty cells', () => {
+  const emptyCell = (onPress: (row: number, column: number) => void) => ({
+    name: (row: number, column: number) => `Vuota ${row + 1}-${column + 1}`,
+    hint: 'Aggiunge una carta',
+    text: '+',
+    onPress,
+  });
+
+  async function renderEditableGrid(
+    onEmptyCellPress = jest.fn(),
+    onCardPress = jest.fn(),
+  ) {
+    await render(
+      <CardGrid
+        rows={ROWS}
+        columns={COLUMNS}
+        cards={cards}
+        onCardPress={onCardPress}
+        emptyCell={emptyCell(onEmptyCellPress)}
+        cardAccessibilityHint="Modifica la carta"
+        testID={GRID}
+      />,
+    );
+    await measureGrid(1000, 600);
+    return { onEmptyCellPress, onCardPress };
+  }
+
+  test('every empty cell is a named button, read in row-major order with the cards', async () => {
+    await renderEditableGrid();
+
+    const names = screen
+      .getAllByRole('button')
+      .map(button => button.props.accessibilityLabel);
+    const expected: string[] = [];
+    for (let row = 0; row < ROWS; row++) {
+      for (let column = 0; column < COLUMNS; column++) {
+        const card = cards.find(c => c.row === row && c.column === column);
+        expected.push(card ? card.label : `Vuota ${row + 1}-${column + 1}`);
+      }
+    }
+    expect(names).toEqual(expected);
+    expect(
+      screen.getByRole('button', { name: 'Vuota 1-2' }),
+    ).toHaveProp('accessibilityHint', 'Aggiunge una carta');
+    expect(screen.getAllByText('+')).toHaveLength(ROWS * COLUMNS - cards.length);
+  });
+
+  test('an empty cell keeps the frame of its coordinate and reports it when pressed', async () => {
+    const user = userEvent.setup();
+    const { onEmptyCellPress, onCardPress } = await renderEditableGrid();
+
+    const cell = screen.getByRole('button', { name: 'Vuota 3-3' });
+    expect(cell).toHaveStyle(frameOf({ width: 1000, height: 600 }, 2, 2));
+    await user.press(cell);
+
+    expect(onEmptyCellPress).toHaveBeenCalledTimes(1);
+    expect(onEmptyCellPress).toHaveBeenCalledWith(2, 2);
+    expect(onCardPress).not.toHaveBeenCalled();
+  });
+
+  test('cards carry the hint of their action', async () => {
+    await renderEditableGrid();
+
+    expect(screen.getByRole('button', { name: 'Mela' })).toHaveProp('accessibilityHint', 
+      'Modifica la carta',
+    );
+  });
+
+  test('without an empty-cell action, cards have no hint', async () => {
+    await renderGrid(jest.fn());
+    await measureGrid(1000, 600);
+
+    expect(screen.getByRole('button', { name: 'Mela' })).not.toHaveProp(
+      'accessibilityHint',
+      expect.anything(),
+    );
+  });
+});

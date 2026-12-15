@@ -1,0 +1,98 @@
+/**
+ * @format
+ */
+
+import type { ReactNode } from 'react';
+import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { AppText } from './AppText';
+import { useTheme } from './theme';
+import { spacing } from './tokens';
+
+type SheetProps = {
+  title: string;
+  /** A line below the title, e.g. the cell a card is in. */
+  subtitle?: string;
+  /**
+   * The system asks to close the sheet. On iPadOS a form sheet is not
+   * dismissed by a swipe (React Native sets modalInPresentation), so a draft
+   * is closed only by the sheet's own buttons.
+   */
+  onRequestClose: () => void;
+  children: ReactNode;
+  /** The sheet's buttons, at its end. */
+  actions: ReactNode;
+};
+
+// The sheet follows the device: iPad apps support every orientation.
+const ORIENTATIONS = [
+  'portrait',
+  'portrait-upside-down',
+  'landscape',
+  'landscape-left',
+  'landscape-right',
+] as const;
+
+/**
+ * A form sheet over the current screen, for a draft (D11: changes are saved
+ * only by an explicit action). Its content scrolls when the keyboard or a
+ * large text size needs it. Render it only while it is open: unmounting it
+ * closes it and drops its draft.
+ */
+export function Sheet({
+  title,
+  subtitle,
+  onRequestClose,
+  children,
+  actions,
+}: SheetProps) {
+  const { colors } = useTheme();
+  return (
+    <Modal
+      visible
+      animationType="slide"
+      presentationStyle="formSheet"
+      supportedOrientations={[...ORIENTATIONS]}
+      onRequestClose={onRequestClose}
+    >
+      <View style={[styles.sheet, { backgroundColor: colors.app.background }]}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
+        >
+          <View style={styles.heading}>
+            <AppText variant="title" accessibilityRole="header">
+              {title}
+            </AppText>
+            {subtitle ? (
+              <AppText variant="body" tone="secondary">
+                {subtitle}
+              </AppText>
+            ) : null}
+          </View>
+          {children}
+          <View style={styles.actions}>{actions}</View>
+        </ScrollView>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  sheet: {
+    flex: 1,
+  },
+  content: {
+    padding: spacing.lg,
+    gap: spacing.lg,
+  },
+  heading: {
+    gap: spacing.xxs,
+  },
+  actions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'flex-end',
+    gap: spacing.sm,
+  },
+});

@@ -4,11 +4,14 @@ VoxTacta is a free, open-source AAC (augmentative and alternative communication)
 app for tablets. It runs entirely on the device: no backend, no accounts, no
 analytics, no ads and no remote runtime dependencies.
 
-**Status:** communication core (milestone M1 with its M1.1 hardening,
-awaiting a focused re-review and physical iPad qualification). The app shows a temporary demonstration grid whose cards
-speak their labels offline with an Italian system voice; nothing is stored or
-edited yet. Planned: custom communication grids, image cards and, after the
-MVP, optional backup via Files / Google Drive.
+**Status:** persistent grid library and basic editor (milestone M2A,
+awaiting independent review and physical iPad qualification), on top of the
+communication core (M1 with its M1.1 hardening, awaiting physical iPad
+qualification). The app keeps a library of named grids on the device, opens
+any of them for communication, where cards speak their labels offline with
+an Italian system voice, and lets the user create, rename and delete grids and
+add, edit and delete text cards. Planned: image cards and, after the MVP,
+optional backup via Files / Google Drive.
 
 ## Documentation
 

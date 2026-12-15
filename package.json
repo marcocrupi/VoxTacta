@@ -43,11 +43,14 @@
   "codegenConfig": {
     "name": "VoxTactaSpec",
     "type": "modules",
-    "jsSrcsDir": "src/speech",
+    "jsSrcsDir": "src",
     "ios": {
       "modules": {
         "VoxSpeech": {
           "className": "VoxSpeech"
+        },
+        "VoxStorage": {
+          "className": "VoxStorage"
         }
       }
     }
