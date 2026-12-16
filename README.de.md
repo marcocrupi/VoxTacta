@@ -57,10 +57,16 @@ spricht den Satz aus.
 ## Datenschutz und Speicherung
 
 VoxTacta speichert deine Tafeln, Einstellungen und eine Kopie der ausgewählten
-Fotos auf deinem Tablet. Die App erfasst keine Nutzungsstatistiken und
+Fotos auf deinem Tablet. Die App sendet keine Nutzungsstatistiken und
 synchronisiert keine Daten mit der Cloud. Das iPad-Backup kann diese Daten
 enthalten. Auf Android können bei der Deinstallation deine Tafeln und
 ihre lokale Sicherung verloren gehen.
+
+**Persönliche Vorschläge** sind anfangs ausgeschaltet. Wenn du sie
+einschaltest und auf **Vorlesen** tippst, zählt die Tastatur Wörter und
+Wortpaare nur auf diesem Tablet. Die Zählerstände und diese Einstellung
+sind von der Sicherung ausgeschlossen. In den Einstellungen kannst du die
+gelernten Wörter für alle Sprachen löschen.
 
 Unter **Einstellungen → Sichern und wiederherstellen** kannst du mit
 **Sicherung erstellen** eine `.voxtacta`-Datei auf dem Tablet, einem externen

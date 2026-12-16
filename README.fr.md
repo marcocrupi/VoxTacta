@@ -57,10 +57,16 @@ la tablette prononce la phrase.
 ## Confidentialité et données
 
 VoxTacta enregistre sur votre tablette vos grilles, vos réglages et une copie
-des photos que vous choisissez. L’application ne collecte aucune statistique
+des photos que vous choisissez. L’application n’envoie aucune statistique
 d’utilisation et ne synchronise pas vos données dans le cloud. La sauvegarde
 de l’iPad peut inclure ces données. Sur Android, la désinstallation peut
 effacer vos grilles et leur copie locale.
+
+Les **Suggestions personnalisées** sont désactivées par défaut. Si vous les
+activez, le clavier compte les mots et les paires de mots sur la tablette
+quand vous touchez **Lire**. Ces compteurs et ce réglage sont exclus des
+sauvegardes. Vous pouvez effacer les mots appris dans toutes les langues
+depuis les réglages.
 
 Dans **Réglages → Sauvegarde et restauration**, touchez **Créer une sauvegarde**
 pour enregistrer un fichier `.voxtacta` sur la tablette, sur un disque externe

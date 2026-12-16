@@ -33,6 +33,29 @@ class LibraryDiskTest {
   private val disk by lazy { LibraryDisk(root, ops) }
   private fun current() = disk.read()["current"] as Map<*, *>
 
+
+  @Test fun isolatedAdaptiveFileAndInterruptedReplacement() {
+    disk.write("current", "original")
+    val dir = File(folder.root, "VoxPrediction")
+    val data = LibraryDisk(dir, ops)
+    assertEquals("missing", data.readAdaptive()["status"])
+    assertEquals("written", data.writeAdaptive("one")["status"])
+    val broken = LibraryDisk(dir, object : FileOps by ops {
+      override fun replace(source: File, target: File) { throw IOException() }
+    })
+    assertThrows(IOException::class.java) { broken.writeAdaptive("two") }
+    val reopened = LibraryDisk(dir, ops)
+    assertEquals("one", reopened.readAdaptive()["text"])
+    File(dir, ".tmp-interrupted").writeText("private")
+    assertEquals("written", reopened.writeAdaptive("empty")["status"])
+    assertEquals(listOf("statistics.json"), dir.list()!!.toList())
+    assertEquals("empty", data.readAdaptive()["text"])
+    assertThrows(IllegalStateException::class.java) { data.writeAdaptive("à".repeat(300000)) }
+    assertEquals("empty", data.readAdaptive()["text"])
+    assertEquals("original", current()["text"])
+    assertEquals(listOf("library.json"), root.list()!!.toList())
+  }
+
   @Test fun writeReadAndStrictUtf8() {
     assertEquals("missing", current()["status"])
     assertEquals("written", disk.write("current", "À\n")["status"])

@@ -411,6 +411,25 @@ save. For v3, check that legacy gender preferences behave as Automatic
 and a saved lower pitch has no effect. Choosing a voice explicitly clears
 the legacy pitch flag. Reopen to check persistence.
 
+### Personalized suggestions
+
+On clean standalone iPad and Android tablet builds with synthetic data,
+check that the switch starts off. Enable it, compose an unfamiliar name
+after a word and use Read twice. Clear the message. Check the name is
+absent after that word. Repeat in a fresh composition, restart and verify
+the suggestion, explicit selection and immediate undo. Check isolation
+between languages, disabled behavior and re-enabling. Inspect both the
+adaptive file and an actual export before deletion. Verify the iPad folder
+exclusion and Android no-backup location separately from the ZIP contents.
+Cancel a reset, then confirm one. Check all languages after restart and
+verify the original library bytes. Test offline without Metro. Record
+network conditions, measured behavior and any limits on runtime evidence.
+
+Jest exercises promotion, competition, decay, eviction, stale settlements,
+invalid data and mounted communication. Run the native suites for failed
+replacement, orphan cleanup and size bounds. A file exclusion setting
+cannot establish the outcome of an actual provider or device restore.
+
 ### Keyboard and notices
 
 Type PALLA with both L presses, correct the last letter and test spaces,
@@ -419,7 +438,7 @@ larger text. Verify the newest letter interrupts immediately, muting stops
 only letter speech, **Read aloud** below Start still works and editing cancels it.
 Check long messages, background and interruption without replay.
 Reopen the keyboard during the same session and after a process restart.
-Only the settings should survive restart. Test unavailable storage,
+The message must be empty after restart. Check optional learned counts separately. Test unavailable storage,
 failed preference writes and unknown saves.
 
 Compare card and key frames with and without a voice substitution or error

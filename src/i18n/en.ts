@@ -21,6 +21,19 @@ export const en: Strings = {
   suggestionHint: 'Completes the word and adds a space.',
   undoSuggestionHint: 'Undoes the suggestion and restores what you typed.',
   backspaceHint: 'Deletes the last character only.',
+  personalized: 'Personalized suggestions',
+  learningInfo:
+    'When you tap Read aloud, VoxTacta counts words and word pairs on this tablet only. Turning this off stops learning and keeps the counts.',
+  learningOn: 'On',
+  learningOff: 'Off',
+  resetWords: 'Clear learned words',
+  resetExplain:
+    'This removes learned words and word pairs in every language. Your grids stay the same.',
+  resetAll: 'Clear in all languages',
+  wordsCleared: 'Learned words cleared.',
+  retrySuggestions: 'Retry suggestions',
+  learningError:
+    'Could not verify suggestion data. Try again or clear learned words.',
   backupTitle: 'Backup and restore',
   lastExport: 'Last export',
   noExport: 'unavailable',

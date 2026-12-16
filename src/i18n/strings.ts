@@ -9,6 +9,16 @@
 
 export type Strings = {
   // Start screen and keyboard
+  personalized: string;
+  learningInfo: string;
+  learningOn: string;
+  learningOff: string;
+  resetWords: string;
+  resetExplain: string;
+  resetAll: string;
+  wordsCleared: string;
+  retrySuggestions: string;
+  learningError: string;
   backupTitle: string;
   lastExport: string;
   noExport: string;

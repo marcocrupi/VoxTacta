@@ -49,7 +49,7 @@ the implementation. Recommendations are identified separately.
 | `i18n` | Look up typed interface strings in five catalogs. | No durable state. |
 | `preferences.ts` | Define shared types, defaults, locale mappings and legacy voice handling. | None. |
 
-Persisted settings are part of the library document, so one atomic commit
+Persisted grid and speech settings are part of the library document, so one atomic commit
 covers them ([DATA_MODEL.md](DATA_MODEL.md#library-document-v3)).
 
 ## Dependency direction (Approved)
@@ -111,9 +111,9 @@ a recommendation for ESLint.
   changes for the current process only. It never enters the library
   or the editor draft. **Read aloud** passes a transient copy to the
   speech controller.
-- **Word suggestions (P1–P2.1).** The keyboard derives up to three options from
+- **Word suggestions (P1–P3).** The keyboard derives up to three options from
   the last two words, the current prefix, the active language's bundled
-  [rankings](../scripts/prediction/README.md) and ready grid labels. The
+  [rankings](../scripts/prediction/README.md), ready grid labels and optional local counts. The
   predictor never writes to the store. Only the current keyboard retains
   the previous text for immediate undo. An accepted word uses the same
   interruptible feedback path as a letter. The available width sets the
@@ -121,6 +121,14 @@ a recommendation for ESLint.
   fits before activation. Edits invalidate the previous row even when
   their combined effect leaves the text unchanged. An accepted exit
   revokes activation immediately, including before unmount.
+- **AdaptiveStore.** The app owns one store separate from LibraryStore,
+  with a narrow file interface from the same native adapter. A ready library
+  supplies language authority. Only an explicit Read submits a composition
+  for synchronous aggregation after requesting speech. No speech callback
+  or key activation submits content. The store invalidates its transient
+  deduplication set on clearing the field, mixed-language editing, switching
+  learning or resetting. Settings observes the current switch and write
+  outcome. Keyboard input and library startup never await this file.
 - **Drafts and other ephemeral UI state:** the feature owns the form.
   During submission the app also holds the submitted draft in memory
   across recovery screen changes. Draft text is not stored separately.
@@ -362,7 +370,14 @@ Provider input uses bounded reads without querying file timestamps.
   Debug-only fault injection; `VoxStorageEngine.swift`, the file operations
   with POSIX calls, Foundation and ImageIO, which the `VoxTactaTests` unit tests run
   in a temporary directory.
-- **Ordering:** one serial queue (`it.marcocrupi.voxtacta.storage`) and one
+- **P3 exceptions.** `readAdaptive()` and `writeAdaptive(text)` use a
+  dedicated process-wide FIFO on both platforms. Only this queue accesses
+  the [adaptive file](DATA_MODEL.md#adaptive-statistics-p3). Each change
+  submits its entire new snapshot directly in order. A revision guard
+  discards stale completions, including a late first load. No completion
+  schedules another write. Reset publishes an empty model immediately and
+  confirms only a successful replacement after all earlier calls.
+- **Library ordering:** one serial queue (`it.marcocrupi.voxtacta.storage`) and one
   engine for the whole process, shared by every module instance, so that a
   JavaScript reload cannot run storage calls in parallel and a read always
   follows the calls made before it (P-15). An uncertain rename or flush

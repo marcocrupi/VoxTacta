@@ -22,6 +22,19 @@ export const es: Strings = {
   suggestionHint: 'Completa la palabra y añade un espacio.',
   undoSuggestionHint: 'Deshace la sugerencia y recupera lo que escribiste.',
   backspaceHint: 'Borra solo el último carácter.',
+  personalized: 'Sugerencias personalizadas',
+  learningInfo:
+    'Al pulsar Leer, VoxTacta cuenta las palabras y los pares de palabras solo en esta tablet. Al desactivar esta opción, deja de aprender y conserva los recuentos.',
+  learningOn: 'Activadas',
+  learningOff: 'Desactivadas',
+  resetWords: 'Borrar palabras aprendidas',
+  resetExplain:
+    'Se eliminarán las palabras y los pares aprendidos en todos los idiomas. Los tableros no cambiarán.',
+  resetAll: 'Borrar en todos los idiomas',
+  wordsCleared: 'Palabras aprendidas borradas.',
+  retrySuggestions: 'Reintentar sugerencias',
+  learningError:
+    'No se han podido verificar los datos de las sugerencias. Inténtalo de nuevo o borra las palabras aprendidas.',
   backupTitle: 'Copia de seguridad y restauración',
   lastExport: 'Última exportación',
   noExport: 'no disponible',

@@ -73,4 +73,44 @@ done
 - Suggestions are approximate. They have no effect until selected.
   When comparing card evidence the engine may temporarily index the other
   vocabularies. Only the active language supplies predictions. Metro can
-  cache previously evaluated data modules. The app records no usage.
+  cache previously evaluated data modules. No telemetry is collected.
+
+## Local learning (P3)
+
+The opt-in model is per installation and selected language. Use the same
+case, NFC, apostrophe and prefix handling as the shipped tables. An explicit
+Read is the intent signal even if speech is muted or fails. Start with an
+empty field while enabled and the library ready. Emptying the field or a
+restart ends the composition. Do not mix languages within one composition.
+Changing language and editing an existing draft suspends learning until
+the field is cleared. Language choice cannot detect foreign text typed
+manually on the same board.
+
+- Count each distinct word and adjacent pair once per composition. Keep
+  only a transient set for deduplication. Replaying, navigating away and
+  back, adding a space or undoing an edit cannot reinforce the same word.
+  New features in edited messages count on the next Read. Skip submissions
+  over 2,048 UTF-16 units or beyond 256 distinct features per composition.
+- Split on whitespace. Require a whole supported Latin token up to 24
+  letters and internal separators, allowing apostrophes and hyphens only
+  between letter runs. Reject a token containing digits, URL or email
+  punctuation, or other unsupported content. Break pairs across rejections.
+- Two independent observations qualify a word or pair. This conservative
+  rule applies even to known words. A repeated pair for the last word
+  takes priority over a plain matching prefix. German SS falls back to a
+  learned ß history only when there is no literal one. Without a prefix,
+  require a matching pair. Do not personalize an empty field.
+- Promote at most one matching candidate. Give it the second position
+  initially, then first at three observations for a pair or four for a
+  word. Keep any better existing position. Two observations screen out
+  single slips. The lower first-place threshold rewards context. Preserve
+  the relative order of remaining grid and general choices. A narrow
+  window can show only the leader, so this trade-off matters there.
+- Cap counts at 16. Every 32 contributing compositions in that language
+  halve counts, rounding down before adding new evidence. This needs no
+  clock and gives even saturated unused entries a finite lifetime. Remove
+  zeros. Keep the top 384 words and 512 pairs, dropping pairs with missing
+  members. Ties use ascending UTF-16 key order for repeatable eviction.
+  These limits bound the work per key and the [file](../../docs/DATA_MODEL.md#adaptive-statistics-p3).
+  Rare vocabulary can be displaced. An observed name or a pair can reveal
+  private information even without a message log.

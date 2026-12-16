@@ -364,3 +364,6 @@ export function createNativeLibraryFiles(
     createIdentifier: () => module.generateIdentifier().toLowerCase(),
   };
 }
+
+/** Same bridge, separate file and queue. Never part of LibraryFiles. */
+export const nativeAdaptiveFile = NativeVoxStorage;

@@ -53,9 +53,15 @@ Abre **Mis tableros** y elige el tablero inicial. En español se llama
 ## Privacidad y datos
 
 VoxTacta guarda en la tableta tus tableros, los ajustes y una copia de las
-fotos que eliges. No recopila estadísticas de uso ni sincroniza los datos
+fotos que eliges. No envía estadísticas de uso ni sincroniza los datos
 con la nube. La copia de seguridad del iPad puede incluir estos datos.
 En Android, desinstalar la aplicación puede borrar tus tableros y su copia local.
+
+Las **Sugerencias personalizadas** están desactivadas al principio. Si las
+activas, al tocar **Leer** el teclado cuenta las palabras y los pares de
+palabras solo en la tableta. Los recuentos y este ajuste quedan fuera de
+las copias de seguridad. En Ajustes puedes borrar las palabras aprendidas
+en todos los idiomas.
 
 En **Ajustes → Copia de seguridad y restauración**, toca **Crear copia**
 para guardar un archivo `.voxtacta` en la tableta, en una unidad externa

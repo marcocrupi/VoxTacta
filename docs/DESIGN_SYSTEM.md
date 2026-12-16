@@ -347,7 +347,11 @@ the grid workflows means My grids.
   voice missing from the list has a disabled row. If the list cannot be
   loaded, offer **Try again**. A failed lookup alone does not establish
   that the iPad has no voice.
-- **Backup and restore** follows the language and voice groups in Settings.
+- **Personalized suggestions** follows the voice controls. Explain local
+  learning, show a full-width switch with visible on/off text and expose its
+  checked state. Keep the separate destructive action available while off.
+  Confirm all-language deletion in a sheet with a cancel action.
+- **Backup and restore** follows the keyboard group in Settings.
   Show local export history, counts and the privacy warning before two large,
   wrapping actions. Keep the result visible after the picker returns.
   Use a scrolling sheet for current and backup counts, creation time and

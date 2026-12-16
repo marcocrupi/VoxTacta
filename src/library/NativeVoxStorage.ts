@@ -7,7 +7,10 @@
  * live in <Application Support>/VoxTacta: library.json (kind 'current'),
  * library.recovery.json (kind 'recovery') and images/.
  *
- * - Every call runs on one serial queue shared by the whole process, in the
+ * - The two adaptive methods use their own process-wide serial queue and
+ *   a separate directory outside the library. Writes never create recovery
+ *   copies. Only "written" confirms replacement.
+ * - Every library call runs on one serial queue shared by the process, in the
  *   order the calls were made, also across module instances (a JavaScript
  *   reload). A call starts only after the previous one has finished.
  * - readDocuments(): { status, text?, sha256?, byteCount?, detail? } per document.
@@ -90,6 +93,9 @@ export type BackupPayload = {
 };
 
 export interface Spec extends TurboModule {
+  // Separate process-wide serial queue, isolated from library I/O.
+  readAdaptive(): Promise<DocumentReadPayload>;
+  writeAdaptive(text: string): Promise<OutcomePayload>;
   lastExport(): Promise<OutcomePayload>;
   exportBackup(
     text: string,

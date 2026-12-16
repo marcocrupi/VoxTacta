@@ -39,12 +39,25 @@ Try typing **HELLO** and tap **Read aloud** to hear the full message.
   The keyboard adds a space. Tap **Delete** straight away to undo that choice.
   You can also keep typing and ignore the suggestions.
 - With letter sounds on, the tablet says the word you choose. Suggestions
-  work offline and can use words from your cards. The keyboard doesn't
-  save what you type or learn from your conversations.
+  work offline and can use words from your cards.
 
 Tap **Start** to stop speech and return to the start screen. Your text
 will still be there when you return to the keyboard. It won’t be saved
 when the app restarts.
+
+### Let the keyboard learn
+
+In **Settings**, turn on **Personalized suggestions** if you want the
+keyboard to learn. It starts off. Start with an empty message. When you
+tap **Read aloud**, the tablet counts words and word pairs in the selected
+language. Playing the same message again does not increase the counts.
+A new name needs at least two separate messages.
+
+Anyone using this tablet may see those words. Turn the switch off to stop
+learning and hide personal suggestions. The counts stay on the tablet.
+To remove them, tap **Clear learned words** and confirm **Clear in all
+languages**. The switch keeps its current setting. Backups and restores
+leave the switch and learned words out.
 
 ## Create a grid
 
@@ -122,7 +135,7 @@ Deleting the app or clearing its storage can erase your grids and recovery copy.
 2. Tap **Create backup**. Choose a safe location for the `.voxtacta` file.
    **Anyone who can open the file can read its contents. It is unencrypted
    and may contain private text and photos.** The file includes saved
-   settings and card images. It leaves out the keyboard message.
+   settings and card images. It leaves out the keyboard message, learned words and personalization switch.
 3. Save locally to work offline. The system picker may also offer an
    external drive or a service such as Google Drive. Manage sign-in and
    check uploads with that service. The export date records a successful

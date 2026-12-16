@@ -22,6 +22,19 @@ export const fr: Strings = {
   suggestionHint: 'Complète le mot et ajoute une espace.',
   undoSuggestionHint: 'Annule la suggestion et rétablit le texte saisi.',
   backspaceHint: 'Efface uniquement le dernier caractère.',
+  personalized: 'Suggestions personnalisées',
+  learningInfo:
+    'Lorsque vous touchez Lire, VoxTacta compte les mots et les paires de mots sur cette tablette uniquement. Si vous désactivez cette option, l’apprentissage s’arrête et les compteurs sont conservés.',
+  learningOn: 'Activées',
+  learningOff: 'Désactivées',
+  resetWords: 'Effacer les mots appris',
+  resetExplain:
+    'Les mots et paires de mots appris dans toutes les langues seront effacés. Vos grilles resteront intactes.',
+  resetAll: 'Effacer dans toutes les langues',
+  wordsCleared: 'Mots appris effacés.',
+  retrySuggestions: 'Réessayer les suggestions',
+  learningError:
+    'Impossible de vérifier les données des suggestions. Réessayez ou effacez les mots appris.',
   backupTitle: 'Sauvegarde et restauration',
   lastExport: 'Dernière exportation',
   noExport: 'indisponible',

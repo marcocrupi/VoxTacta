@@ -53,9 +53,14 @@ al tablet.
 ## Privacy e dati
 
 VoxTacta salva sul tablet le griglie, le impostazioni e una copia delle foto
-che scegli. Non raccoglie statistiche d’uso e non sincronizza i dati nel cloud.
+che scegli. Non invia statistiche e non sincronizza i dati nel cloud.
 Il backup dell’iPad può includere questi dati. Su Android, disinstallare l’app
 può eliminare le griglie e la copia di sicurezza locale.
+
+I **Suggerimenti personalizzati** sono disattivati all’inizio. Se li attivi,
+quando tocchi **Leggi** la tastiera conta parole e coppie di parole solo
+sul tablet. I conteggi e questa impostazione restano esclusi dai backup.
+Nelle Impostazioni puoi cancellare le parole apprese in tutte le lingue.
 
 In **Impostazioni → Backup e ripristino**, tocca **Crea backup** per salvare
 un file `.voxtacta` sul tablet, su un’unità esterna o in un servizio proposto

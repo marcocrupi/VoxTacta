@@ -68,6 +68,30 @@ final class VoxStorageEngineTests: XCTestCase {
     XCTAssertEqual(engine.read(.recovery), .text("D"))
   }
 
+
+  func testAdaptiveFileIsSeparateExcludedAndSurvivesFailedReplacement() throws {
+    XCTAssertEqual(engine.write(.current, text: "original"), .written)
+    let folder = base.appendingPathComponent("VoxPrediction", isDirectory: true)
+    let separate = VoxStorageEngine(root: folder)
+    XCTAssertEqual(separate.readAdaptive(), .missing)
+    XCTAssertEqual(separate.writeAdaptive("one"), .written)
+    XCTAssertEqual(try folder.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup, true)
+    separate.faultHook = { _, step in step == .rename ? ENOSPC : nil }
+    guard case .failed = separate.writeAdaptive("two") else { return XCTFail() }
+    let reopened = VoxStorageEngine(root: folder)
+    XCTAssertEqual(reopened.readAdaptive(), .text("one"))
+    let orphan = folder.appendingPathComponent(".tmp-interrupted")
+    try Data("private".utf8).write(to: orphan)
+    XCTAssertEqual(reopened.writeAdaptive("empty"), .written)
+    XCTAssertEqual(try fileManager.contentsOfDirectory(atPath: folder.path), ["statistics.json"])
+    XCTAssertEqual(separate.readAdaptive(), .text("empty"))
+    XCTAssertEqual(engine.read(.current), .text("original"))
+    XCTAssertEqual(names(), ["library.json"])
+    guard case .failed = reopened.writeAdaptive(String(repeating: "à", count: 300000))
+      else { return XCTFail() }
+    XCTAssertEqual(reopened.readAdaptive(), .text("empty"))
+  }
+
   // MARK: Helpers
 
   private func url(_ name: String) -> URL {

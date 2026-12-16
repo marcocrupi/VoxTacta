@@ -52,9 +52,14 @@ the phrase.
 ## Privacy and data
 
 VoxTacta saves your grids, settings and copies of the photos you choose on
-your tablet. It doesn’t collect usage statistics or sync data to the cloud.
+your tablet. It sends no analytics and does not sync data to the cloud.
 Your iPad backup may include this data. On Android, uninstalling the app
 can erase your grids and their local backup.
+
+**Personalized suggestions** is off by default. If you turn it on, the
+keyboard counts words and word pairs locally when you tap **Read aloud**.
+These counts and the switch stay out of backups. You can clear the learned
+words for all languages in Settings.
 
 In **Settings → Backup and restore**, use **Create backup** to save one
 `.voxtacta` file on your device, an external drive or a service offered by

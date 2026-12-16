@@ -21,6 +21,7 @@ import java.util.concurrent.Future
 internal class VoxStorage(private val context: ReactApplicationContext) : NativeVoxStorageSpec(context) {
   companion object {
     private val queue = Executors.newSingleThreadExecutor()
+    private val predictionQueue = Executors.newSingleThreadExecutor()
     private val provider = Executors.newSingleThreadExecutor()
     private var shared: LibraryDisk? = null
     private var nextCode = 4100
@@ -40,13 +41,24 @@ internal class VoxStorage(private val context: ReactApplicationContext) : Native
   private var selection: Selection? = null
   @Volatile private var closed = false
 
-  private fun run(promise: Promise, fallback: String = "failed", work: () -> Payload) {
-    queue.execute {
+  private fun run(promise: Promise, fallback: String = "failed",
+                  executor: java.util.concurrent.Executor = queue, work: () -> Payload) {
+    executor.execute {
       val result = try { work() } catch (_: Exception) { status(fallback) }
         catch (_: OutOfMemoryError) { status(fallback) }
       if (!closed) promise.resolve(Arguments.makeNativeMap(result))
     }
   }
+
+  private val prediction by lazy {
+    LibraryDisk(File(checkNotNull(context.noBackupFilesDir), "VoxPrediction"), AndroidFiles)
+  }
+
+  override fun readAdaptive(promise: Promise) =
+    run(promise, executor = predictionQueue) { prediction.readAdaptive() }
+
+  override fun writeAdaptive(text: String, promise: Promise) =
+    run(promise, executor = predictionQueue) { prediction.writeAdaptive(text) }
 
   private val history by lazy { context.getSharedPreferences("backups", 0) }
 

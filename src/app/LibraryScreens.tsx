@@ -5,7 +5,14 @@
  * @format
  */
 
-import { useEffect, useRef, useState } from 'react';
+import type { AdaptiveStore } from '../library/adaptiveStore';
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type SetStateAction,
+} from 'react';
 import { StyleSheet, View } from 'react-native';
 import { CommunicationScreen } from '../communicate/CommunicationScreen';
 import { KeyboardScreen } from '../communicate/KeyboardScreen';
@@ -42,7 +49,13 @@ type Route =
 
 const HOME: Route = { screen: 'home' };
 
-export function LibraryScreens({ initial }: { initial: Language }) {
+export function LibraryScreens({
+  initial,
+  learning,
+}: {
+  initial: Language;
+  learning: AdaptiveStore;
+}) {
   const snapshot = useLibrarySnapshot();
   const settings =
     snapshot.status === 'ready'
@@ -59,20 +72,50 @@ export function LibraryScreens({ initial }: { initial: Language }) {
   return (
     <LanguageContext.Provider value={settings.language}>
       <AccessibilityLocale.Provider value={locales[settings.language]}>
-        <Sections settings={settings} />
+        <Sections learning={learning} settings={settings} />
       </AccessibilityLocale.Provider>
     </LanguageContext.Provider>
   );
 }
 
-function Sections({ settings }: { settings: Preferences }) {
+function Sections({
+  settings,
+  learning,
+}: {
+  settings: Preferences;
+  learning: AdaptiveStore;
+}) {
   const { t } = useI18n();
   const store = useLibraryStore();
   const [section, setSection] = useState<
     'start' | 'keyboard' | 'grids' | 'settings'
   >('start');
-  const [message, setMessage] = useState('');
+  const [message, showMessage] = useState('');
+  const current = useRef('');
   const keyboardOpen = useRef(false);
+  const snapshot = useLibrarySnapshot();
+  const { data } = useSyncExternalStore(learning.subscribe, learning.snapshot);
+  // The keyboard and the live library must agree. A fallback locale is
+  // enough for speech, but cannot establish a composition's language.
+  function learningLanguage() {
+    const state = store.getSnapshot();
+    if (
+      keyboardOpen.current &&
+      snapshot.status === 'ready' &&
+      state.status === 'ready' &&
+      state.document.settings.language === settings.language
+    )
+      return settings.language;
+  }
+  // Account for batched edits synchronously without side effects inside
+  // a React updater. Emptying the field starts a new composition.
+  function setMessage(action: SetStateAction<string>) {
+    const previous = current.current;
+    const next = typeof action === 'string' ? action : action(previous);
+    if (previous !== next) learning.edit(learningLanguage(), !previous, !next);
+    current.current = next;
+    showMessage(next);
+  }
   const locked = useRef(false);
   const [pending, setPending] = useState(false);
   const [saveError, setSaveError] = useState(false);
@@ -88,7 +131,6 @@ function Sections({ settings }: { settings: Preferences }) {
       setSection('start');
     }
   };
-  const snapshot = useLibrarySnapshot();
   const [draft, remember] = useState<Draft | null>(null);
   // Only a new ready screen consumes this handoff. Its sheet owns the
   // restored form from then on, including subsequent edits and cancellation.
@@ -106,7 +148,8 @@ function Sections({ settings }: { settings: Preferences }) {
     if (
       snapshot.status === 'recoveryRequired' &&
       snapshot.activity === 'restoring'
-    ) return;
+    )
+      return;
     if (!busy) goToStart();
   });
   async function change(values: Partial<Preferences>) {
@@ -160,6 +203,7 @@ function Sections({ settings }: { settings: Preferences }) {
       );
     return (
       <SettingsScreen
+        learning={learning}
         settings={settings}
         onChange={change}
         busy={busy}
@@ -184,7 +228,9 @@ function Sections({ settings }: { settings: Preferences }) {
     return (
       <KeyboardScreen
         isOpen={() => keyboardOpen.current}
-        grids={snapshot.status === 'ready' ? snapshot.document.grids : undefined}
+        grids={
+          snapshot.status === 'ready' ? snapshot.document.grids : undefined
+        }
         settings={
           sessionMute ? { ...settings, keyboardAudioEnabled: false } : settings
         }
@@ -196,6 +242,16 @@ function Sections({ settings }: { settings: Preferences }) {
             ? 'settingsUnavailable'
             : problem
         }
+        model={
+          snapshot.status === 'ready' && data.enabled
+            ? data.models[settings.language]
+            : undefined
+        }
+        onRead={() => {
+          const language = learningLanguage();
+          if (language && current.current === message)
+            learning.read(language, message);
+        }}
         message={message}
         setMessage={setMessage}
         onStart={goToStart}

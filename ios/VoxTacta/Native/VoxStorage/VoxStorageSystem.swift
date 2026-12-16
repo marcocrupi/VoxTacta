@@ -31,6 +31,25 @@ final class VoxStorageNative: NSObject {
   // reloaded bridge) reaches storage first, discard the stale selection.
   private static var picking: String?
 
+  private static let predictionQueue = DispatchQueue(label: "it.marcocrupi.voxtacta.prediction")
+  private static let prediction = FileManager.default.urls(
+    for: .applicationSupportDirectory, in: .userDomainMask
+  ).first.map { VoxStorageEngine(root: $0.appendingPathComponent("VoxPrediction", isDirectory: true)) }
+
+  @objc(readAdaptive:)
+  static func readAdaptive(_ completion: @escaping (NSDictionary) -> Void) {
+    predictionQueue.async {
+      completion(payload(prediction?.readAdaptive() ?? .unreadable("directory")))
+    }
+  }
+
+  @objc(writeAdaptive:completion:)
+  static func writeAdaptive(_ text: String, completion: @escaping (NSDictionary) -> Void) {
+    predictionQueue.async {
+      completion(["status": prediction?.writeAdaptive(text) == .written ? "written" : "failed"])
+    }
+  }
+
   @objc(lastExport:)
   static func lastExport(_ completion: @escaping (NSDictionary) -> Void) {
     queue.async {

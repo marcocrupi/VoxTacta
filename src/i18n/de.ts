@@ -21,6 +21,19 @@ export const de: Strings = {
   suggestionHint: 'Vervollständigt das Wort und fügt ein Leerzeichen ein.',
   undoSuggestionHint: 'Macht den Vorschlag rückgängig und stellt deine Eingabe wieder her.',
   backspaceHint: 'Löscht nur das letzte Zeichen.',
+  personalized: 'Persönliche Vorschläge',
+  learningInfo:
+    'Wenn du auf Vorlesen tippst, zählt VoxTacta Wörter und Wortpaare nur auf diesem Tablet. Wenn du die Funktion ausschaltest, endet das Lernen und die Zählerstände bleiben erhalten.',
+  learningOn: 'Ein',
+  learningOff: 'Aus',
+  resetWords: 'Gelernte Wörter löschen',
+  resetExplain:
+    'Alle gelernten Wörter und Wortpaare werden in allen Sprachen gelöscht. Deine Tafeln bleiben erhalten.',
+  resetAll: 'In allen Sprachen löschen',
+  wordsCleared: 'Gelernte Wörter gelöscht.',
+  retrySuggestions: 'Vorschläge erneut versuchen',
+  learningError:
+    'Die Daten für Vorschläge konnten nicht überprüft werden. Versuche es erneut oder lösche die gelernten Wörter.',
   backupTitle: 'Sichern und wiederherstellen',
   lastExport: 'Letzter Export',
   noExport: 'nicht verfügbar',

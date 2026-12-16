@@ -14,7 +14,11 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { LibraryProvider } from '../library/LibraryContext';
 import type { LibraryFiles } from '../library/LibraryFiles';
 import { LibraryStore } from '../library/libraryStore';
-import { createNativeLibraryFiles } from '../library/nativeLibraryFiles';
+import { AdaptiveStore, type AdaptiveFile } from '../library/adaptiveStore';
+import {
+  createNativeLibraryFiles,
+  nativeAdaptiveFile,
+} from '../library/nativeLibraryFiles';
 import { createNativeSpeaker } from '../speech/nativeSpeaker';
 import type { Speaker } from '../speech/Speaker';
 import { SpeechProvider } from '../speech/SpeechContext';
@@ -23,6 +27,7 @@ import { useTheme } from '../ui/theme';
 import { LibraryScreens } from './LibraryScreens';
 
 type AppProps = {
+  adaptive?: AdaptiveFile | null;
   deviceLanguage?: string;
   /** Fixed for the lifetime of the app. */
   speaker: Speaker;
@@ -30,10 +35,19 @@ type AppProps = {
   files: LibraryFiles;
 };
 
-export function App({ speaker, files, deviceLanguage }: AppProps) {
+export function App({
+  speaker,
+  files,
+  deviceLanguage,
+  adaptive = null,
+}: AppProps) {
   const language = initialLanguage(deviceLanguage);
   const theme = useTheme();
   const [controller] = useState(() => new SpeechController(speaker));
+  const [learning] = useState(() => new AdaptiveStore(adaptive));
+  useEffect(() => {
+    learning.load();
+  }, [learning]);
   const [store] = useState(() => new LibraryStore(files, language));
   // Listens before any user input can reach the screen; detaching cancels
   // the speech in progress.
@@ -46,7 +60,7 @@ export function App({ speaker, files, deviceLanguage }: AppProps) {
       <StatusBar barStyle={theme.statusBarStyle} />
       <SpeechProvider controller={controller}>
         <LibraryProvider store={store}>
-          <LibraryScreens initial={language} />
+          <LibraryScreens learning={learning} initial={language} />
         </LibraryProvider>
       </SpeechProvider>
     </SafeAreaProvider>
@@ -62,6 +76,11 @@ export default function VoxTactaApp({
   const [speaker] = useState(() => createNativeSpeaker());
   const [files] = useState(() => createNativeLibraryFiles());
   return (
-    <App speaker={speaker} files={files} deviceLanguage={deviceLanguage} />
+    <App
+      adaptive={nativeAdaptiveFile}
+      speaker={speaker}
+      files={files}
+      deviceLanguage={deviceLanguage}
+    />
   );
 }

@@ -120,13 +120,17 @@ final class VoxStorageEngine {
   // MARK: Reading
 
   func read(_ document: VoxStorageDocument) -> VoxStorageRead {
+    readFile(document.fileName, limit: Self.readLimit)
+  }
+
+  private func readFile(_ name: String, limit: Int) -> VoxStorageRead {
     if needsConfirmation {
       if let code = fault("confirm", .syncDirectory) ?? flushDirectory() {
         return .unreadable("syncDirectory \(errorName(code))")
       }
       needsConfirmation = false
     }
-    let fd = Darwin.open(path(document.fileName), O_RDONLY | O_CLOEXEC)
+    let fd = Darwin.open(path(name), O_RDONLY | O_CLOEXEC)
     if fd < 0 {
       let code = errno
       return code == ENOENT ? .missing : .unreadable(errorName(code))
@@ -145,7 +149,7 @@ final class VoxStorageEngine {
     default:
       return .unreadable("ENOTREG")
     }
-    if info.st_size > Self.readLimit {
+    if info.st_size > limit {
       return .unreadable("EFBIG")
     }
 
@@ -161,7 +165,7 @@ final class VoxStorageEngine {
       }
       if count == 0 { break }
       bytes.append(contentsOf: buffer[0..<count])
-      if bytes.count > Self.readLimit {
+      if bytes.count > limit {
         return .unreadable("EFBIG")
       }
     }
@@ -197,7 +201,10 @@ final class VoxStorageEngine {
   /// failed directory flush makes the outcome unknown too, since the new
   /// name may not survive a crash.
   func write(_ document: VoxStorageDocument, text: String) -> VoxStorageWrite {
-    let operation = "write-\(document.rawValue)"
+    writeFile(document.fileName, text: text, operation: "write-\(document.rawValue)")
+  }
+
+  private func writeFile(_ name: String, text: String, operation: String) -> VoxStorageWrite {
     func failed(_ step: VoxStorageStep, _ code: Int32) -> VoxStorageWrite {
       .failed("\(step.rawValue) \(errorName(code))")
     }
@@ -247,7 +254,7 @@ final class VoxStorageEngine {
       return failed(.closeTemporary, code)
     }
 
-    let target = path(document.fileName)
+    let target = path(name)
     let renameError = fault(operation, .rename) ?? (Darwin.rename(temporary, target) == 0 ? nil : errno)
     if let code = renameError {
       // The temporary file is left only if the rename did not happen.
@@ -266,6 +273,34 @@ final class VoxStorageEngine {
     }
     _ = fault(operation, .done)
     return .written
+  }
+
+  // Only on a dedicated engine rooted outside the library. Exclude the
+  // directory before opening even a temporary. Never recover from a temp.
+  private static let adaptiveLimit = 512 * 1024
+
+  private func prepareAdaptive() throws {
+    let manager = FileManager.default
+    var folder = root
+    try manager.createDirectory(at: folder, withIntermediateDirectories: true)
+    var values = URLResourceValues()
+    values.isExcludedFromBackup = true
+    try folder.setResourceValues(values)
+    for name in try manager.contentsOfDirectory(atPath: folder.path)
+      where name.hasPrefix(Self.temporaryPrefix) {
+      if unlink(path(name)) != 0 { throw CocoaError(.fileWriteUnknown) }
+    }
+  }
+
+  func readAdaptive() -> VoxStorageRead {
+    do { try prepareAdaptive() } catch { return .unreadable("prepare") }
+    return readFile("statistics.json", limit: Self.adaptiveLimit)
+  }
+
+  func writeAdaptive(_ text: String) -> VoxStorageWrite {
+    guard text.utf8.count <= Self.adaptiveLimit else { return .failed("size") }
+    do { try prepareAdaptive() } catch { return .failed("prepare") }
+    return writeFile("statistics.json", text: text, operation: "write-adaptive")
   }
 
   // MARK: Preserving

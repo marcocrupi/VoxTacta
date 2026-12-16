@@ -15,6 +15,19 @@ function plural(count: number, one: string, many: string): string {
 }
 
 export const it: Strings = {
+  personalized: 'Suggerimenti personalizzati',
+  learningInfo:
+    'Quando tocchi Leggi, VoxTacta conta le parole e le coppie di parole solo su questo tablet. Se disattivi i suggerimenti, smette di imparare e conserva i conteggi.',
+  learningOn: 'Attivi',
+  learningOff: 'Disattivati',
+  resetWords: 'Cancella parole apprese',
+  resetExplain:
+    'Le parole e le coppie apprese in tutte le lingue verranno eliminate. Le griglie resteranno intatte.',
+  resetAll: 'Cancella in tutte le lingue',
+  wordsCleared: 'Parole apprese cancellate.',
+  retrySuggestions: 'Riprova suggerimenti',
+  learningError:
+    'Non è stato possibile verificare i dati dei suggerimenti. Riprova o cancella le parole apprese.',
   backupTitle: 'Backup e ripristino',
   lastExport: 'Ultima esportazione',
   noExport: 'non disponibile',

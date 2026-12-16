@@ -44,12 +44,12 @@ internal class LibraryDisk(private val root: File, private val ops: FileOps) {
     ops.sync(checkNotNull(root.parentFile))
   }
 
-  private fun readOne(file: File): Payload = try {
+  private fun readOne(file: File, limit: Long = 64L * 1024 * 1024): Payload = try {
     when (ops.kind(file)) {
       null -> status("missing")
       Kind.FILE -> {
         val length = file.length()
-        check(length in 0..64L * 1024 * 1024)
+        check(length in 0..limit)
         val bytes = ByteArray(length.toInt())
         java.io.DataInputStream(file.inputStream()).use {
           it.readFully(bytes)
@@ -147,6 +147,27 @@ internal class LibraryDisk(private val root: File, private val ops: FileOps) {
       confirm()
     }
     "written"
+  }
+
+  // Called on a separate disk rooted under noBackupFilesDir. Never read a
+  // temporary, even after interruption. Remove it before any replacement.
+  private fun adaptiveFile(): File {
+    ensureRoot()
+    for (name in list(root)) if (name.startsWith(".tmp-")) check(File(root, name).delete())
+    return File(root, "statistics.json")
+  }
+
+  fun readAdaptive() = readOne(adaptiveFile(), 512L * 1024)
+
+  fun writeAdaptive(text: String): Payload {
+    val bytes = text.encodeToByteArray(throwOnInvalidSequence = true)
+    check(bytes.size <= 512 * 1024)
+    val file = adaptiveFile()
+    temporary(root, bytes) { temp ->
+      ops.replace(temp, file)
+      ops.sync(root)
+    }
+    return status("written")
   }
 
   fun preserve(kind: String, id: String) = mutation {

@@ -42,11 +42,26 @@ Prova a scrivere **CIAO** e tocca **Leggi** per far pronunciare il messaggio com
   a scrivere.
 - Se l’audio delle lettere è attivo, il tablet pronuncia la parola scelta.
   I suggerimenti funzionano senza internet e possono usare parole delle tue
-  carte. La tastiera non salva quello che scrivi e non impara dalle conversazioni.
+  carte.
 
 Tocca **Inizio** per interrompere la lettura e tornare alla schermata
 iniziale. Se riapri la tastiera, ritrovi il testo. Il messaggio non viene
 conservato al riavvio dell’app.
+
+### Fai imparare nuove parole alla tastiera
+
+In **Impostazioni** puoi attivare **Suggerimenti personalizzati**. All’inizio
+sono disattivati. Parti da un messaggio vuoto. Quando tocchi **Leggi**, il
+tablet conta le parole e le coppie di parole nella lingua scelta. Rileggere
+lo stesso messaggio non aumenta i conteggi. Per suggerire un nome nuovo
+servono almeno due messaggi distinti.
+
+Chi usa questo tablet potrebbe vedere quelle parole. Disattiva l’opzione
+per interrompere l’apprendimento e nascondere i suggerimenti personali.
+I conteggi restano sul tablet. Per eliminarli tocca **Cancella parole apprese**
+e conferma con **Cancella in tutte le lingue**. L’interruttore resta nella
+posizione scelta. Il backup e il ripristino lasciano invariati i suggerimenti
+personali su questo tablet.
 
 ## Crea una griglia
 
@@ -127,7 +142,7 @@ i dati dell’app può eliminare sia le griglie sia la copia di sicurezza.
 2. Tocca **Crea backup**. Scegli un luogo sicuro per il file `.voxtacta`.
    **Il file non è cifrato. Chi lo apre può leggere i testi e vedere le
    foto private.** Il file contiene anche le impostazioni salvate.
-   Il messaggio della tastiera resta escluso.
+   Restano esclusi il messaggio, le parole apprese e la relativa impostazione.
 3. Per lavorare senza connessione, scegli la memoria del tablet. Il sistema
    può proporti anche un’unità esterna o un servizio come Google Drive.
    Gestisci l’accesso e controlla il caricamento nel servizio scelto.

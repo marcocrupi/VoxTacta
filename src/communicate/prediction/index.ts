@@ -1,3 +1,4 @@
+import type { Model } from '../../library/adaptive';
 import type { Grid } from '../../library/types';
 import type { Language } from '../../preferences';
 
@@ -30,6 +31,15 @@ function fold(text: string) {
     .replace(/ß/g, 'ss')
     .replace(/œ/g, 'oe')
     .replace(/æ/g, 'ae');
+}
+
+function display(word: string, prefix: string) {
+  return prefix.includes('ß')
+    ? word
+        .split('ß')
+        .map(part => part.toUpperCase())
+        .join('ß')
+    : word.toUpperCase();
 }
 
 function matches(word: string, prefix: string, key: string) {
@@ -158,7 +168,7 @@ export function createPredictor(
   language: Language,
   grids: readonly Grid[],
   load: () => Tables | null = loaders[language],
-): (message: string) => string[] {
+): (message: string, model?: Model) => string[] {
   let data;
   try {
     data = load();
@@ -179,7 +189,7 @@ export function createPredictor(
   const pairs = continuations(data.pairs, language);
   const triples = continuations(data.triples, language);
 
-  return message => {
+  return (message, model) => {
     // Limit work on long messages to the two histories and current token.
     const parts = canonical(message.slice(-100)).split(' ');
     const prefix = parts.pop()!;
@@ -192,12 +202,7 @@ export function createPredictor(
       for (const entry of words) {
         const word = entry.startsWith('*') ? entry.slice(1) : entry;
         if (!word || word === prefix || !matches(word, prefix, key)) continue;
-        const label = prefix.includes('ß')
-          ? word
-              .split('ß')
-              .map(part => part.toUpperCase())
-              .join('ß')
-          : word.toUpperCase();
+        const label = display(word, prefix);
         if (label === prefix.toUpperCase()) continue;
         if (!results.includes(label)) results.push(label);
         if (results.length === 3) break;
@@ -213,6 +218,42 @@ export function createPredictor(
         add(prefixes.get(key.slice(0, 2))?.trim().split(' '));
     } else {
       add(starts);
+    }
+    if (model && (last || prefix)) {
+      // One slot at most. A repeated pair beats a frequent prefix.
+      // Keep the leading general/grid option until evidence strengthens.
+      let pairPrefix = last + ' ';
+      if (
+        language === 'de' &&
+        last.includes('ss') &&
+        !model.pairs.some(([pair]) => pair.startsWith(pairPrefix))
+      ) {
+        const alias = model.pairs.find(([pair]) => {
+          const literal = pair.slice(0, pair.indexOf(' '));
+          return literal.replace(/ß/g, 'ss') === last;
+        });
+        if (alias) pairPrefix = alias[0].slice(0, alias[0].indexOf(' ') + 1);
+      }
+      function promote(entries: Model['words'], context: boolean) {
+        for (const [entry, count] of entries) {
+          if (count < 2) break;
+          if (context && !entry.startsWith(pairPrefix)) continue;
+          const word = context ? entry.slice(pairPrefix.length) : entry;
+          if (!matches(word, prefix, key)) continue;
+          const label = display(word, prefix);
+          if (label === prefix.toUpperCase()) continue;
+          const index = results.indexOf(label);
+          const slot = count >= (context ? 3 : 4) ? 0 : 1;
+          if (index >= 0 && index <= slot) return true;
+          if (index >= 0) results.splice(index, 1);
+          results.splice(slot, 0, label);
+          results.splice(3);
+          return true;
+        }
+        return false;
+      }
+      if ((!last || !promote(model.pairs, true)) && prefix)
+        promote(model.words, false);
     }
     return results;
   };

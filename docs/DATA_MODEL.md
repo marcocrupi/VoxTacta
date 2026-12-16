@@ -178,7 +178,7 @@ under private `filesDir/VoxTacta/`.
 - Evidence files are never read as documents, overwritten or deleted by
   VoxTacta (P-16). Removing them has no user interface in M2A.
 - On iPad, Application Support is part of OS device backups, and VoxTacta does not set
-  the exclude-from-backup flag (D19). Whether a restored backup behaves as
+  the exclude-from-backup flag on the library (D19). Whether a restored backup behaves as
   expected is Unverified.
 - iPad files use the default data protection class and are created with owner-only
   permissions. VoxTacta has no background work (D7) that would need to read
@@ -527,6 +527,37 @@ Implemented in M4A:
 - A failed deletion is retried at the next launch. Collection never changes a
   document.
 
+## Adaptive statistics (P3)
+
+This independent, disposable file has no effect on v3, recovery, migration,
+portable backups or library replacement. Its location is
+`VoxPrediction/statistics.json` under Application Support on iPad and
+under Android’s [no-backup directory](https://developer.android.com/identity/data/autobackup#Files).
+On iPad the [backup exclusion](https://developer.apple.com/documentation/foundation/urlresourcevalues/isexcludedfrombackup)
+is applied to the separate directory before writing, including before any
+temporary. Neither platform makes a recovery copy. Clean up orphan write
+temporaries before reads and writes. Flush a new temporary, rename over
+the target, then flush the directory. The native limit is 512 KiB per
+file, with at most one additional temporary in normal operation.
+
+The canonical UTF-8 JSON object has `version: 1`, boolean `enabled` and
+`models` keyed by supported language. Each model holds a decay step
+(0–31) and two ranked arrays of [key, count] entries. A key is one word
+or two adjacent words separated by one space. Require valid distinct keys,
+ordered counts from 1 through 16 and both members of each pair with at
+least its count. The [learning policy](../scripts/prediction/README.md#local-learning-p3)
+defines normalization, ordering, limits and decay. There are no timestamps,
+message boundaries, account identifiers or logs of submitted text.
+
+Missing means off and empty. Invalid, incompatible or unreadable means
+unavailable with learning off. Offer retry or an explicit reset without
+changing the library. A failed replacement leaves current session choices
+in memory and warns in Settings. Until a write succeeds the previous file
+may survive restart. Reset replaces all statistics with an empty map,
+preserving the switch when known. This is logical deletion, without a
+forensic erasure guarantee. Words, names and short phrases can be inferred
+from aggregates. Treat them as private, including on shared tablets.
+
 ## Portable backup format 1
 
 A `.voxtacta` archive is a deliberately restricted
@@ -534,6 +565,7 @@ A `.voxtacta` archive is a deliberately restricted
 In order, write `library.json`, an empty `images/` entry, one file per
 asset in document order (`images/<id>.jpg` or `.png`), then `manifest.json`.
 No recovery, evidence, temporary files, export history, keyboard message,
+adaptive counts or personalization switch,
 absolute paths or unrelated assets. Text is UTF-8 without BOM. Export the
 canonical v3 serialization after in-memory migration. Fail if it cannot fit.
 

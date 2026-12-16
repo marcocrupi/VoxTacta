@@ -1,4 +1,6 @@
 import { useRef } from 'react';
+import type { AdaptiveStore } from '../library/adaptiveStore';
+import { AdaptiveSection } from './AdaptiveSection';
 import { BackupSection } from './BackupSection';
 import { useLibrarySnapshot } from '../library/LibraryContext';
 import {
@@ -19,6 +21,7 @@ import { Screen } from '../ui/Screen';
 import { spacing } from '../ui/tokens';
 
 type Props = {
+  learning: AdaptiveStore;
   settings: Preferences;
   onChange: (change: Partial<Preferences>) => void;
   onStart: () => void;
@@ -29,6 +32,7 @@ const check = require('../ui/icons/check.png');
 
 export function SettingsScreen({
   settings,
+  learning,
   onChange,
   onStart,
   busy,
@@ -101,6 +105,7 @@ export function SettingsScreen({
             />
           </View>
         </View>
+        <AdaptiveSection learning={learning} busy={busy} />
         <BackupSection
           busy={busy}
           onBegin={() => {

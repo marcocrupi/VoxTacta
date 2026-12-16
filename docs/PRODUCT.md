@@ -10,7 +10,7 @@ Both use installed offline voices. Communication works offline without an accoun
 | --- | --- |
 | Keyboard | Alphabetical keys, optional offline word suggestions, spoken key feedback and explicit message reading. Text survives navigation for the current session. |
 | My grids | A localized starter grid, multiple fixed-size grids, text and photo cards, direct editing, drag or tap to move and insert cards. |
-| Settings | Five interface and speech languages, voice selection and previews, manual backup and restore. |
+| Settings | Five interface and speech languages, voice selection and previews, optional local keyboard learning, manual backup and restore. |
 
 The app stores grids, image copies and preferences on the device. It can
 recover a previous local document in specific failure cases. User-initiated
@@ -414,8 +414,15 @@ follow-ups have no authority yet: only the PO can decide them.
   must be fully visible and positions stay fixed while typing.
   Choosing a word replaces only the current prefix, appends one space and
   uses the letter switch for spoken feedback. An immediate Delete undoes
-  that choice. Suggestions may use existing card labels. Neither messages
-  nor prediction history are saved.
+  that choice. Suggestions may use existing card labels.
+- **PO P3.** Personalized suggestions are off by default. When enabled,
+  explicit Read can teach the keyboard words and adjacent pairs, separately
+  for each selected language. Replay does not teach the same composition
+  twice. New words need independent observations. A suggestion still
+  requires explicit selection. Disabling immediately stops collection and
+  personal ranking while retaining counts. A confirmed reset clears counts
+  in every language, including when disabled. Messages stay in the current session.
+  The app keeps no chronological history. See [policy](../scripts/prediction/README.md#local-learning-p3).
 
 ### D14: Presentation
 
@@ -489,7 +496,8 @@ follow-ups have no authority yet: only the PO can decide them.
 
 - **Approved by PO B1–B2, 2026-12-16.** From Settings, create one
   unencrypted [.voxtacta file](DATA_MODEL.md#portable-backup-format-1) containing
-  the committed grids, cards, positions, settings and referenced images.
+  the committed grids, cards, positions, library settings and referenced images.
+  The P3 preference and learned counts stay on the tablet across restore.
   Show a privacy warning, counts and the last confirmed export on this device.
 - Use the system picker for local and external storage and available providers
   such as Google Drive. The provider handles any account or network access.
@@ -541,7 +549,8 @@ follow-ups have no authority yet: only the PO can decide them.
 
 - **Status:** Approved. **Authority:** PO 00D.1.
 - **Contract:** normal OS-managed iPad backups, including iCloud, are
-  allowed. The iPad app does not exclude its data from them. The Android
+  allowed for the library. P3 excludes its separate directory on iPad and
+  uses the no-backup directory on Android. The Android
   project retains its existing `allowBackup="false"` setting. Do not rely on
   device transfer or a cloud backup to recover an Android library. There is no VoxTacta
   cloud synchronization and no authentication.

@@ -33,6 +33,7 @@ import {
   CommunicationFeedback,
   type StorageError,
 } from './CommunicationFeedback';
+import type { Model } from '../library/adaptive';
 import type { Grid } from '../library/types';
 import { complete, createPredictor } from './prediction';
 import { keyboards } from './keyboards';
@@ -44,6 +45,8 @@ function canSeparateWords(text: string) {
 type KeyboardProps = {
   isOpen: () => boolean;
   grids?: readonly Grid[];
+  model?: Model;
+  onRead: () => void;
   message: string;
   setMessage: Dispatch<SetStateAction<string>>;
   onStart: () => void;
@@ -57,6 +60,8 @@ type KeyboardProps = {
 export function KeyboardScreen({
   isOpen,
   grids,
+  model,
+  onRead,
   message,
   setMessage,
   onStart,
@@ -95,10 +100,10 @@ export function KeyboardScreen({
   const [revision, setRevision] = useState(0);
   const row = useMemo(
     () => ({
-      words: predict(message),
+      words: predict(message, model),
       id: [language, revision, strip.width, strip.height, fontScale].join(':'),
     }),
-    [language, predict, message, revision, strip, fontScale],
+    [language, predict, model, message, revision, strip, fontScale],
   );
   const active = useRef<typeof row | null>(null);
   function invalidate() {
@@ -226,6 +231,7 @@ export function KeyboardScreen({
             onPress={() => {
               forgetCompletion();
               speech.read(message, options);
+              onRead();
             }}
           />
         </View>
