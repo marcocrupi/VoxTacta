@@ -2,7 +2,13 @@
 
 # VoxTacta
 
-[Read in English](README.md)
+<p>
+  <a href="README.it.md" title="Italiano" aria-label="Italiano">🇮🇹</a> &nbsp;
+  <a href="README.md" title="English" aria-label="English">🇺🇸</a> &nbsp;
+  <a href="README.es.md" title="Español" aria-label="Español">🇪🇸</a> &nbsp;
+  <a href="README.fr.md" title="Français" aria-label="Français">🇫🇷</a> &nbsp;
+  <a href="README.de.md" title="Deutsch" aria-label="Deutsch">🇩🇪</a>
+</p>
 
 Quando parlare è difficile, puoi usare la voce dell’iPad. Tocca una carta
 per dire «Ho sete» oppure scrivi un messaggio e fallo leggere ad alta voce.

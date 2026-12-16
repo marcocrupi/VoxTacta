@@ -2,7 +2,13 @@
 
 # VoxTacta
 
-[Leggi in italiano](README.it.md)
+<p>
+  <a href="README.it.md" title="Italiano" aria-label="Italiano">🇮🇹</a> &nbsp;
+  <a href="README.md" title="English" aria-label="English">🇺🇸</a> &nbsp;
+  <a href="README.es.md" title="Español" aria-label="Español">🇪🇸</a> &nbsp;
+  <a href="README.fr.md" title="Français" aria-label="Français">🇫🇷</a> &nbsp;
+  <a href="README.de.md" title="Deutsch" aria-label="Deutsch">🇩🇪</a>
+</p>
 
 When speaking is difficult, you can use your iPad’s voice. Tap a card to
 say “I am thirsty” or type a message and have your iPad read it aloud.
