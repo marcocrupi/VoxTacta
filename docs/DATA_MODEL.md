@@ -5,17 +5,21 @@ up. The properties these mechanisms must guarantee are numbered in
 [INVARIANTS.md](INVARIANTS.md) and are not repeated here. Status labels are
 defined in [PRODUCT.md](PRODUCT.md#status-labels).
 
-**Status:** the storage choice (a versioned JSON document plus immutable image
-files, [ADR-0003](adr/0003-json-document-and-image-files.md)) and the
-persistence invariants are Approved (PO 00D.1). PO DSF approved the Phase
-00D.1 interpretations marked _Approved_ below and corrected two of them: an
-unknown state is never treated as absence, and an unknown write outcome is
-never treated as a confirmed failure. PO M2A approved the library, starter,
-recovery and limit rules marked as such below. PO M2A.1 amends version checks, draft retention and durability confirmation. M2A implements schema v1, the
-reading, commit, reconciliation and recovery rules, and the native document
-functions of VoxStorage. PO M4A adds optional images within v1. Runtime claims are limited to the verification recorded
-in [TESTING.md](TESTING.md#storage-evidence-m2a); the physical iPad part of
-[INVARIANTS.md](INVARIANTS.md#required-verification) is still pending.
+The library is one [versioned JSON document and separate immutable image
+files](adr/0003-json-document-and-image-files.md). VoxTacta reads versions
+1, 2 and 3. **New libraries and edits use v3.** Opening an older library
+migrates it in memory. The next successful edit or settings change saves
+v3 and keeps the original file as the local recovery copy. Older builds
+cannot open v3. Restoring a recovery copy preserves its exact stored version.
+
+The storage choice and persistence invariants are Approved (PO 00D.1).
+PO DSF distinguished unknown state from absence and uncertain writes from
+confirmed failures. M2A introduced the library, starter, limits and recovery.
+M2A.1 and M2A.2 refined compatibility checks, draft retention and durability
+confirmation. M4A added images within v1. M5 introduced global settings in
+v2, followed by named voices in v3. See [storage evidence](TESTING.md#storage-evidence-m2a)
+for the scope of the historical simulator results and [qualification
+requirements](INVARIANTS.md#required-verification) for physical checks.
 
 ## Library document v3
 
@@ -32,26 +36,29 @@ The current schema keeps grids and images unchanged. It requires
   ignores it. New documents and explicit voice selections set it to false.
 - `keyboardAudioEnabled` is a boolean, initially true.
 
-All preferences are global. Voice names, inventory, samples and keyboard
-messages are never saved. Each change patches the latest durable document
-on the same queue as edits. Restoring a document restores its preferences.
+The app saves one set of preferences for the entire library. Changing
+language leaves the saved voice identifier and all grid text intact. A
+temporary substitute never overwrites that identifier. Voice names, the list
+of available voices, samples and keyboard messages stay out of the document.
+Settings updates use the same queue as grid edits. Restoring a document also
+restores its preferences, with the migration defaults below for older copies.
 
 ## Library document v2 (M5)
 
-Version 2 has exactly the three settings above other than `lowerPitch`,
-with only the three presets accepted for `voice`. Both files accept
-canonical version tokens 1, 2 and 3. Strictly validate each stored version.
-Migrate v1 to v2 in memory by adding Italian, automatic and letter feedback
-on. Migrate v2 to v3 by keeping these settings and adding `lowerPitch: false`.
-The first successful write preserves the original bytes as recovery.
+Version 2 stores `language`, `keyboardAudioEnabled` and a `voice` preset
+(`automatic`, `male` or `female`). Each file is validated against its own
+schema. The v1 → v2 step adds Italian, automatic voice selection and
+spoken letters enabled. The v2 → v3 step retains those fields and adds
+`lowerPitch: false`.
+
 A full-size valid older file remains readable even when the new metadata
 would exceed the 16 MiB write limit. Never trim data to make a write fit.
 A version above 3 in either position blocks writes and restore.
 
 ## Library document v1
 
-Implemented in M2A. Schema v1 is fixed by M2A, but not frozen: see Schema
-versions.
+M2A introduced the grid, card and image fields below. Versions 2 and 3
+keep these structures and add settings at the document root.
 
 ```ts
 type GridId = string; // see Identifiers
@@ -94,9 +101,8 @@ type ImageAssetV1 = {
   there are no placeholder entries.
 - An image's file name is derived from its identifier and media type and is
   never stored, so paths cannot drift from identifiers (Approved, PO DSF).
-- There is no settings field in v1 (Approved, PO DSF). Settings are added when
-  a decision approves one; D14 follows the system appearance and text size and
-  needs none.
+- Version 1 has no settings field (Approved, PO DSF). Appearance and text
+  size follow the system in all versions (D14).
 - There is no card kind and no spoken-text field (D4, D5, PO M2A).
 - Every field is required; there are no optional fields. `imageId` is `null`
   for a card without an image, never absent (DI-8). Unknown fields make a
@@ -105,7 +111,7 @@ type ImageAssetV1 = {
 - M4A keeps the existing v1 validation. A document includes exactly one
   entry per referenced image ID. Removing a card, image or grid drops an
   entry only on its last reference across all grids. This never removes the
-  file. Older text-only documents require no migration.
+  file. Adding an image needs no change to the card schema.
 - Documents are serialized as compact JSON (`JSON.stringify`) in UTF-8,
   without a byte order mark.
 
@@ -136,7 +142,7 @@ before publication (DI-9). M4A enforces new image limits on import.
 | Card label      | 1 to 500 code points, trimmed | Holds a long phrase or a short paragraph; spoken at the default rate it stays well within the 120-second speech ceiling (D6). Blank labels are refused.                                       |
 | Rows, columns   | 1 to 6 each (D2)              | Approved by D2. A new grid starts with 2 rows and 3 columns (PO M2A).                                                                                                                         |
 | Number of grids | none                          | D18: no commercial limit. Only the document size bounds it, at thousands of grids.                                                                                                            |
-| Document        | 16 MiB of UTF-8               | Bounds the v1 document and the time of one atomic write, far above any realistic library: a full 6 x 6 grid of 500-character labels takes under 100 KB even if every character needs 4 bytes. |
+| Document        | 16 MiB of UTF-8               | Bounds the document and the time of one atomic write, far above any realistic library: a full 6 x 6 grid of 500-character labels takes under 100 KB even if every character needs 4 bytes. |
 | Native read     | 64 MiB                        | VoxStorage refuses to read a larger file (`EFBIG`, unreadable). It only protects the app's memory; the document limit governs.                                                                |
 | Images          | 1600 px long edge (D15, D18)  | See Images below for import limits.                                                                                                                                                                              |
 
@@ -199,8 +205,9 @@ How VoxStorage reports a read (M2A):
   call that does not answer within 30 seconds are `UNREADABLE`, with the
   system error name as detail (P-8).
 - For both files, check the top-level JSON version before enforcing the
-  16 MiB v1 limit. Recognized newer integers are unsupported even with a
-  byte order mark. Only the exact numeric tokens `1` and `2` identify supported versions.
+  16 MiB document limit. Recognized newer integers are unsupported even
+  with a byte order mark. The supported versions require the exact numeric
+  tokens `1`, `2` and `3`.
   Unsafe integers, overflow, fractions and alternate spellings that parse
   as supported versions are `UNREADABLE`. A known file with a byte order mark or over
   16 MiB is corrupt.
@@ -269,8 +276,10 @@ stored data. The first matching row applies.
   explicit user action (Recovery actions).
 - `UNSUPPORTED` data is never modified or downgraded. The app says that a
   newer version of VoxTacta saved the grids and that nothing was changed.
-- M2A does not use a readable document for communication while the library
-  is in `RECOVERY_REQUIRED` or `UNSUPPORTED` (D11 follow-up, not decided).
+- During `RECOVERY_REQUIRED` or `UNSUPPORTED`, saved grids and settings
+  cannot be used. The keyboard remains available with the initial language,
+  automatic voice selection and spoken letters off. Explicit reading is still
+  available. This also applies while the library loads.
 
 ## Move and insertion preconditions (M3A)
 
@@ -299,10 +308,12 @@ Implemented in M2A. Changes run one at a time from a single queue (P-4).
    If the operation's preconditions fail, for example because the card no
    longer exists, reject the change; nothing is written.
 2. Validate `D′` in full. If it is invalid, reject the change; nothing is
-   written. If `D′` serializes to exactly the text of `D`, the change is saved
-   without writing.
-3. Write `D` as the recovery document: a temporary file, flushed to storage,
-   then atomically renamed over `library.recovery.json`. Skip this step if the
+   written. If the serialized result
+   matches the original stored text byte for byte, the change succeeds
+   without writing. An older stored schema differs from a v3 serialization.
+3. Write the original text of `D` as the recovery document, including its
+   original schema version. Flush a temporary file and rename it atomically
+   over `library.recovery.json`. Skip this step if the
    recovery file already holds `D`. If the recovery file is
    corrupt, it is first renamed to an evidence name (P-16); if that rename
    fails, the change is not saved.
@@ -543,5 +554,5 @@ Not guaranteed by the design:
 - When both documents are missing next to other stored data, or the stored
   data cannot be listed, the only action is Retry: there is no recovery
   document to restore, and no reset (D11 follow-up).
-- A readable but unusable library cannot be used for communication until it
+- A grid in an unusable library cannot be opened until the library
   is recovered (D11 follow-up).

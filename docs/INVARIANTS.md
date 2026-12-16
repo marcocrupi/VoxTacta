@@ -3,16 +3,16 @@
 Properties that must always hold, their authority, and the evidence each needs.
 Mechanisms are in [DATA_MODEL.md](DATA_MODEL.md) and
 [ARCHITECTURE.md](ARCHITECTURE.md); product behavior is in
-[PRODUCT.md](PRODUCT.md). The presentation invariants (UI) are implemented by
-the DSF, the speech invariants (S) by M1, and the data integrity (DI) and
-persistence (P) invariants by M2A, with image handling in M4A. An
-invariant is a requirement, not a guarantee, until
-its verification has passed in the milestone that [ROADMAP.md](ROADMAP.md)
-assigns it to.
+[PRODUCT.md](PRODUCT.md). The current implementation covers grids and
+editing, image storage, recovery, persistent preferences, keyboard input,
+voice previews and card and message speech. [Roadmap](ROADMAP.md) records
+the milestones and outstanding checks. An invariant remains a requirement
+until its verification passes.
 
-Each invariant names its source. A PO 00D.1, PO DSF, PO M1, PO M2A, PO M4A, decision (Dn) or
-AGENTS.md source makes it Approved. "Derived from" makes it Recommended: it is needed to satisfy
-its source and changes only if the source still holds without it.
+Each invariant names its source. A PO contract, product decision (Dn) or
+AGENTS.md source makes it Approved. “Derived from” identifies a Recommended
+property needed to satisfy its source. It changes only if the source still
+holds without it.
 
 ## Data integrity (DI)
 
@@ -121,12 +121,14 @@ are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
   preview in the editor are temporary overlays on these fixed hit areas.
   _Source: D14 (PO DSF.1), D1 (PO reorder update)._
 - **UI-3:** cell dimensions follow the area, for every grid from 1 × 1 to
-  6 × 6. 72 × 72 pt is recommended, not enforced; every current iPad at full
-  screen gives at least that for all 36 grid sizes. Gaps keep the requested
-  spacing (at least 8 pt) while the cells are at least as large as the gap;
-  in a smaller area gaps and cells shrink equally, never below a positive
-  size. _Source: D14 (PO DSF.1); derived from UI-2 for areas smaller than
-  the gaps._
+  6 × 6. The 72 × 72 pt target is a recommendation. The [geometry
+  tests](../src/ui/__tests__/gridGeometry.test.ts) cover all 36 dimension
+  pairs in sample viewports. On a device, measure the space left by safe
+  areas, controls and feedback, including at large text sizes. Gaps keep
+  the requested spacing (at least 8 pt) while cells are at least as large
+  as the gap. In smaller positive areas gaps and cells shrink equally
+  and stay positive. _Source: D14 (PO DSF.1), derived from UI-2 for
+  areas smaller than the gaps._
 - **UI-4:** card labels keep their full text and accessible name and are
   never truncated. Down to the technical minimum size they are never broken
   inside a word and never overflow their card; only a cell too small for the
@@ -154,8 +156,8 @@ are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 
 ## Speech (S)
 
-The speech behavior is D6 and D7 in [PRODUCT.md](PRODUCT.md). These invariants
-make it precise enough to test.
+Card speech follows D6 and D7. D12 and D13 specify voice selection,
+previews and keyboard speech. See [Product](PRODUCT.md#decision-register).
 
 - **S-1:** speech starts only in response to a user's activation: a completed
   press, a VoiceOver double tap or a Switch Control selection. Touch-down,
@@ -165,9 +167,13 @@ make it precise enough to test.
   speech); D6; D9 (PO M1); D8 (PO M2A)._
 - **S-1a (PO M5):** each completed letter press inserts exactly once. With
   feedback enabled, even repeated letters immediately replace previous
-  speech. With it disabled or unknown there is no automatic speech. Read
-  remains explicit and independent. Never replay a cancelled letter or a
-  continuation. The switch has no effect on cards.
+  speech. With it disabled or unknown there is no automatic speech.
+  **Read aloud** remains explicit and independent. Never replay a cancelled
+  letter or a continuation. The switch has no effect on cards.
+- **Voice selection (D12).** Only Listen plays a sample. Previewing
+  never saves a preference or substitutes a different voice. For
+  communication, report a temporary substitute in the same locale and
+  preserve the saved choice. A missing locale must produce an error.
 - **S-2:** a card's speech is in progress from the accepted activation until
   the utterance settles: finished, cancelled or failed. The D6 rule that
   ignores a repeated activation applies only during this time, while the
@@ -251,9 +257,12 @@ are separate requirements.
   and the image store is `EMPTY`; with `ASSETS` or `UNKNOWN` nothing is
   written or collected; a failed first commit is reported and nothing is
   published. _Covers P-5, P-8, P-9._
-- **V-R8:** from the first schema change: each migration step is pure and
-  tested, the chain's result validates, and the first commit keeps the
-  pre-migration file as the recovery document. _Covers P-2, P-7._
+- **V-R8:** each migration step must be pure and tested. Validate the
+  full chain, currently v1 → v2 → v3, against the current schema.
+  Check both file positions, no rewrite on read and an exact pre-migration
+  recovery copy on the first commit. A valid older library at the size
+  limit stays readable even when a v3 write would be too large.
+  _Covers P-2, P-7._
 - **V-R9:** a missing or unreadable image file shows a placeholder and leaves
   both documents unchanged. Activation still requests the whole label and
   the card keeps its cell and accessible name. _Covers P-14._
@@ -310,7 +319,10 @@ are separate requirements.
   label size and name; card labels carry the chosen accessibility language;
   a watchdog failure ends the speaking colors, shows the generic message and
   lets the card speak again; the composition root speaks through the native
-  adapter. _Covers S-1, S-2, S-5; D9, D13._
+  adapter. Check the reserved feedback area on both screens, simultaneous
+  storage and speech messages, repeated letters, explicit reading, preview
+  isolation and unavailable voices in the [M5 checks](TESTING.md#start-and-keyboard-checks).
+  _Covers S-1, S-1a, S-2, S-5, D9, D12 and D13._
 
 ### Speech, native
 

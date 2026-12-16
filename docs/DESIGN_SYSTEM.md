@@ -7,14 +7,12 @@ the properties it must keep are UI-1 to UI-7 in
 [INVARIANTS.md](INVARIANTS.md#presentation-ui). Status labels are defined in
 [PRODUCT.md](PRODUCT.md#status-labels).
 
-**Status:** implemented by the Design System Foundation (DSF) on 2026-12-11
-and refined by DSF.1 the same day (fit-to-screen grids, adaptive card
-typography), and visually approved by the PO. M1 added the speaking state and
-the notice (D9, PO M1). M2A added the surface and border colors, the
-components of Home and the editor, and actionable empty cells in the editor
-(PO M2A); it removed the demonstration screen. The rules below follow D14
-(Approved, PO DSF, revised by PO DSF.1). Values marked Recommended can be refined by an authorized task
-that keeps D14 and the invariants.
+The PO visually approved the Design System Foundation (DSF and DSF.1) on
+2026-12-11. It established fit-to-screen grids and adaptive typography
+under D14. The app now uses these foundations for communication, the grid
+library and editing. The [screen descriptions](#screens) also cover Start,
+the multilingual keyboard and voice settings. Values marked Recommended
+can be refined by an authorized task that keeps D14 and the invariants.
 
 ## Principles
 
@@ -25,7 +23,7 @@ that keeps D14 and the invariants.
 - Larger cells get larger labels; a label that cannot fit at the size of its
   neighbors shrinks on its own, never truncated.
 - Accessibility is not traded for appearance: native semantics, Dynamic Type,
-  measured contrast, no motion.
+  measured contrast and support for Reduce Motion.
 - Semantic tokens only: components never use raw colors or sizes.
 - React Native `StyleSheet` and native accessibility props; no UI framework
   and no new dependency.
@@ -137,7 +135,8 @@ ramp (`dynamicTypeRamp`); no text disables font scaling.
 
 Card labels keep the weight, the line height proportion (28 / 22) and the
 ramp of `cardLabel`, but take their size from their cells: see
-[Card labels](#card-labels). Screen text is never shrunk to fit.
+[Card labels](#card-labels). The keyboard fits key labels and the empty
+message prompt to the available space. A typed message can scroll.
 
 ## Spacing, radii and layout (Recommended values)
 
@@ -146,8 +145,9 @@ ramp of `cardLabel`, but take their size from their cells: see
 - Grid gap: 12 pt requested (D14 target: 8 pt); only an area too small for it
   makes it smaller (see [Grid geometry](#grid-geometry)).
 - Screen margin: 16 pt inside the safe area.
-- Controls: at least 44 × 44 pt (Apple's recommendation); application buttons
-  are at least 48 pt high.
+- Standard controls target at least 44 × 44 pt. Shared buttons have a
+  minimum height of 48 pt. Card and keyboard targets depend on the space
+  available, especially in narrow windows.
 - Cards: 2 pt border and 8 pt padding. On an image card the picture keeps at
   least half of the inner height (`imageMinShare`), and the label sits below
   it after an 8 pt gap.
@@ -177,9 +177,10 @@ React Native or native code.
   a cell; empty cells keep their place.
 - **Recommended size:** cells take the size the area allows. The geometry
   reports the axes on which cells are below the recommended 72 pt
-  (`belowRecommended`), but never enforces it. On every current iPad at full
-  screen, in both orientations, all 36 grid sizes reach it; narrow
-  multitasking windows give smaller cells (D14).
+  (`belowRecommended`). All 36 grid sizes meet this target in the
+  [full-screen test fixtures](../src/ui/__tests__/gridGeometry.test.ts).
+  Actual cell sizes depend on the space remaining after controls, feedback
+  and safe areas. Narrow windows and larger text can leave less room (D14).
 
 ## Card labels
 
@@ -194,8 +195,9 @@ the measurements include it. The values below are Recommended
    about nine characters (5 ems) fits the label width, two and a half lines
    fit a text card, and one line fits below the picture of an image card.
    It is never smaller than the card label text style (22 pt) and never
-   larger than 96 pt. On iPad (A16) at full screen in landscape this gives
-   about 71 pt for a 2 × 3 grid, 32 pt for 4 × 6 and 26 pt for 6 × 6.
+   larger than 96 pt. For example, a 374 × 312 pt cell in a 2 × 3 grid
+   has 354 pt of label width after borders and padding, giving a base
+   size of about 71 pt before text scaling and fitting.
 2. **Dynamic Type on top.** The rendered size is the base size scaled along
    the `title2` ramp. A larger text size therefore gives larger labels
    wherever the cell has room for them.
@@ -239,7 +241,7 @@ card was exposed by iOS as an unnamed element next to it.
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Screen`            | Full-screen container: theme background, safe-area insets plus the screen margin.                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `AppText`           | Screen text in a typography variant and tone, with its Dynamic Type ramp.                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `Button`            | Application control: role `button`, optional `accessibilityLabel` and hint, `selected` state exposed only when given; minimum 48 × 44 pt. `emphasis="primary"` fills it with the accent (the main action of a screen or sheet); `tone="destructive"` uses the notice color; `disabled` dims it and exposes the disabled state.                                                                                                                                                                                                      |
+| `Button`            | Application control: role `button`, optional `accessibilityLabel` and hint, `selected` state exposed only when given; minimum 44 pt wide and 48 pt high. `emphasis="primary"` fills it with the accent (the main action of a screen or sheet); `tone="destructive"` uses the notice color; `disabled` dims it and exposes the disabled state.                                                                                                                                                                                                      |
 | `CommunicationCard` | One button named by its label, with an optional hint (the editor's). A text-only card centers its label; an image card shows a decorative local image above the label (hidden from assistive technology, `resizeMode="contain"`, ignores Smart Invert). Activates on a completed press (`onPress`). Pressed and speaking states: fill, outline, label color.                                                                                                                                                                        |
 | `CardGrid`          | A grid of fixed coordinates filling its measured area, with label sizing from the cells. Cards are read in row-major order; empty cells are visible dashed outlines hidden from assistive technology. With `emptyCell` (the editor), each empty cell is instead a button named by its row and column, with a visible "+ Aggiungi", read in row-major order with the cards. Invalid cards (outside the grid, on an occupied cell, repeated key) are rejected with an error, never hidden. `speakingCardKey` names the speaking card. |
 | `GridPreview`       | A small, decorative picture of a grid on Home: its cells, cards and empty cells in place, labels on at most two lines at a fixed small size. Hidden from assistive technology; the tile that contains it names the grid.                                                                                                                                                                                                                                                                                                            |
@@ -282,8 +284,8 @@ accessibility stop. Only the card label names the communication button.
 No text overlays the image. Home thumbnail image cards reserve one small
 label line. A preview with images has height max(150 pt, 40 pt × rows)
 to leave room even at six rows. Text-only previews retain the 150 pt height.
-Only the list and form can scroll. The grid geometry and label probes stay
-unchanged.
+The list and form can scroll. Images leave the grid geometry and label
+probes unchanged.
 
 ## Moving a card (M3A)
 
@@ -315,10 +317,11 @@ unchanged.
   stays in place. Distinguish checking storage from explicitly retrying
   the same unapplied destination.
 
-## Screens (M2A, M4A and M3A)
+## Screens
 
-The demonstration screen of the DSF and M1, with its synthetic fixtures and
-format buttons, was removed by M2A (PO M2A). The screens are:
+The following descriptions use English and Italian examples from the
+[interface catalogs](../src/i18n/). Start is the entry screen. Home in
+the grid workflows means My grids.
 
 - **Start** has three large cards in order (Keyboard, My grids, Settings)
   with no title. Stack them in portrait, narrow windows or large text.
@@ -328,17 +331,21 @@ format buttons, was removed by M2A (PO M2A). The screens are:
   Listen/Stop controls. Keep the preview target stable and stack the pair
   at large text or narrow widths. Selection uses a checkmark, fill and
   semantic selected state.
-  Groups sit side by side in wide landscape and stack otherwise.
-- **Keyboard** places Read directly below Start beside the scrolling
-  message. Show the alphabet in reading order with up to seven keys per row.
-  Italian uses 21 primary letters with J K W X Y in the extra panel.
-  Spanish places Ñ after N. English, French and German show A–Z.
-  The visible extra key opens accented and language-specific letters
-  when available. Choose one to return or use ABC. The bottom row includes
-  Space, a narrower Delete and an icon-only, labeled letter feedback switch.
-  Prevent leading and consecutive spaces and remove one character per press.
-  A held key does not repeat. Text survives navigation in memory only.
-  Read works even when letters are muted (D13). No system keyboard here.
+  Groups sit side by side in wide landscape and stack otherwise. A saved
+  voice missing from the list has a disabled row. If the list cannot be
+  loaded, offer **Try again**. A failed lookup alone does not establish
+  that the iPad has no voice.
+- **Keyboard** places **Read aloud** below **Start** beside the scrolling
+  message. The alphabet runs in reading order with seven keys per full
+  row, or five when the available width is below 370 pt. Italian uses 21
+  primary letters with J K W X Y in the extra panel. Spanish places Ñ
+  after N. English, French and German show A–Z. Italian, Spanish, French
+  and German have an extra key for additional characters. Choose one to
+  return or use ABC. The bottom row includes Space, a narrower Delete and
+  an icon-only, labeled letter feedback switch. Prevent leading and consecutive
+  spaces and remove one character per press. A held key does not repeat.
+  Text survives navigation in memory only. **Read aloud** works even with
+  spoken letters off (D13). The system keyboard is used for editor fields.
 - **Home** ("Le mie griglie"): "Inizio", the title and the primary "Nuova griglia"
   button, then the grids as tiles in creation order, as many columns as fit
   (tiles at least 300 pt wide, up to four columns), scrolling when needed. A
@@ -373,23 +380,25 @@ format buttons, was removed by M2A (PO M2A). The screens are:
 
 ### Speech error notice
 
-A speech failure shows a localized message below the two controls and above
-the grid in a bordered box (`app.notice` outline, screen text) with the
-`alert` role. VoiceOver announces it on each failure. It stays until a later
-request starts speaking or the user leaves communication. A new visit starts
-without an error, even on the same grid. The `i18n` catalog covers a missing
-voice for the chosen locale (with where to add one),
-audio unavailable, and a generic failure. The generic message is also shown
-when the app ends speech whose end the device did not report, or that was
-still going at the ceiling (D6, PO M1.1): it never suggests that the card was
-spoken.
+[`CommunicationFeedback`](../src/communicate/CommunicationFeedback.tsx)
+reserves a row between the controls and the grid or keys, even when it is
+empty. Its height follows text scaling, with a 44 pt minimum. At a given
+window size and text scale, showing or clearing a notice leaves the touch
+targets in place. This supersedes the M1 layout that resized the grid.
 
-The message wraps and is never truncated. The grid fits the space left, keeping every
-card in its row and column with smaller cells, until the notice goes away.
-PO M1.1 keeps this behavior and the three messages for M1; a fixed notice
-area that avoids the change of size remains possible in a later task. The
-physical qualification records how much the grid shrinks
-([TESTING.md](TESTING.md#physical-ipad-qualification-m1), procedure 10).
+- A missing voice, unavailable audio or an unconfirmed reading produces a
+  localized alert. The app requests an accessibility announcement for each
+  failure. A successful speech start or leaving the screen clears the error.
+  A new visit starts without the previous error.
+- A temporary substitute voice produces an informational message in this
+  row. A speech error takes precedence over that message.
+- On the keyboard a storage warning can appear alongside speech feedback.
+  Each box has its own full accessible name. When the text needs more room,
+  a short heading and down arrow lead to details that scroll inside the box.
+  The grid itself never scrolls.
+
+See the [physical checks for errors](TESTING.md#physical-ipad-qualification-m1)
+and [keyboard feedback](TESTING.md#start-and-keyboard-checks).
 
 ## Limits and evidence
 

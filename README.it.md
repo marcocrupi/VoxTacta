@@ -1,0 +1,71 @@
+<img align="right" src="docs/images/voxtacta.png" width="88" height="88" alt="">
+
+# VoxTacta
+
+[Read in English](README.md)
+
+Quando parlare è difficile, puoi usare la voce dell’iPad. Tocca una carta
+per dire «Ho sete» oppure scrivi un messaggio e fallo leggere ad alta voce.
+
+VoxTacta è un’app gratuita e open source per la comunicazione aumentativa e
+alternativa (CAA). Funziona offline, senza account, pubblicità o funzioni a pagamento.
+
+<p>
+  <img src="docs/images/it-grid.png" width="49%" alt="Le sei carte della griglia iniziale, tra cui Sì, No e Ho sete">
+  <img src="docs/images/it-keyboard.png" width="49%" alt="Tastiera alfabetica con il messaggio CIAO pronto da leggere e la pronuncia delle lettere disattivata">
+</p>
+
+## Cosa puoi fare
+
+- **Prepara le tue carte.** Salva lettere, parole o frasi che usi spesso.
+  Se vuoi, aggiungi una foto per riconoscere la carta.
+- **Organizza le griglie.** Scegli meno righe e colonne per avere carte
+  più grandi. Le carte restano al loro posto anche se ruoti l’iPad.
+- **Scrivi con tasti grandi.** Le lettere sono in ordine alfabetico. Puoi
+  ascoltarle mentre scrivi o far leggere solo il messaggio completo.
+- **Scegli lingua e voce.** Seleziona italiano, inglese, spagnolo, francese
+  o tedesco e ascolta le voci disponibili sull’iPad per quella lingua.
+
+## Come provare VoxTacta
+
+**Solo per iPad · iPadOS 15.1 o successivo**
+
+VoxTacta è in fase di sviluppo. Per ora è disponibile solo il codice sorgente.
+Non c’è ancora una versione pubblica da installare sull’iPad.
+
+Se hai un Mac, puoi [provare VoxTacta nel simulatore iPad](docs/DEVELOPMENT.md)
+seguendo la guida tecnica in inglese.
+
+## Il tuo primo messaggio
+
+Apri **Le mie griglie** e scegli la griglia iniziale. In italiano si chiama
+**Comunicazione quotidiana**. Tocca **Ho sete** per far pronunciare la frase
+all’iPad.
+
+## Privacy e dati
+
+VoxTacta salva sull’iPad le griglie, le impostazioni e una copia delle foto
+che scegli. Non raccoglie statistiche d’uso e non sincronizza i dati nel cloud.
+Il backup dell’iPad può includere questi dati. Al momento non puoi esportare
+un backup dall’app.
+
+## Guida all’uso
+
+Nella [guida di VoxTacta](docs/USER_GUIDE.it.md) trovi le istruzioni per
+[scrivere un messaggio](docs/USER_GUIDE.it.md#scrivi-un-messaggio),
+[creare una griglia](docs/USER_GUIDE.it.md#crea-una-griglia) e
+[scegliere la voce](docs/USER_GUIDE.it.md#scegli-la-lingua-e-la-voce).
+
+## Aiuto e contributi
+
+Puoi [segnalare un problema o proporre un miglioramento su GitHub](https://github.com/marcocrupi/VoxTacta/issues).
+Se qualcosa non funziona, indica il modello di iPad, la versione di iPadOS
+e cosa è successo. Usa esempi inventati ed evita di condividere messaggi e foto personali.
+
+Per contribuire al codice, consulta la [guida per sviluppatori](docs/DEVELOPMENT.md) in inglese.
+
+## Autore e licenza
+
+[@marcocrupi](https://github.com/marcocrupi) ha creato VoxTacta e ne cura lo sviluppo.
+
+[Licenza Apache 2.0](LICENSE) · [Attribuzioni](NOTICE)

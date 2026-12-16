@@ -1,15 +1,27 @@
 # Product
 
-What VoxTacta does, what the MVP includes and the status of every product
-decision. Stack, privacy, platform and process rules are in
-[AGENTS.md](../AGENTS.md) and are not repeated here. Code organization, stored
-data, invariants and delivery order are in [ARCHITECTURE.md](ARCHITECTURE.md),
-[DATA_MODEL.md](DATA_MODEL.md), [INVARIANTS.md](INVARIANTS.md) and
-[ROADMAP.md](ROADMAP.md).
+VoxTacta is a free, open-source AAC app for iPad. A person can tap a
+saved card to speak its label or type a new message and choose **Read aloud**.
+Both use the iPad’s voices. Communication works offline without an account.
 
-Implemented through M4A, including communication, a persistent library,
-basic editing and optional local images. The revised M3A card reordering
-interaction awaits independent review. Physical gates remain open. M5 adds settings and keyboard speech. Backup is still planned.
+## Current implementation
+
+| From Start | What works today |
+| --- | --- |
+| Keyboard | Alphabetical keys for the selected language, optional spoken letters and explicit message reading. Text survives navigation for the current session. |
+| My grids | A localized starter grid, multiple fixed-size grids, text and photo cards, direct editing, drag or tap to move and insert cards. |
+| Settings | Five interface and speech languages, automatic or named voice selection and separate voice previews. |
+
+The app stores grids, image copies and preferences on the device. It can
+recover a previous local document in specific failure cases. User-initiated
+backup and restore through file providers remain outside the MVP (D16).
+See the [user guide](USER_GUIDE.md) for examples and the [roadmap](ROADMAP.md)
+for delivery and qualification status.
+
+[AGENTS.md](../AGENTS.md) covers platform, privacy and process rules.
+[Architecture](ARCHITECTURE.md), [persistence](DATA_MODEL.md) and
+[invariants](INVARIANTS.md) describe how the decisions below are implemented
+and checked.
 
 ## Status labels
 
@@ -77,37 +89,33 @@ Authorities cited:
   the open grid and requires a prominent indication of editing (D8).
 - **PO keyboard update** (2026-12-15) replaces the direct opening of the
   grid list with two choices and adds a minimal large-key keyboard (D3).
-- **PO M5** (2026-12-15) approves the multilingual settings and speaking keyboard
-  plan, including the language-specific layouts, voice preference, persistent
-  letter switch and v1 to v2 migration. It supersedes the earlier single-language,
-  two-choice and silent keyboard rules.
+- **PO M5** (2026-12-15) approves multilingual settings, language-specific
+  keyboards, voice preferences, the persistent letter switch and the v1 to v2
+  migration. It supersedes the earlier single-language, two-choice and
+  silent keyboard rules.
+- **PO voice selection** (2026-12-15) revises the voice controls and preview
+  behavior in D12. Named voice identifiers are stored in schema v3.
 
 Recommendations attached to open decisions come from the Phase 00D exploration.
 They are not approved.
 
-## What VoxTacta does
-
-A person communicates by selecting cards arranged in grids. VoxTacta speaks the
-selected card's label with a voice on the device, without a network
-connection. Grids and cards are created and changed in the app. A separate
-keyboard lets the user show a message and read it aloud.
-
 ## MVP scope
 
 The MVP is complete when milestone M6 in [ROADMAP.md](ROADMAP.md) is accepted.
-Its scope is the planned feature list of AGENTS.md without backup, which PO
-00D.1 moved after the MVP, shaped by the approved decisions below.
+The decisions below refine the scope in AGENTS.md. PO 00D.1 moved manual
+backup and restore after the MVP.
 
 ### Included
 
 | Capability                                                          | Decisions         | Authority               |
 | ------------------------------------------------------------------- | ----------------- | ----------------------- |
 | Multiple customizable grids with fixed cell positions               | D1, D2, D3        | AGENTS.md, PO 00D.1/DSF |
-| Start screen and large on-screen keyboard                           | D3                | PO keyboard update      |
+| Start screen, alphabetical keyboard and message reading            | D3, D13           | PO keyboard update, M5  |
+| Language settings, named voices and previews                         | D12, D13          | PO M5, voice selection  |
 | Explicit same-grid card moves and insertion                         | D1, D11           | PO M3A, reorder update  |
 | Letter, word and phrase cards with local images                     | D4, D15 (details) | AGENTS.md               |
-| Offline speech of the selected card's label, in the chosen language             | D5, D6, D7, D9    | AGENTS.md, PO 00D.1, M1 |
-| An editable localized starter grid at first launch                    | D10               | PO 00D.1                |
+| Offline speech of the selected label in the chosen language        | D5, D6, D7, D9    | AGENTS.md, PO M1, PO M5 |
+| An editable localized starter grid at first launch                  | D10               | PO 00D.1, M2A, M5       |
 | Local persistence with recovery                                     | D11, D18, D19     | PO 00D.1                |
 | Confirmed destructive deletions; truthful reporting of failed saves | D11               | PO 00D.1                |
 | Separate communication, editing and settings features               | D8, D12           | PO 00D.1 (architecture) |
@@ -118,7 +126,8 @@ Its scope is the planned feature list of AGENTS.md without backup, which PO
 - Manual backup and restore come after the MVP (D16).
 - Speech while the app is in the background is not required (D7).
 - There is no speech queue (D6).
-- There is no stop control in M1 (D6), and no in-app hold or dwell delay (D9).
+- Cards have no dedicated stop control (D6). The Stop action in Settings
+  ends a voice preview (D12). There is no in-app hold or dwell delay (D9).
 - There is no VoxTacta cloud synchronization, account or authentication
   (AGENTS.md, D19).
 - Android and smartphones are out of scope (AGENTS.md).
@@ -144,8 +153,8 @@ Personal Voice. None of it is implemented unless the PO approves it.
 | D9  | Activation and feedback                   | Approved (PO M1, PO M1.1)      |
 | D10 | First-launch content                      | Approved (completed by PO M2A) |
 | D11 | Deletions and save failures               | Approved (completed by PO M2A) |
-| D12 | Voice                                     | Approved (PO M5)       |
-| D13 | Interface language                        | Approved (PO M5)      |
+| D12 | Voice                                     | Approved (M5, voice selection) |
+| D13 | Interface language                        | Approved (PO M5)               |
 | D14 | Presentation                              | Approved (revised by PO DSF.1) |
 | D15 | Images                                    | Approved (PO M4A)              |
 | D16 | Backup and restore                        | Partly approved                |
@@ -226,8 +235,8 @@ follow-ups have no authority yet: only the PO can decide them.
 - **Status:** Approved. **Authority:** AGENTS.md, PO M1; PO M2A for the
   question PO M1.1 left open.
 - **Contract:** the app speaks the card's original label, exactly as shown,
-  with an offline voice in the selected language. A card has no spoken text separate from its
-  label (PO M2A).
+  with an offline voice in the selected language. A card has no separate
+  spoken text (PO M2A).
 
 ### D6: Speech concurrency
 
@@ -247,7 +256,7 @@ follow-ups have no authority yet: only the PO can decide them.
   - An error never produces feedback that suggests success.
   - "The same card" means the same card identity: two cards with the same
     label are different cards (PO DSF).
-  - There is no stop control in M1 (PO M1).
+  - Card speech has no dedicated stop control (PO M1).
   - Speech that started always ends, also when the device does not report its
     end (PO M1.1): the app ends it when the device is seen paused, or no
     longer speaking it, for a short grace, or when it still speaks it 120
@@ -260,7 +269,8 @@ follow-ups have no authority yet: only the PO can decide them.
   - Leaving communication for Home or editing cancels speech (D8) and
     clears the error for that visit. Neither the notice nor its announcement
     carries over, even when reopening the same grid (PO M2A.1).
-- **Open:** a stop control after M1.
+- **Open:** a stop control for card speech. The preview control is specific
+  to Settings (D12).
 - Technical definitions: [INVARIANTS.md](INVARIANTS.md#speech-s).
 
 ### D7: Audio
@@ -304,9 +314,9 @@ follow-ups have no authority yet: only the PO can decide them.
   - Pressed and speaking feedback never change the cell's geometry.
   - The speaking feedback follows the speech the device reports (its start
     and end), never the mere acceptance of a request.
-  - M1 keeps its speaking colors, its three error messages and its error
-    notice, which can make the grid smaller while it is shown (PO M1.1;
-    [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md#speech-error-notice)).
+  - M1.1 retained the M1 speaking colors and error messages. The current
+    grid and keyboard [reserve space for feedback](DESIGN_SYSTEM.md#speech-error-notice)
+    so the appearance or removal of a message leaves targets in place.
 - **Open:** none for M1.
 - **Recommendation:** users who need a hold duration or to ignore repeated
   touches use iPadOS Touch Accommodations; no in-app delay.
@@ -489,6 +499,10 @@ follow-ups have no authority yet: only the PO can decide them.
 - **Done in M2A (PO M2A):** VoxStorage, its Codegen configuration and its
   membership in the native project and the unit test target
   ([ARCHITECTURE.md](ARCHITECTURE.md#voxstorage-implemented-in-m2a)).
+- **Current integration:** VoxStorage also imports and normalizes images.
+  The app declares all five languages and supplies the primary device
+  language at launch. VoxSpeech supports voice discovery, status, silent
+  preparation, previews and communication (D12, D13, D15).
 
 ### D18: Data limits
 

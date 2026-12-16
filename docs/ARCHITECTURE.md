@@ -6,16 +6,15 @@ ownership, boundaries and native modules. Status labels are defined in
 [DATA_MODEL.md](DATA_MODEL.md); the properties the code must keep are in
 [INVARIANTS.md](INVARIANTS.md).
 
-**Status:** the principles, the modules, the dependency rules, the two native
-modules and the shared grid in `ui` are Approved (PO 00D.1, D17, PO DSF).
-Sections marked Recommended are proposals for the milestone that implements
-them. Implemented so far: `ui` (DSF, [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)),
-from M1 `speech`, `communicate`, `i18n`, the composition root in `app` and the
-VoxSpeech native module (PO M1), and from M2A `library` (without images and
-migrations), `editor` (Home and the basic editor), the screen selection in
-`app` and the document functions of the VoxStorage native module (PO M2A).
-M2A removed the temporary demonstration grid. PO M4A extends these modules
-with optional card images, without changing the schema or dependencies.
+The app starts in [`src/app/App.tsx`](../src/app/App.tsx). It creates the
+library store and speech controller once. [`LibraryScreens.tsx`](../src/app/LibraryScreens.tsx)
+connects them to Start, Keyboard, My grids and Settings. Grid editing,
+including Photos imports and reordering, uses the same store as preferences.
+Local speech serves cards, typed messages, letter names and voice samples.
+
+The principles, modules, dependency rules, two native modules and shared
+grid are Approved (PO 00D.1, D17, PO DSF). The descriptions below reflect
+the implementation. Recommendations are identified separately.
 
 ## Principles (Approved)
 
@@ -38,16 +37,17 @@ with optional card images, without changing the schema or dependencies.
 
 ## Modules
 
-| Module        | Responsibility                                                                                                                                                                                                 | Owns                                    |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| `app`         | Composition root: creates the native adapters, the library store and the speech controller, and provides them through React context. Chooses the screen from the load state and the navigation state.          | Which screen is shown                   |
-| `library`     | Document types, validation, pure operations, migrations and starter content (D10). The store that loads, commits and publishes the document and collects unused images. `LibraryFiles` and its native adapter. | The durable document and its load state |
-| `speech`      | The D6 policy, the playback state, `Speaker` and its native adapter.                                                                                                                                           | Which card is speaking                  |
-| `communicate` | Shows grids and turns card activations into speech requests. Renders the keyboard and requests letter or message speech.                                                                                                           | Ephemeral UI state                      |
-| `editor`      | Home, the list of grids, and the editing screens: creates, renames and deletes grids, adds, changes and deletes cards; imports images through `library`. Moves or reorders cards within one grid (M3A).                                 | Unsaved drafts                          |
-| `settings`    | Language and voice choices, including the current voice availability.                                                                                                                                                           | Unsaved drafts                          |
-| `ui`          | Design tokens and shared presentational components, driven by plain props, including the grid geometry and the card grid, which both communication and editing show (PO DSF).                                  | Nothing                                 |
-| `i18n`        | Typed catalog of interface strings and its lookup function. Card labels are user content and never pass through it.                                                                                            | Nothing                                 |
+| Module | Responsibility | State it owns |
+| --- | --- | --- |
+| `app` | Compose services, provide context, select screens and coordinate saves. | Section, grid route, session message, mute override and draft handoff. |
+| `library` | Validate and migrate documents, apply operations, commit changes, recover and collect unused images through `LibraryFiles`. | Durable document, load state, pending storage checks. |
+| `speech` | Apply speech policy, handle events and coordinate requests through `Speaker`. | Active request, message continuation, failure and voice fallback. |
+| `communicate` | Present a grid or a keyboard, request speech and show feedback. | Local layout and keyboard panel. |
+| `editor` | Manage grids and cards, import images and position cards within one grid. | Open form, draft, move selection and drag preview. |
+| `settings` | Show language and voice controls, request voice previews. | Voice inventory, availability and preview selection. |
+| `ui` | Provide tokens, controls, grid geometry and label sizing. | Presentation state such as measured sizes. |
+| `i18n` | Look up typed interface strings in five catalogs. | No durable state. |
+| `preferences.ts` | Define shared types, defaults, locale mappings and legacy voice handling. | None. |
 
 Persisted settings are part of the library document, so one atomic commit
 covers them ([DATA_MODEL.md](DATA_MODEL.md#library-document-v3)).
@@ -61,7 +61,8 @@ editor ───────┼► library, speech, ui, i18n
 settings ─────┘
 library ──────► VoxStorage (only through the LibraryFiles native adapter)
 speech ───────► VoxSpeech  (only through the Speaker native adapter)
-ui, i18n ─────► no VoxTacta module
+app, communicate, settings, library, speech, i18n ──► preferences.ts
+ui, preferences.ts ──► no other VoxTacta module
 ```
 
 - A module imports only the modules shown to its right. There are no cycles.
@@ -81,9 +82,10 @@ ui, i18n ─────► no VoxTacta module
   grid take plain values (text, image location, state flags). Features map
   library data to them.
 
-Recommended: enforce these rules with the ESLint rule `no-restricted-imports`.
-`src/` now exists; the rule needs no new dependency, but the configuration
-change must be authorized by a task.
+`src/preferences.ts` is a pure shared file with no imports. It supplies
+the language and voice types and values used across modules. The dependency
+diagram shows feature and native boundaries. Import restrictions remain
+a recommendation for ESLint.
 
 ## State ownership
 
@@ -97,16 +99,23 @@ change must be authorized by a task.
   `unsupported`. Every command returns an outcome (saved, rejected or not
   saved with its reason) that the screen that sent it reports.
 - **Playback state:** the speech controller in `speech`, read the same way.
-- **Current screen.** The app root (`LibraryScreens.tsx`) selects Start,
-  keyboard, grids or settings. Within grids the library state selects loading,
-  recovery or the ready flow. Home opens a grid for communication or
-  editing by identifier. A missing grid returns the route to Home.
+- **Current screen.** `LibraryScreens.tsx` selects Start, keyboard, grids
+  or settings. The grids section selects loading, recovery or the ready flow
+  from the library snapshot. Home means the grid list. Its routes identify
+  grids by ID. A missing grid returns the route to Home.
+- **Preferences.** The store owns saved preferences. The app supplies them
+  to the screens and submits patches. Settings waits for loading to finish
+  and directs the user to My grids if the library is unavailable or a draft
+  is waiting to resume.
 - **Keyboard message.** The app root holds this string across section
   changes for the current process only. It never enters the library
-  or the editor draft. Read passes a transient copy to the speech controller.
+  or the editor draft. **Read aloud** passes a transient copy to the
+  speech controller.
 - **Drafts and other ephemeral UI state:** the feature owns the form.
   During submission the app also holds the submitted draft in memory
-  across recovery screen changes. It never writes draft data to disk.
+  across recovery screen changes. Draft text is not stored separately.
+  Imported image files exist before a save and may become eligible for
+  [collection](DATA_MODEL.md#image-collection) after cancellation.
 
 No component keeps its own copy of durable data and writes it back later.
 Changes are submitted to the store as commands, which apply to the latest
@@ -120,13 +129,13 @@ including asynchronous settlement and failures, as
 [TESTING.md](TESTING.md#native-boundaries-and-mocks) requires. Tests give the
 fakes to the composition root's providers instead of mocking VoxTacta modules.
 
-Shapes, fixed by the milestone that implements them:
+The two interfaces expose the following operations.
 
-- **`Speaker`** (implemented in M1, `src/speech/Speaker.ts`):
-  `listVoices(language)`, `voiceStatus(options)`, `prepare(options)`,
+- **[`Speaker`](../src/speech/Speaker.ts)** provides `listVoices(language)`,
+  `voiceStatus(options)`, optional `prepare(options)`,
   `speak({ id, text, language, voice, preview })`, `cancel(id)`
   and `subscribe(listener)`.
-  Every request settles with exactly one terminal event, asynchronously:
+  Each speech request settles with exactly one terminal event, asynchronously:
   `finished`, `cancelled` with a reason (`replaced`, `stopped`, `interrupted`,
   `background`, `system`) or `failed` with an error (`voiceUnavailable`,
   `audioSessionFailed`, `startTimeout`, `completionUnconfirmed`,
@@ -138,28 +147,26 @@ Shapes, fixed by the milestone that implements them:
   tests run the real policy against the fake (`testing/FakeSpeaker.ts`). The
   controller names requests with ids unique in the JavaScript runtime and
   ignores every event that is not about its current request (S-4).
-- **`LibraryFiles`** (implemented in M2A and M4A,
-  `src/library/LibraryFiles.ts`): `readDocuments()` gives each document as
-  missing, unreadable, not text or its text; `writeDocument(kind, text)`
-  replaces one document atomically and reports written, failed or unknown;
-  `preserveDocument(kind, evidenceId)` keeps a damaged document as evidence;
-  `inspectStore()` lists the stored files; `createIdentifier()` gives a new
-  identifier. Every call settles and none rejects; calls run in order on one
-  queue (P-15). The commit protocol, which writes the recovery document and
-  then the current one, is in the store, in TypeScript (principle 6): this
-  replaces the earlier proposal of one native call committing both. M4A adds
-  importing an image as an immutable asset, listing and deleting image files
-  and an image's display location. JavaScript refers to files by kind or asset
-  identifier and never sends file paths to native code. The fake is
-  `testing/FakeLibraryFiles.ts`: in-memory files, a journal of calls, and
-  failures, unknown outcomes, holds and simulated terminations at any step.
+- **[`LibraryFiles`](../src/library/LibraryFiles.ts)** reads both documents
+  with `readDocuments()`. Each result distinguishes missing, unreadable,
+  invalid UTF-8 and text. `writeDocument(kind, text)` atomically replaces
+  one document and reports written, failed or unknown. The store writes
+  recovery before current in TypeScript. `preserveDocument(kind, evidenceId)`
+  keeps a damaged document as evidence. `inspectStore()` lists stored
+  files and `createIdentifier()` returns a new ID.
+  `importImage(source, id)`, `imageUri(asset)` and `collectImages(keep)`
+  handle immutable assets. The editor offers Photos as its only source.
+  The adapter receives file kinds or identifiers from the store. Native
+  storage operations run in order on one queue (P-15). Calls settle
+  without rejecting. The fake in `testing/FakeLibraryFiles.ts` supports
+  failures, unknown outcomes, holds and simulated terminations.
 
 ## Native modules (Approved, D17)
 
-| Module       | Responsibility                                                                                                                                                                                                                                                        |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `VoxSpeech`  | Speech synthesis with `AVSpeechSynthesizer`: speak, stop, and completion, cancellation and failure events. Audio session and system interruptions.                                                                                                                    |
-| `VoxStorage` | Reading documents; atomic replacement of one document; keeping a damaged document as evidence; listing the stored files (M2A). Image import (system picker for the sources D15 approves, orientation, resizing, re-encoding); deleting and locating image files (M4A). |
+| Module | Responsibility |
+| --- | --- |
+| `VoxSpeech` | Discover and prepare voices, report availability, synthesize samples and messages with `AVSpeechSynthesizer`, emit playback events and handle audio interruptions. |
+| `VoxStorage` | Read and atomically replace documents, preserve damaged files, inspect storage, import and normalize images, locate assets and collect unused files. |
 
 Both are app-level Turbo Native Modules generated with Codegen, written in
 Swift with the minimal Objective-C++ that Codegen and interoperability require
@@ -175,10 +182,9 @@ Swift with the minimal Objective-C++ that Codegen and interoperability require
   `voiceStatus(language, preference)`,
   `speak(requestId, text, language, preference, lowerPitch, preview)`,
   `stop(requestId)` and the event emitter
-  `onSpeechEvent` (`{ requestId, type, reason?, error?, voiceFallback? }`). Its header comment
-  is the native
-  contract. `pod install` regenerates the Codegen output, which is not
-  versioned.
+  `onSpeechEvent` (`{ requestId, type, reason?, error?, voiceFallback? }`).
+  Its header comment is the native contract. `pod install` regenerates
+  the unversioned Codegen output.
 - **Files** (`ios/VoxTacta/Native/VoxSpeech/`): `VoxSpeech.mm`, the
   Objective-C++ TurboModule that only forwards calls and events;
   `VoxSpeechSystem.swift`, the AVFoundation adapters, the serial speech queue,
@@ -201,8 +207,8 @@ Swift with the minimal Objective-C++ that Codegen and interoperability require
   preferred set is empty, try automatic for this locale and report
   voiceFallback on the actual start.
   A preview instead fails if its voice is unavailable. The same engine
-  controls samples and communication. The adapter always passes false for
-  the native lowerPitch argument to keep the default pitch.
+  controls samples and communication. The adapter passes `false` for
+  `lowerPitch` to keep the default pitch.
   The device must confirm offline availability. VoiceOver settings never
   override the selected voice or default speech rate.
 - **Keyboard.** Letter activations bypass card deduplication. The controller
@@ -377,15 +383,19 @@ its audible behavior is Unverified until the physical iPad qualification
 - no background audio mode (D7) and no microphone, so no usage description
   and no privacy manifest entry is needed for speech.
 
-## Runtime flows (Recommended)
+## Runtime flows
 
-- **Startup.** Start offers the keyboard, grid library and settings immediately.
-  The store still starts once at launch. Writing text remains available while loading. Settings wait for the library. Depending on the [library state](DATA_MODEL.md#library-states),
-  it shows Home (after the starter commit on first launch) or explains the problem and
-  offers Retry and, when possible, a confirmed restore
-  (`LibraryProblemScreen.tsx`, [DATA_MODEL.md](DATA_MODEL.md#recovery-actions)).
-  If a retry finishes while the user is typing, the grids section consumes
-  any resumed draft on its next visit.
+- **Startup.** Start offers Keyboard, My grids and Settings immediately.
+  The store loads once. The keyboard can accept text and explicit reading
+  requests while loading or during recovery. Until saved preferences are
+  available, it uses the initial language, automatic voice selection and
+  silent letters. Settings changes wait for a usable library.
+- **Opening My grids.** The [library state](DATA_MODEL.md#library-states)
+  selects the grid list, a loading screen or `LibraryProblemScreen.tsx`.
+  [Recovery actions](DATA_MODEL.md#recovery-actions) include a read-only
+  check of uncertain writes and, when safe, a confirmed restore.
+  A draft that becomes resumable while the person types waits for the
+  next visit to My grids.
 - **Navigation** (ADR-0002, D8): Home opens a grid for communication or
   editing. A new grid opens in the editor. “Modifica” and “Fine” switch
   between these screens using the same grid ID. Either screen also offers
@@ -412,42 +422,41 @@ its audible behavior is Unverified until the physical iPad qualification
   A read-only recovery retry never executes the command. Confirmed application
   clears it. Confirmed non-application allows an explicit retry. No change
   to communication, native adapters or image ownership.
+- **Changing settings.** Language, voice and letter feedback changes go
+  through `LibraryStore.updateSettings`. A voice preview uses the speech
+  controller without saving. The voice list and the status of the saved
+  choice refresh when the app returns to the foreground. Late results from
+  an earlier selection cannot replace the current one.
 
 ## Interface strings
 
-The app root sets the active language and accessibility locale from
-the durable preferences. SceneDelegate passes the primary device language
-to the root for startup. Five catalogs in src/i18n implement Strings,
-including formatters. Components read useI18n and pass the translator to
-pure helpers. Card labels never pass through it. Shared preference types
-and locale mappings are pure values in src/preferences.ts. The keyboard
-can still type when the store is unavailable. It withholds automatic letter
-speech until the preference is known.
+`SceneDelegate` passes the primary device language to the app. The root
+supplies the interface and accessibility locales from the saved preferences
+once ready. Five catalogs in `src/i18n` implement `Strings`, including
+formatters. Components call `useI18n` and pass the translator to pure
+helpers. The starter grid is localized once on creation. Card text and
+grid names never pass through the translator.
 
-## Source layout (Recommended)
-
-Each directory is created by the milestone that first needs it.
+## Source layout
 
 ```text
-App.tsx                re-exports the app root; index.js is unchanged
-src/app/               composition root, screen selection and the library problem screen
-src/library/           types, limits, validation, operations, starter content, load
-                       states, store and its React context, LibraryFiles, its native
-                       adapter, the VoxStorage Codegen specification and the Jest fake
-                       (migrations from the first schema change)
-src/speech/            speech controller, Speaker, its native adapter, the
-                       VoxSpeech Codegen specification and the Jest fake
-src/communicate/       communication screen
-src/editor/            Home, the editor and their sheets
-src/settings/
-src/ui/                tokens, grid geometry, label sizing, shared components
-src/i18n/              string catalog and lookup
-ios/VoxTacta/Native/   VoxSpeech and VoxStorage (Swift, Objective-C++ glue)
+App.tsx                re-export of the application root
+src/app/               composition, Start, routing and recovery screens
+src/preferences.ts     shared language and voice definitions
+src/library/           store, operations, validation, migrations, starter,
+                       LibraryFiles, native adapter, VoxStorage spec and fake
+src/speech/            controller, Speaker, native adapter, VoxSpeech spec and fake
+src/communicate/       card grid screen, keyboard layouts and shared feedback
+src/editor/            grid list, editor, forms, drag and save handling
+src/settings/          language selection and voice controls
+src/ui/                tokens, grid geometry, label sizing and shared components
+src/i18n/              typed catalogs and lookup
+ios/VoxTacta/Native/   VoxSpeech and VoxStorage (Swift and Objective-C++ glue)
 ios/VoxTactaTests/     native unit tests (XCTest)
 ```
 
-Tests sit in a `__tests__/` directory next to the code they test
-([TESTING.md](TESTING.md#layout-and-configuration)).
+[App and settings tests](../__tests__/) cover integrated flows. Module tests
+sit in adjacent `__tests__/` directories. See [test layout](TESTING.md#layout-and-configuration).
 
 ## Decision records
 

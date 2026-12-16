@@ -1,11 +1,13 @@
 # Testing
 
-How VoxTacta's tests work today: the JavaScript tests (toolchain, commands,
-conventions and the limits of what Jest can prove), the native unit tests, the
-storage evidence on the simulator, and the physical iPad qualification
-procedures for M1, M2A, M4A and M3A. Project-wide rules for test-first changes,
-gates and reports are in [AGENTS.md](../AGENTS.md); this document does not
-repeat them.
+Start with [setup and the simulator build](DEVELOPMENT.md).
+[Commands](#commands) cover JavaScript checks and native unit tests.
+For an integrated build, use the [keyboard and settings checks](#start-and-keyboard-checks)
+and the physical iPad procedures for [communication](#physical-ipad-qualification-m1),
+[storage and editing](#physical-ipad-qualification-m2a),
+[card positions](#physical-ipad-qualification-m3a) and
+[images](#physical-ipad-qualification-m4a). [AGENTS.md](../AGENTS.md)
+covers project-wide test and reporting rules.
 
 ## Toolchain
 
@@ -20,11 +22,8 @@ RNTL and `test-renderer` are pinned to exact versions. When React moves to a
 new 19.x minor, move `test-renderer` to the matching 1.x line (see the RNTL
 v14 migration guide). The deprecated `react-test-renderer` is not installed.
 
-`package.json` and `package-lock.json` are the authority on what is
-installed. The advisory `react-native-testing` agent skill (ignored local
-copies, see AGENTS.md) still says that tests use `react-test-renderer` and
-that RNTL and `test-renderer` are absent. That is out of date: RNTL and
-`test-renderer` are installed, as listed above.
+See [package.json](../package.json) for the declared dependencies and
+[package-lock.json](../package-lock.json) for the resolved versions.
 
 RNTL ships documentation for the installed version in
 `node_modules/@testing-library/react-native/docs/`. Prefer it over memory or
@@ -37,7 +36,8 @@ npm run lint                         # ESLint, incl. missing awaits in tests
 npm run typecheck                    # TypeScript, strict
 npm test                             # whole Jest suite
 npm test -- --ci                     # as in CI: a missing snapshot fails
-npm test -- __tests__/App.test.tsx   # one file
+npm test -- __tests__/App.test.tsx        # start, grids, editing and recovery
+npm test -- __tests__/Settings.test.tsx   # languages, voices and keyboard speech
 npm test -- -t 'row-major order'     # tests whose name matches
 ```
 
@@ -204,8 +204,9 @@ Jest runs JavaScript only. Native modules are replaced by mocks:
   before or after the atomic replacement, then restart over the same files; the
   fixtures in `src/library/testing/fixtures.ts` build valid documents. The
   registered app (`App.tsx` without `files`) runs against the real adapter,
-  whose reads are unreadable without the module, so it shows the recovery
-  screen and writes nothing. A readable result in the fake assumes that any
+  whose reads are unreadable without the module. Start and Keyboard are
+  still reachable. Opening My grids shows the recovery screen and writes
+  nothing. A readable result in the fake assumes that any
   required directory confirmation succeeded. Failed reads model withheld
   results. Verify the actual barrier with XCTest and simulator logs.
 - React Native's `Alert` is not mocked globally. Tests of confirmations spy
@@ -250,8 +251,9 @@ AGENTS.md, not in the repository.
 The `VoxTactaTests` target (`ios/VoxTactaTests/`) is a unit-test bundle
 without a host app and without Pods. It compiles
 `ios/VoxTacta/Native/VoxSpeech/VoxSpeechEngine.swift` and
-`ios/VoxTacta/Native/VoxStorage/VoxStorageEngine.swift`, which use Foundation
-only, together with the tests.
+`ios/VoxTacta/Native/VoxStorage/VoxStorageEngine.swift` together with the
+tests. The speech engine uses Foundation. The storage engine also uses
+Darwin, ImageIO and UniformTypeIdentifiers.
 
 The VoxStorage tests (`VoxStorageEngineTests.swift`) run the engine on real
 files in a temporary directory: exact bytes, the order of the write steps,
@@ -261,7 +263,7 @@ real permission and path errors, preservation that never replaces a file,
 invalid evidence identifiers and listings. They prove the engine's rules on
 the simulator's file system, not durability across power loss.
 
-The VoxSpeech tests drive the engine and drives the engine through fakes of the
+The VoxSpeech tests drive the engine through fakes of the
 synthesizer, the audio session and time, which record every call in one
 ordered journal; several engines can share one fake session, as the
 engines of successive module instances share the process's audio session.
@@ -272,7 +274,7 @@ prove what AVFoundation or the device does. The fake synthesizer reports
 the state that the iOS 27 simulator showed (speaking after a request, idle
 after a stop) unless a test sets it.
 
-Run them as the README shows, with `-destination` naming an iPad simulator
+Use the [XCTest command](#commands) with `-destination` naming an iPad simulator
 installed on the machine (for example `id=<simulator UDID>` from
 `xcrun simctl list devices`).
 
@@ -331,12 +333,15 @@ Keep fault injection confined to Debug.
 
 ### Procedure and M2A results
 
-On 2026-12-12, on the iPad (A16) simulator with iOS 27.0 and the M2A
-candidate (Debug), every row below matched; the evidence is in the M2A
-implementer run under `.agent-artifacts/` (not versioned).
+The table records the M2A Debug candidate on the iPad (A16) simulator
+with iOS 27.0 on 2026-12-12. The results apply to the **v1** implementation.
+Local evidence was stored under `.agent-artifacts/`. For a repeat with
+the current app, expect a localized starter and preferences in v3. Use
+`schemaVersion: 4` in either file to exercise the newer-version screen.
+See [supported schemas](DATA_MODEL.md#library-document-v3).
 
-| Case                                                                     | Expected                                                                                                                      |
-| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| Case | Historical M2A result |
+| --- | --- |
 | First launch, then relaunch                                              | `library.json` holds the starter grid only; the relaunch writes nothing                                                       |
 | Create a grid and a card, relaunch                                       | Both are shown; the recovery file holds the document before the last change                                                   |
 | First launch, `write-current:rename:terminate`                           | Only a temporary file; the next launch writes the starter grid                                                                |
@@ -364,24 +369,39 @@ physical iPad).
 
 ## Start and keyboard checks
 
-Verify three destinations without an app title. For each of Italian,
+### Languages and migration
+
+From Start, check Keyboard, My grids and Settings. For each of Italian,
 English, Spanish, French and German, check first-launch content, localized
 controls, keyboard order, letter names and extra characters. Unsupported
 device languages default to Italian. Confirm that switching languages
-does not edit saved content. Use a legacy library with images, check
-the first v3 save and compare recovery bytes with the original v1 or v2 file.
-Check both upgrades. Saved gender presets should display and play as
-Automatic. A saved lower pitch must have no effect. Opening Settings
-must leave the original document unchanged.
+preserves the original starter, edited labels and grid names.
+
+Open v1 and v2 libraries with images. Verify in-memory migration, unchanged
+files on entering Settings and the exact recovery bytes after the first v3
+save. For v3, check that legacy gender preferences behave as Automatic
+and a saved lower pitch has no effect. Choosing a voice explicitly clears
+the legacy pitch flag. Reopen to check persistence.
+
+### Keyboard and notices
 
 Type PALLA with both L presses, correct the last letter and test spaces,
 holding, dragging off a key, extra keys, rotation, both appearances and
 larger text. Verify the newest letter interrupts immediately, muting stops
-only letter speech, Read below Start still works and editing cancels it.
+only letter speech, **Read aloud** below Start still works and editing cancels it.
 Check long messages, background and interruption without replay.
 Reopen the keyboard during the same session and after a process restart.
 Only the settings should survive restart. Test unavailable storage,
 failed preference writes and unknown saves.
+
+Compare card and key frames with and without a voice substitution or error
+at the same window and text size. Verify that repeating a tap at a fixed
+point still activates the same target. On the keyboard, show a storage
+warning alongside a speech message. Check both accessible names and the
+scrollable details at large text sizes. See the [app tests](../__tests__/Settings.test.tsx)
+for the simulated cases. Actual layout needs a simulator or device.
+
+### Voice and assistive checks on iPad
 
 On a physical iPad in airplane mode, verify the actual audible result of
 automatic and named voices in each locale on cards, letters and messages.
@@ -392,11 +412,14 @@ a removed voice. Check Listen and Stop, switching previews, failed previews,
 foreground refresh and exit without replay. Preview alone must never save.
 Reopen to check the selected identifier. Test VoiceOver focus,
 activation and the audio switch, Switch Control, Voice Control and Full
-Keyboard Access. Record unavailable
-voices and untested combinations separately.
+Keyboard Access. Record unavailable voices and untested combinations
+separately. Check that the voice list can be retried after an error and
+that a stale list cannot replace the active language’s choices.
 
-For the grid procedures below, choose “Le mie griglie” after each launch.
-Home refers to the grid list.
+For the grid procedures below, Home means the grid list. Choose **My grids**
+after each launch. The examples use the Italian interface. Use an Italian
+first launch to check the original Italian starter. Changing language after
+creation leaves the starter in its original language.
 
 ## Physical iPad qualification (M1)
 
@@ -504,12 +527,14 @@ device, record any `via watchdog.…` line seen during these procedures.
     (Settings › Accessibility › Spoken Content › Voices), remove them and tap a
     card: the Italian message about the missing voice appears above the grid
     and is announced, no other language is used, and nothing suggests
-    success. Record, with a screenshot, how much the grid shrinks while the
-    message is shown (see the speech error notice in
-    [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md#speech-error-notice)). Before restoring the
-    voices, leave the failed visit and open another grid, then reopen the first. Neither visit may display or
-    announce the previous error. A new failure on activation must still be
-    announced. Restore the voices afterwards. If the condition cannot be created, record NOT_RUN.
+    success. Compare screenshots before and after the notice. The card
+    frames must remain stable at the same window and text size. Verify
+    long messages can be read in the [reserved feedback area](DESIGN_SYSTEM.md#speech-error-notice).
+    Before restoring the voices, leave the failed visit and open another
+    grid, then reopen the first. Neither visit may display or announce the
+    previous error. A new failure on activation must still be announced.
+    Restore the voices afterwards. If the condition cannot be created,
+    record NOT_RUN.
 11. **Speaking feedback:** the speaking colors appear only while the card is
     heard and the grid does not move. Test text cards in both light and
     dark appearances. Repeat with image cards and record separately under
@@ -522,8 +547,10 @@ device, record any `via watchdog.…` line seen during these procedures.
     labels after layout, which Jest cannot show).
 13. **Voice:** record the voice in the log (`speaking … with <identifier>`)
     and the Italian voice selected in Settings › Accessibility › Spoken
-    Content › Voices. The M1 rule (D12) does not claim that they match;
-    record whether they do.
+    Content › Voices. Record the selection in VoxTacta Settings separately.
+    With Automatic, compare the actual voice against the selection rule in
+    [D12](PRODUCT.md#d12-voice). For a named voice, compare identifiers and
+    record any temporary substitution and its notice.
 
 ## Physical iPad qualification (M2A)
 
@@ -665,9 +692,10 @@ destructive provider tests or broad library permission grants.
    and label after failure. Confirm no speech while editing.
 2. Add and replace, cancel a replacement, clear and cancel, then clear and
    save. Inspect the two documents and private files via an authorized
-   test container snapshot. Check v1 IDs, proportional pixel dimensions
-   (long edge at most 1600), orientation, transparency, absence of source
-   metadata and preservation of original bytes on the provider. Include
+   test container snapshot. Check image IDs and references in both files,
+   proportional pixel dimensions (long edge at most 1600), orientation,
+   transparency, absence of source metadata and preservation of original
+   bytes on the provider. Include
    over-limit inputs. No partial selection may appear saved.
 3. Relaunch offline with the source unavailable. Verify the local image on
    Home, editor and communication. Check portrait and landscape, light and
