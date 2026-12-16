@@ -5,6 +5,7 @@
 import { useRef, useState } from 'react';
 import {
   Alert,
+  Platform,
   Keyboard,
   StyleSheet,
   useWindowDimensions,
@@ -140,25 +141,30 @@ export function CardSheet(props: CardSheetProps) {
       return;
     }
     const { card } = props;
-    Alert.alert(t('deleteCardTitle'), t('deleteCardBody')(card.label), [
-      { text: t('cancel'), style: 'cancel' },
-      {
-        text: t('deleteAction'),
-        style: 'destructive',
-        onPress: () => {
-          if (importing.current) {
-            return;
-          }
-          save(() => store.deleteCard(gridId, card.id), onClose, {
-            kind: 'edit',
-            gridId,
-            cardId: card.id,
-            text: latest.current,
-            image: latestImage.current,
-          });
+    Alert.alert(
+      t('deleteCardTitle'),
+      t('deleteCardBody')(card.label),
+      [
+        { text: t('cancel'), style: 'cancel' },
+        {
+          text: t('deleteAction'),
+          style: 'destructive',
+          onPress: () => {
+            if (importing.current) {
+              return;
+            }
+            save(() => store.deleteCard(gridId, card.id), onClose, {
+              kind: 'edit',
+              gridId,
+              cardId: card.id,
+              text: latest.current,
+              image: latestImage.current,
+            });
+          },
         },
-      },
-    ]);
+      ],
+      Platform.OS === 'android' ? { cancelable: true } : undefined,
+    );
   };
 
   return (

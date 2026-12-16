@@ -9,7 +9,7 @@ ownership, boundaries and native modules. Status labels are defined in
 The app starts in [`src/app/App.tsx`](../src/app/App.tsx). It creates the
 library store and speech controller once. [`LibraryScreens.tsx`](../src/app/LibraryScreens.tsx)
 connects them to Start, Keyboard, My grids and Settings. Grid editing,
-including Photos imports and reordering, uses the same store as preferences.
+including system image imports and reordering, uses the same store as preferences.
 Local speech serves cards, typed messages, letter names and voice samples.
 
 The principles, modules, dependency rules, two native modules and shared
@@ -165,12 +165,46 @@ The two interfaces expose the following operations.
 
 | Module | Responsibility |
 | --- | --- |
-| `VoxSpeech` | Discover and prepare voices, report availability, synthesize samples and messages with `AVSpeechSynthesizer`, emit playback events and handle audio interruptions. |
+| `VoxSpeech` | Discover and prepare voices, report availability, synthesize samples and messages with `AVSpeechSynthesizer` or Android `TextToSpeech`, emit playback events and handle audio interruptions. |
 | `VoxStorage` | Read and atomically replace documents, preserve damaged files, inspect storage, import and normalize images, locate assets and collect unused files. |
 
-Both are app-level Turbo Native Modules generated with Codegen, written in
-Swift with the minimal Objective-C++ that Codegen and interoperability require
+Both are app-level Turbo Native Modules generated from the same TypeScript
+specifications. The iPad implementations use Swift and Objective-C++ glue
 ([ADR-0004](adr/0004-first-party-native-modules.md)).
+
+### Android tablet integration
+
+[`VoxPackage`](../android/app/src/main/java/it/marcocrupi/voxtacta/VoxPackage.kt)
+provides the two Kotlin implementations. MainActivity supplies the primary
+device language to the shared composition root. The React tree owns routing.
+System Back closes the IME or modal first, cancels destination selection,
+leaves editing for communication, returns to the list or Start, and yields
+to Android at Start. Pending saves retain their locks.
+
+- **Speech.** A serial handler owns initialization, focus and utterance state.
+  Preparation binds the engine without speaking. Voice discovery and each
+  request filter by exact locale, [network requirement](https://developer.android.com/reference/android/speech/tts/Voice#isNetworkConnectionRequired())
+  and [installation flag](https://developer.android.com/reference/android/speech/tts/TextToSpeech.Engine#KEY_FEATURE_NOT_INSTALLED).
+  Store an opaque engine and voice identifier. Automatic prefers the eligible
+  system default, then quality and identifier. The native voice name is shown
+  as supplied by the engine. A missing named choice can fall back only during
+  communication. A preview never substitutes.
+- **Playback.** Use media speech attributes and [transient audio focus with
+  ducking](https://developer.android.com/media/optimize/audio-focus), including
+  the legacy API on Android 7. A new request cancels the last one. Per-request
+  tokens reject stale callbacks. Focus loss and backgrounding stop playback
+  without resuming. The start deadline is five seconds. A one-second watchdog
+  checks for two seconds of silence without a terminal callback and a 120-second
+  ceiling. Only the engine's completion callback reports a natural finish.
+  Release focus after 300 ms with at most two retries. Invalidation stops the
+  engine, releases focus once and suppresses further events.
+- **Storage.** A process-wide executor serializes document operations, image
+  publication and collection across React reloads. System selection and the
+  bounded provider read precede normalization. The shared store remains the
+  sole authority for schema validation, migrations and reconciliation.
+  See [Android file operations](DATA_MODEL.md#android-file-operations).
+
+The M1 and M2A implementation notes below describe iPadOS.
 
 ### VoxSpeech (implemented in M1)
 
@@ -451,6 +485,7 @@ src/editor/            grid list, editor, forms, drag and save handling
 src/settings/          language selection and voice controls
 src/ui/                tokens, grid geometry, label sizing and shared components
 src/i18n/              typed catalogs and lookup
+android/app/src/main/  Kotlin modules, application, manifest and launcher resources
 ios/VoxTacta/Native/   VoxSpeech and VoxStorage (Swift and Objective-C++ glue)
 ios/VoxTactaTests/     native unit tests (XCTest)
 ```

@@ -10,8 +10,8 @@
   <a href="README.de.md" title="Deutsch" aria-label="Deutsch">🇩🇪</a>
 </p>
 
-Cuando te cuesta hablar, puedes usar la voz del iPad. Toca una tarjeta
-para decir «Tengo sed» o escribe un mensaje para que el iPad lo lea en voz alta.
+Cuando te cuesta hablar, puedes usar la voz de la tableta. Toca una tarjeta
+para decir «Tengo sed» o escribe un mensaje para que la tableta lo lea en voz alta.
 
 VoxTacta es una aplicación gratuita y de código abierto para la comunicación
 aumentativa y alternativa (CAA). Funciona sin conexión, sin cuentas, sin
@@ -27,32 +27,35 @@ publicidad y sin funciones de pago.
 - **Crea tus propias tarjetas.** Guarda letras, palabras o frases que uses
   a menudo. Puedes añadir una foto para reconocer cada tarjeta.
 - **Organiza tus tableros.** Elige menos filas y columnas para que las
-  tarjetas sean más grandes. Al girar el iPad, cada tarjeta sigue en su sitio.
+  tarjetas sean más grandes. Al girar la tableta, cada tarjeta sigue en su sitio.
 - **Escribe con teclas grandes.** Las letras están en orden alfabético.
   Puedes escuchar cada letra al escribir o solo el mensaje completo al terminar.
 - **Elige el idioma y la voz.** Selecciona español, italiano, inglés, francés
-  o alemán y escucha las voces disponibles en el iPad para ese idioma.
+  o alemán y escucha las voces disponibles en la tableta para ese idioma.
 
 ## Cómo probar VoxTacta
 
-**Solo para iPad · iPadOS 15.1 o posterior**
+**iPadOS 15.1 o posterior · Tabletas con Android 7.0 o posterior**
 
-VoxTacta está en desarrollo. Por ahora solo está disponible el código fuente.
-Todavía no hay una versión pública que puedas instalar en el iPad.
+VoxTacta está en desarrollo. Todavía no hay una versión pública. Para
+hablar sin conexión, necesitas una voz instalada para el idioma y la
+región que hayas elegido.
 
-Si tienes un Mac, puedes [probar VoxTacta en el simulador de iPad](docs/DEVELOPMENT.md)
-siguiendo la guía técnica en inglés.
+La guía técnica en inglés explica cómo probar VoxTacta desde el código
+fuente en una [tableta Android](docs/DEVELOPMENT.md#android-tablet) o en
+el [simulador de iPad en un Mac](docs/DEVELOPMENT.md).
 
 ## Tu primer mensaje
 
 Abre **Mis tableros** y elige el tablero inicial. En español se llama
-**Comunicación diaria**. Toca **Tengo sed** para que el iPad diga la frase.
+**Comunicación diaria**. Toca **Tengo sed** para que la tableta diga la frase.
 
 ## Privacidad y datos
 
-VoxTacta guarda en el iPad tus tableros, los ajustes y una copia de las
+VoxTacta guarda en la tableta tus tableros, los ajustes y una copia de las
 fotos que eliges. No recopila estadísticas de uso ni sincroniza los datos
 con la nube. La copia de seguridad del iPad puede incluir estos datos.
+En Android, desinstalar la aplicación puede borrar tus tableros y su copia local.
 Por ahora no puedes exportar una copia de seguridad desde la aplicación.
 
 ## Guía de uso
@@ -65,7 +68,7 @@ La [guía de VoxTacta en inglés](docs/USER_GUIDE.md) explica cómo
 ## Ayuda y contribuciones
 
 Puedes [informar de un problema o sugerir una mejora en GitHub](https://github.com/marcocrupi/VoxTacta/issues).
-Si algo falla, indica el modelo de iPad, la versión de iPadOS y qué ha
+Si algo falla, indica el modelo de la tableta, la versión del sistema operativo y qué ha
 pasado. Usa ejemplos inventados y evita compartir mensajes y fotos personales.
 
 Para contribuir al código, consulta la [guía de desarrollo en inglés](docs/DEVELOPMENT.md).

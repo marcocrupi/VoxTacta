@@ -1,4 +1,8 @@
+import { Platform } from 'react-native';
 import type { Strings } from './strings';
+
+const device = Platform.OS === 'android' ? 'tablet' : 'iPad';
+
 const rowsValue = (n: number) => n + ' ' + (n === 1 ? 'row' : 'rows');
 const columnsValue = (n: number) => n + ' ' + (n === 1 ? 'column' : 'columns');
 const cardCount = (n: number) =>
@@ -42,13 +46,15 @@ export const en: Strings = {
   settingsUnavailable:
     'Open My grids to check your saved data before changing settings.',
   speechErrorNoVoice:
-    'No US English voice is available on this iPad. Add one in Accessibility settings.',
+    Platform.OS === 'android'
+      ? 'No offline US English voice is available. Check text-to-speech in your tablet settings.'
+      : 'No US English voice is available on this iPad. Add one in Accessibility settings.',
   speechErrorAudio: 'Audio is unavailable. Try again shortly.',
   speechErrorGeneric: 'Could not speak the message. Try again.',
   libraryLoading: 'Opening grids…',
   starterFailedTitle: 'Could not prepare your grids',
   starterFailedBody:
-    'Could not save your first grid. Check the available space on this iPad and try again.',
+    `Could not save your first grid. Check the available space on this ${device} and try again.`,
   recoveryTitle: 'Unable to open grids',
   draftConflict:
     'The saved grids have changed. Check again or open the grids without applying your change.',
@@ -63,9 +69,9 @@ export const en: Strings = {
   recoveryBodyPolicy:
     'VoxTacta will not delete or replace data without your confirmation.',
   recoveryBodyMissingWithData:
-    'The grid list is missing, but other VoxTacta data is on this iPad. To protect it, no grid was created.',
+    `The grid list is missing, but other VoxTacta data is on this ${device}. To protect it, no grid was created.`,
   recoveryBodyMissingUnknown:
-    'Could not check for saved data on this iPad. To protect it, no grid was created.',
+    `Could not check for saved data on this ${device}. To protect it, no grid was created.`,
   recoveryBodyUnconfirmedChange:
     'The last change could not be verified. It may not have been saved.',
   recoveryBodyCanRestore: 'A valid backup is available.',
@@ -76,7 +82,7 @@ export const en: Strings = {
   restoreAction: 'Restore backup',
   restoreConfirmTitle: 'Restore the backup?',
   restoreConfirmBody:
-    'Grids and settings will return to the last valid backup. Later changes may be missing. The current data will be kept on this iPad.',
+    `Grids and settings will return to the last valid backup. Later changes may be missing. The current data will be kept on this ${device}.`,
   restoreConfirmAction: 'Restore',
   restoreInProgress: 'Restoring…',
   restoreUnconfirmed:
@@ -96,7 +102,7 @@ export const en: Strings = {
   deleteGridName: name => `Delete ${name}`,
   deleteGridTitle: name => `Delete “${name}”?`,
   deleteGridBody:
-    'The grid and all its cards will be deleted from this iPad. This cannot be undone.',
+    `The grid and all its cards will be deleted from this ${device}. This cannot be undone.`,
   cancel: 'Cancel',
   newGridTitle: 'New grid',
   renameGridTitle: 'Rename grid',
@@ -149,7 +155,8 @@ export const en: Strings = {
   cardActions: 'More actions',
   imageAdd: 'Add image',
   imageReplace: 'Replace image',
-  imagePickerHint: 'Opens Photos.',
+  imagePickerHint:
+    Platform.OS === 'android' ? 'Opens the image picker.' : 'Opens Photos.',
   imageRemove: 'Remove image',
   imagePreview: 'Card preview',
   imageMissing: 'Image unavailable',

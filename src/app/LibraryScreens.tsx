@@ -29,6 +29,7 @@ import type { StoreActivity } from '../library/libraryStore';
 import type { GridId, LibraryDocument } from '../library/types';
 import { AppText } from '../ui/AppText';
 import { Button } from '../ui/Button';
+import { useSystemBack } from '../ui/useSystemBack';
 import { Screen } from '../ui/Screen';
 import { LibraryProblemScreen } from './LibraryProblemScreen';
 import { StartScreen } from './StartScreen';
@@ -96,6 +97,13 @@ function Sections({ settings }: { settings: Preferences }) {
   const available = snapshot.status === 'ready' && !draft;
   const busy =
     pending || (snapshot.status === 'ready' && snapshot.activity !== 'idle');
+  useSystemBack(section !== 'start' && !ready, () => {
+    if (
+      snapshot.status === 'recoveryRequired' &&
+      snapshot.activity === 'restoring'
+    ) return;
+    if (!busy) goToStart();
+  });
   async function change(values: Partial<Preferences>) {
     if (locked.current || !available || busy) return;
     if (values.keyboardAudioEnabled === false) setSessionMute(true);
@@ -260,6 +268,12 @@ function ReadyScreens({
   const communicate = (gridId: GridId) =>
     setRoute({ screen: 'communicate', gridId });
   const edit = (gridId: GridId) => setRoute({ screen: 'edit', gridId });
+
+  useSystemBack(route.screen !== 'edit' || lost, () => {
+    if (activity !== 'idle') return;
+    if (route.screen === 'communicate') goHome();
+    else onStart();
+  });
 
   if (grid && route.screen === 'communicate') {
     return (

@@ -9,6 +9,12 @@ voice previews and card and message speech. [Roadmap](ROADMAP.md) records
 the milestones and outstanding checks. An invariant remains a requirement
 until its verification passes.
 
+The same invariants apply on Android tablets. TalkBack activation follows
+the same speech rules as VoiceOver activation. Android audio focus replaces
+the iPad audio session, and the private file operations follow the same
+unknown-outcome barrier. [Android checks](TESTING.md#android-tablets)
+are separate from physical iPad evidence.
+
 Each invariant names its source. A PO contract, product decision (Dn) or
 AGENTS.md source makes it Approved. “Derived from” identifies a Recommended
 property needed to satisfy its source. It changes only if the source still

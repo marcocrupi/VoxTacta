@@ -8,6 +8,7 @@
 import { useRef, useState } from 'react';
 import {
   Alert,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -85,23 +86,28 @@ export function HomeScreen({
 
   const confirmDelete = (grid: Grid) => {
     const confirmation = intent.current;
-    Alert.alert(t('deleteGridTitle')(grid.name), t('deleteGridBody'), [
-      { text: t('cancel'), style: 'cancel' },
-      {
-        text: t('deleteAction'),
-        style: 'destructive',
-        onPress: () => {
-          if (confirmation !== intent.current) {
-            return;
-          }
-          intent.current += 1;
-          deletion.save(
-            () => store.deleteGrid(grid.id),
-            () => {},
-          );
+    Alert.alert(
+      t('deleteGridTitle')(grid.name),
+      t('deleteGridBody'),
+      [
+        { text: t('cancel'), style: 'cancel' },
+        {
+          text: t('deleteAction'),
+          style: 'destructive',
+          onPress: () => {
+            if (confirmation !== intent.current) {
+              return;
+            }
+            intent.current += 1;
+            deletion.save(
+              () => store.deleteGrid(grid.id),
+              () => {},
+            );
+          },
         },
-      },
-    ]);
+      ],
+      Platform.OS === 'android' ? { cancelable: true } : undefined,
+    );
   };
 
   const columns =

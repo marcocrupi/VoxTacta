@@ -4,6 +4,10 @@
   milestone tasks, not by this record.
 - **Authority:** PO 00D.1, D17 ([PRODUCT.md](../PRODUCT.md#d17-native-code-and-integration-configuration))
 
+**Android extension, 2026-12-16.** The PO authorized an Android tablet port.
+Use Kotlin with the same two Codegen specifications. The original iPad
+decision below remains in effect. See [Android tablet integration](../ARCHITECTURE.md#android-tablet-integration).
+
 ## Context
 
 React Native has no API for speech synthesis, audio sessions, atomic file

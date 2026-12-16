@@ -1,4 +1,8 @@
+import { Platform } from 'react-native';
 import type { Strings } from './strings';
+
+const device = Platform.OS === 'android' ? 'Tablet' : 'iPad';
+
 const rowsValue = (n: number) => n + ' ' + (n === 1 ? 'Zeile' : 'Zeilen');
 const columnsValue = (n: number) => n + ' ' + (n === 1 ? 'Spalte' : 'Spalten');
 const cardCount = (n: number) =>
@@ -42,7 +46,9 @@ export const de: Strings = {
   settingsUnavailable:
     'Öffne Meine Tafeln und prüfe die gespeicherten Daten, bevor du die Einstellungen änderst.',
   speechErrorNoVoice:
-    'Auf diesem iPad ist keine deutsche Stimme (Deutschland) verfügbar. Füge in den Einstellungen unter Bedienungshilfen eine hinzu.',
+    Platform.OS === 'android'
+      ? 'Keine deutsche Offline-Stimme für Deutschland verfügbar. Prüfe die Sprachausgabe in den Einstellungen.'
+      : 'Auf diesem iPad ist keine deutsche Stimme (Deutschland) verfügbar. Füge in den Einstellungen unter Bedienungshilfen eine hinzu.',
   speechErrorAudio:
     'Audio ist gerade nicht verfügbar. Versuche es gleich noch einmal.',
   speechErrorGeneric:
@@ -50,7 +56,7 @@ export const de: Strings = {
   libraryLoading: 'Tafeln werden geöffnet…',
   starterFailedTitle: 'Tafeln konnten nicht vorbereitet werden',
   starterFailedBody:
-    'Die erste Tafel konnte nicht gespeichert werden. Prüfe den freien Speicherplatz auf dem iPad und versuche es erneut.',
+    `Die erste Tafel konnte nicht gespeichert werden. Prüfe den freien Speicherplatz auf dem ${device} und versuche es erneut.`,
   recoveryTitle: 'Tafeln lassen sich nicht öffnen',
   draftConflict:
     'Die gespeicherten Tafeln haben sich geändert. Prüfe sie erneut oder öffne sie ohne deine Änderung.',
@@ -67,9 +73,9 @@ export const de: Strings = {
   recoveryBodyPolicy:
     'VoxTacta löscht oder ersetzt keine Daten ohne deine Bestätigung.',
   recoveryBodyMissingWithData:
-    'Die Tafelliste fehlt, aber auf diesem iPad liegen weitere VoxTacta-Daten. Zu ihrem Schutz wurde keine Tafel erstellt.',
+    `Die Tafelliste fehlt, aber auf diesem ${device} liegen weitere VoxTacta-Daten. Zu ihrem Schutz wurde keine Tafel erstellt.`,
   recoveryBodyMissingUnknown:
-    'Es konnte nicht geprüft werden, ob Daten auf diesem iPad vorliegen. Zu ihrem Schutz wurde keine Tafel erstellt.',
+    `Es konnte nicht geprüft werden, ob Daten auf diesem ${device} vorliegen. Zu ihrem Schutz wurde keine Tafel erstellt.`,
   recoveryBodyUnconfirmedChange:
     'Die letzte Änderung konnte nicht überprüft werden. Sie wurde möglicherweise nicht gespeichert.',
   recoveryBodyCanRestore: 'Eine gültige Sicherung ist verfügbar.',
@@ -80,7 +86,7 @@ export const de: Strings = {
   restoreAction: 'Sicherung wiederherstellen',
   restoreConfirmTitle: 'Sicherung wiederherstellen?',
   restoreConfirmBody:
-    'Tafeln und Einstellungen werden auf die letzte gültige Sicherung zurückgesetzt. Spätere Änderungen können fehlen. Die aktuellen Daten bleiben auf diesem iPad erhalten.',
+    `Tafeln und Einstellungen werden auf die letzte gültige Sicherung zurückgesetzt. Spätere Änderungen können fehlen. Die aktuellen Daten bleiben auf diesem ${device} erhalten.`,
   restoreConfirmAction: 'Wiederherstellen',
   restoreInProgress: 'Wiederherstellung läuft…',
   restoreUnconfirmed:
@@ -102,7 +108,7 @@ export const de: Strings = {
   deleteGridName: name => `${name} löschen`,
   deleteGridTitle: name => `„${name}“ löschen?`,
   deleteGridBody:
-    'Die Tafel und alle ihre Karten werden von diesem iPad gelöscht. Das kann nicht rückgängig gemacht werden.',
+    `Die Tafel und alle ihre Karten werden von diesem ${device} gelöscht. Das kann nicht rückgängig gemacht werden.`,
   cancel: 'Abbrechen',
   newGridTitle: 'Neue Tafel',
   renameGridTitle: 'Tafel umbenennen',
@@ -157,7 +163,8 @@ export const de: Strings = {
   cardActions: 'Weitere Aktionen',
   imageAdd: 'Bild hinzufügen',
   imageReplace: 'Bild ersetzen',
-  imagePickerHint: 'Öffnet Fotos.',
+  imagePickerHint:
+    Platform.OS === 'android' ? 'Öffnet die Bildauswahl.' : 'Öffnet Fotos.',
   imageRemove: 'Bild entfernen',
   imagePreview: 'Kartenvorschau',
   imageMissing: 'Bild nicht verfügbar',

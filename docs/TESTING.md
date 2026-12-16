@@ -50,6 +50,34 @@ xcodebuild test -workspace ios/VoxTacta.xcworkspace -scheme VoxTacta \
   -only-testing:VoxTactaTests
 ```
 
+## Android tablets
+
+Build with the [Android instructions](DEVELOPMENT.md#android-tablet).
+Run `./gradlew :app:testDebugUnitTest` from `android/`. The JVM tests cover
+voice filtering, preview selection, stale callbacks, timeouts, file outcomes,
+exclusive preservation, collection and decoder bounds. Injected filesystem
+operations cannot establish Android filesystem or provider behavior.
+
+1. Use dedicated small and large tablet emulators with a host-native ABI.
+   Record Android version, profile, density, APK hash, embedded JS and
+   permissions. Check the installed APK hash. For Release remove test port
+   forwarding, disable network access and verify there is no default network.
+2. Check all three destinations, five languages, system Back, keyboard
+   repetitions and mute, explicit reading, preview and Stop. Verify actual
+   audio separately from UI state and callbacks. Record installed offline
+   locales. Try a second official system image if voices are missing.
+3. Exercise grid and card creation, editing, confirmed deletion, tap and
+   drag insertion, gaps, cancellation and restart. Rotate, resize, use dark
+   mode and larger text. Compare accessible names, roles, state and target
+   rectangles with and without feedback. An accessibility tree does not
+   establish TalkBack focus order or real assistive activation.
+4. Select a synthetic image, save, move the original and relaunch offline.
+   Verify the private copy and recovery references. Test v1/v2 to v3,
+   malformed current with good recovery, explicit restore, preserved bytes
+   and protected assets. Prepare or inspect fixtures only on a stopped,
+   dedicated emulator app via a matching debuggable build. Never use a
+   personal library. Verify Release behavior independently.
+
 ## Layout and configuration
 
 - Tests live in `__tests__/` directories or in `*.test.ts(x)` files.

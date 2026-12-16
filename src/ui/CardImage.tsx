@@ -45,6 +45,7 @@ function Picture({ source, testID, preview }: Props) {
         testID="image-unavailable"
         accessible={!!preview}
         accessibilityElementsHidden={!preview}
+        importantForAccessibility={preview ? 'yes' : 'no-hide-descendants'}
         accessibilityRole="image"
         accessibilityLabel={preview?.unavailable}
         style={[
@@ -71,6 +72,7 @@ function Picture({ source, testID, preview }: Props) {
       style={styles.area}
       accessible={!!preview}
       accessibilityElementsHidden={!preview}
+      importantForAccessibility={preview ? 'yes' : 'no-hide-descendants'}
       accessibilityLabel={preview?.label}
       accessibilityIgnoresInvertColors
       onError={() => setFailed(true)}

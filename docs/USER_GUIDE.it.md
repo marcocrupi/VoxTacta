@@ -6,21 +6,26 @@ Dalla schermata iniziale puoi aprire **Le mie griglie** per usare le carte,
 **Tastiera** per scrivere un messaggio o **Impostazioni** per cambiare
 lingua e voce.
 
+Su Android, **Indietro** chiude la tastiera di sistema o annulla il modulo
+aperto. Salva prima di uscire per conservare le modifiche. Puoi usare
+Indietro anche per annullare uno spostamento, uscire dalla modifica o
+tornare alla schermata precedente.
+
 ## Comunica con le carte
 
 1. Tocca **Le mie griglie**. Al primo avvio trovi una griglia con sei carte
    nella lingua iniziale dell’app.
 2. Se la lingua iniziale è l’italiano, apri **Comunicazione quotidiana**
-   e tocca **Ho sete**. L’iPad pronuncia il testo della carta.
+   e tocca **Ho sete**. Il tablet pronuncia il testo della carta.
 3. Per ripetere la frase, aspetta che finisca e tocca di nuovo la carta.
-   Se tocchi un’altra carta, l’iPad interrompe la frase e legge quella nuova.
+   Se tocchi un’altra carta, il tablet interrompe la frase e legge quella nuova.
 
 Per tornare all’elenco, tocca **Le mie griglie**. Da lì puoi scegliere
 un’altra griglia oppure toccare **Inizio** per tornare alla schermata iniziale.
 
 ## Scrivi un messaggio
 
-Tocca **Tastiera**. All’inizio l’iPad pronuncia ogni lettera che tocchi.
+Tocca **Tastiera**. All’inizio il tablet pronuncia ogni lettera che tocchi.
 Se preferisci scrivere in silenzio, tocca il pulsante con l’altoparlante
 prima di iniziare. Puoi sempre usare **Leggi**.
 
@@ -45,7 +50,7 @@ conservato al riavvio dell’app.
 4. Tocca **Crea**. La griglia si apre in modalità modifica, pronta per
    aggiungere le carte.
 
-Quando ruoti l’iPad le carte restano nelle stesse posizioni.
+Quando ruoti il tablet le carte restano nelle stesse posizioni.
 
 ## Aggiungi o modifica una carta
 
@@ -55,9 +60,10 @@ puoi toccare le carte senza farle parlare.
 1. Tocca una casella vuota per aggiungere una carta o una carta esistente
    per modificarla.
 2. Scrivi quello che vuoi dire, per esempio «Ho bisogno di una pausa».
-   L’iPad leggerà esattamente il testo della carta.
+   Il tablet leggerà esattamente il testo della carta.
 3. Se una foto ti aiuta a riconoscerla, tocca **Aggiungi immagine** e
-   scegline una da Foto. Se c’è già un’immagine, puoi scegliere
+   scegline una da Foto su iPad o dal selettore di sistema su Android.
+   Se c’è già un’immagine, puoi scegliere
    **Sostituisci immagine** o **Rimuovi immagine**.
 4. Tocca **Aggiungi** per una carta nuova o **Salva** per una esistente.
    Per uscire senza applicare le modifiche alla carta, tocca **Annulla**.
@@ -79,7 +85,7 @@ vedrai come cambierà la griglia.
 
 ## Scegli la lingua e la voce
 
-Al primo avvio VoxTacta usa la lingua principale dell’iPad se disponibile,
+Al primo avvio VoxTacta usa la lingua principale del tablet se disponibile,
 altrimenti l’italiano. In **Impostazioni** puoi scegliere tra italiano,
 inglese, spagnolo, francese e tedesco. Cambiano i comandi, la tastiera e la
 voce. Il testo delle carte già create resta nella lingua originale.
@@ -91,16 +97,21 @@ voce. Il testo delle carte già create resta nella lingua originale.
 
 Se la voce scelta non è disponibile, VoxTacta ricorda la preferenza e ti
 avvisa quando usa un’altra voce della stessa lingua e regione. Se manca
-una voce adatta, puoi aggiungerla nelle impostazioni di Accessibilità dell’iPad.
+una voce adatta, controlla le impostazioni di Accessibilità su iPad o quelle
+di sintesi vocale su Android. Su Android vedi solo le voci che il motore
+indica come installate e disponibili offline per la lingua e la regione
+scelte. Alcune hanno un nome tecnico. Usa **Ascolta** per confrontarle.
 
 ## Dati e copie di sicurezza
 
-VoxTacta salva sull’iPad le griglie, le impostazioni e una copia delle
-immagini delle carte. Per recuperare una foto, l’app Foto potrebbe aver
+VoxTacta salva sul tablet le griglie, le impostazioni e una copia delle
+immagini delle carte. Per recuperare una foto, il selettore potrebbe aver
 bisogno di una connessione. Dopo il salvataggio puoi usare la carta offline.
 
-VoxTacta non sincronizza i dati nel cloud. Il normale backup dell’iPad può
-includere i dati dell’app. Al momento non puoi esportare un backup da VoxTacta.
+VoxTacta non sincronizza i dati nel cloud. Il backup dell’iPad può
+includere i dati dell’app. Su Android, disinstallare VoxTacta o cancellare
+i dati dell’app può eliminare sia le griglie sia la copia di sicurezza.
+Al momento non puoi esportare un backup da VoxTacta.
 
 Se il file delle griglie manca o è danneggiato, potresti vedere
 **Ripristina la copia di sicurezza**. Se confermi, VoxTacta recupera una

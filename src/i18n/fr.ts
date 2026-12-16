@@ -1,4 +1,8 @@
+import { Platform } from 'react-native';
 import type { Strings } from './strings';
+
+const device = Platform.OS === 'android' ? 'appareil' : 'iPad';
+
 const rowsValue = (n: number) => n + ' ' + (n === 1 ? 'ligne' : 'lignes');
 const columnsValue = (n: number) =>
   n + ' ' + (n === 1 ? 'colonne' : 'colonnes');
@@ -43,13 +47,15 @@ export const fr: Strings = {
   settingsUnavailable:
     'Ouvrez Mes grilles pour vérifier les données avant de modifier les réglages.',
   speechErrorNoVoice:
-    'Aucune voix française (France) sur cet iPad. Ajoutez-en une dans les réglages d’accessibilité.',
+    Platform.OS === 'android'
+      ? 'Aucune voix française (France) hors connexion. Vérifiez la synthèse vocale dans les paramètres.'
+      : 'Aucune voix française (France) sur cet iPad. Ajoutez-en une dans les réglages d’accessibilité.',
   speechErrorAudio: 'Le son est indisponible. Réessayez dans un instant.',
   speechErrorGeneric: 'Impossible de lire le message. Réessayez.',
   libraryLoading: 'Ouverture des grilles…',
   starterFailedTitle: 'Impossible de préparer les grilles',
   starterFailedBody:
-    'Impossible d’enregistrer la première grille. Vérifiez l’espace disponible sur cet iPad et réessayez.',
+    `Impossible d’enregistrer la première grille. Vérifiez l’espace disponible sur cet ${device} et réessayez.`,
   recoveryTitle: 'Impossible d’ouvrir les grilles',
   draftConflict:
     'Les grilles enregistrées ont changé. Vérifiez à nouveau ou ouvrez les grilles sans appliquer la modification.',
@@ -67,9 +73,9 @@ export const fr: Strings = {
   recoveryBodyPolicy:
     'VoxTacta ne supprime ni ne remplace de données sans votre confirmation.',
   recoveryBodyMissingWithData:
-    'La liste des grilles est introuvable, mais cet iPad contient d’autres données VoxTacta. Aucune grille n’a été créée pour les protéger.',
+    `La liste des grilles est introuvable, mais cet ${device} contient d’autres données VoxTacta. Aucune grille n’a été créée pour les protéger.`,
   recoveryBodyMissingUnknown:
-    'Impossible de vérifier la présence de données sur cet iPad. Par précaution, aucune grille n’a été créée.',
+    `Impossible de vérifier la présence de données sur cet ${device}. Par précaution, aucune grille n’a été créée.`,
   recoveryBodyUnconfirmedChange:
     'Impossible de vérifier la dernière modification. Elle n’a peut-être pas été enregistrée.',
   recoveryBodyCanRestore: 'Une copie de sauvegarde valide est disponible.',
@@ -80,7 +86,7 @@ export const fr: Strings = {
   restoreAction: 'Restaurer la sauvegarde',
   restoreConfirmTitle: 'Restaurer la sauvegarde ?',
   restoreConfirmBody:
-    'Les grilles et réglages reviendront à la dernière sauvegarde valide. Les modifications ultérieures pourraient manquer. Les données actuelles seront conservées sur cet iPad.',
+    `Les grilles et réglages reviendront à la dernière sauvegarde valide. Les modifications ultérieures pourraient manquer. Les données actuelles seront conservées sur cet ${device}.`,
   restoreConfirmAction: 'Restaurer',
   restoreInProgress: 'Restauration…',
   restoreUnconfirmed:
@@ -101,7 +107,7 @@ export const fr: Strings = {
   deleteGridName: name => `Supprimer ${name}`,
   deleteGridTitle: name => `Supprimer « ${name} » ?`,
   deleteGridBody:
-    'La grille et toutes ses cartes seront supprimées de cet iPad. Cette action est irréversible.',
+    `La grille et toutes ses cartes seront supprimées de cet ${device}. Cette action est irréversible.`,
   cancel: 'Annuler',
   newGridTitle: 'Nouvelle grille',
   renameGridTitle: 'Renommer la grille',
@@ -157,7 +163,8 @@ export const fr: Strings = {
   cardActions: 'Autres actions',
   imageAdd: 'Ajouter une image',
   imageReplace: 'Remplacer l’image',
-  imagePickerHint: 'Ouvre Photos.',
+  imagePickerHint:
+    Platform.OS === 'android' ? 'Ouvre le sélecteur d’images.' : 'Ouvre Photos.',
   imageRemove: 'Retirer l’image',
   imagePreview: 'Aperçu de la carte',
   imageMissing: 'Image indisponible',

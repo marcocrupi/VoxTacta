@@ -1,4 +1,8 @@
+import { Platform } from 'react-native';
 import type { Strings } from './strings';
+
+const device = Platform.OS === 'android' ? 'dispositivo' : 'iPad';
+
 const rowsValue = (n: number) => n + ' ' + (n === 1 ? 'fila' : 'filas');
 const columnsValue = (n: number) =>
   n + ' ' + (n === 1 ? 'columna' : 'columnas');
@@ -43,14 +47,16 @@ export const es: Strings = {
   settingsUnavailable:
     'Abre Mis tableros para verificar los datos guardados antes de cambiar los ajustes.',
   speechErrorNoVoice:
-    'No hay ninguna voz de español de España disponible en este iPad. Añade una en los ajustes de Accesibilidad.',
+    Platform.OS === 'android'
+      ? 'No hay ninguna voz de español de España sin conexión. Revisa la síntesis de voz en los ajustes del dispositivo.'
+      : 'No hay ninguna voz de español de España disponible en este iPad. Añade una en los ajustes de Accesibilidad.',
   speechErrorAudio:
     'El audio no está disponible. Inténtalo de nuevo en unos instantes.',
   speechErrorGeneric: 'No se ha podido leer el mensaje. Inténtalo de nuevo.',
   libraryLoading: 'Abriendo los tableros…',
   starterFailedTitle: 'No se han podido preparar los tableros',
   starterFailedBody:
-    'No se ha podido guardar el primer tablero. Comprueba el espacio disponible en el iPad e inténtalo de nuevo.',
+    `No se ha podido guardar el primer tablero. Comprueba el espacio disponible en el ${device} e inténtalo de nuevo.`,
   recoveryTitle: 'No se pueden abrir los tableros',
   draftConflict:
     'Los tableros guardados han cambiado. Vuelve a comprobarlos o ábrelos sin aplicar el cambio.',
@@ -68,9 +74,9 @@ export const es: Strings = {
   recoveryBodyPolicy:
     'VoxTacta no elimina ni reemplaza datos sin tu confirmación.',
   recoveryBodyMissingWithData:
-    'Falta la lista de tableros, pero hay otros datos de VoxTacta en el iPad. Para protegerlos no se ha creado ningún tablero.',
+    `Falta la lista de tableros, pero hay otros datos de VoxTacta en el ${device}. Para protegerlos no se ha creado ningún tablero.`,
   recoveryBodyMissingUnknown:
-    'No se ha podido comprobar si hay datos guardados en el iPad. Para protegerlos no se ha creado ningún tablero.',
+    `No se ha podido comprobar si hay datos guardados en el ${device}. Para protegerlos no se ha creado ningún tablero.`,
   recoveryBodyUnconfirmedChange:
     'No se ha podido verificar el último cambio. Es posible que no se haya guardado.',
   recoveryBodyCanRestore: 'Hay una copia de seguridad válida.',
@@ -81,7 +87,7 @@ export const es: Strings = {
   restoreAction: 'Restaurar copia de seguridad',
   restoreConfirmTitle: '¿Restaurar la copia de seguridad?',
   restoreConfirmBody:
-    'Los tableros y ajustes volverán a la última copia válida. Podrían faltar los cambios posteriores. Los datos actuales se conservarán en este iPad.',
+    `Los tableros y ajustes volverán a la última copia válida. Podrían faltar los cambios posteriores. Los datos actuales se conservarán en este ${device}.`,
   restoreConfirmAction: 'Restaurar',
   restoreInProgress: 'Restaurando…',
   restoreUnconfirmed:
@@ -102,7 +108,7 @@ export const es: Strings = {
   deleteGridName: name => `Eliminar ${name}`,
   deleteGridTitle: name => `¿Eliminar «${name}»?`,
   deleteGridBody:
-    'Se eliminarán el tablero y todas sus tarjetas de este iPad. No se puede deshacer.',
+    `Se eliminarán el tablero y todas sus tarjetas de este ${device}. No se puede deshacer.`,
   cancel: 'Cancelar',
   newGridTitle: 'Nuevo tablero',
   renameGridTitle: 'Renombrar tablero',
@@ -157,7 +163,8 @@ export const es: Strings = {
   cardActions: 'Más acciones',
   imageAdd: 'Añadir imagen',
   imageReplace: 'Reemplazar imagen',
-  imagePickerHint: 'Abre Fotos.',
+  imagePickerHint:
+    Platform.OS === 'android' ? 'Abre el selector de imágenes.' : 'Abre Fotos.',
   imageRemove: 'Quitar imagen',
   imagePreview: 'Vista previa de la tarjeta',
   imageMissing: 'Imagen no disponible',

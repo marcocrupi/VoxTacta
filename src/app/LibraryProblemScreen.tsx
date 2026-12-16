@@ -7,7 +7,7 @@
  */
 
 import { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import type { Draft } from '../editor/useSave';
 import { useI18n } from '../i18n';
 import { useLibraryStore } from '../library/LibraryContext';
@@ -125,23 +125,28 @@ export function LibraryProblemScreen({
   };
 
   const confirmRestore = () => {
-    Alert.alert(t('restoreConfirmTitle'), t('restoreConfirmBody'), [
-      { text: t('cancel'), style: 'cancel' },
-      {
-        text: t('restoreConfirmAction'),
-        onPress: () => {
-          setRestoreProblem(null);
-          store.restoreFromRecovery().then(
-            outcome => {
-              if (outcome === 'unavailable') {
-                setRestoreProblem(t('restoreUnavailable'));
-              }
-            },
-            () => setRestoreProblem(t('restoreUnconfirmed')),
-          );
+    Alert.alert(
+      t('restoreConfirmTitle'),
+      t('restoreConfirmBody'),
+      [
+        { text: t('cancel'), style: 'cancel' },
+        {
+          text: t('restoreConfirmAction'),
+          onPress: () => {
+            setRestoreProblem(null);
+            store.restoreFromRecovery().then(
+              outcome => {
+                if (outcome === 'unavailable') {
+                  setRestoreProblem(t('restoreUnavailable'));
+                }
+              },
+              () => setRestoreProblem(t('restoreUnconfirmed')),
+            );
+          },
         },
-      },
-    ]);
+      ],
+      Platform.OS === 'android' ? { cancelable: true } : undefined,
+    );
   };
 
   return (

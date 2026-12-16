@@ -17,7 +17,7 @@ import {
   userEvent,
   waitFor,
 } from '@testing-library/react-native';
-import { AccessibilityInfo, Alert, StyleSheet, useColorScheme, type AlertButton } from 'react-native';
+import { AccessibilityInfo, Alert, Platform, StyleSheet, useColorScheme, type AlertButton } from 'react-native';
 import VoxTactaApp from '../App';
 import { App } from '../src/app/App';
 import { t } from '../src/i18n';
@@ -640,6 +640,37 @@ describe('stored data that cannot be used', () => {
     files.files.current = textFile('{"schemaVersion":1,"grids":[');
     return files;
   }
+
+  describe.each(['android', 'ios'] as const)('%s confirmation dismissal', os => {
+    const original = Platform.OS;
+    beforeEach(() => {
+      Object.assign(Platform, { OS: os });
+    });
+    afterEach(() => {
+      Object.assign(Platform, { OS: original });
+    });
+
+    test.each(['grid', 'card', 'restore'])('%s keeps cancellation passive', async flow => {
+      const files = flow === 'restore' ? damagedFiles() : storedFiles();
+      await openLibrary({ files });
+      const press = async (name: string) =>
+        fireEvent.press(await screen.findByRole('button', { name }));
+      if (flow === 'card') {
+        await press('Modifica Casa');
+        await measure('editor-grid');
+        await press('Sì');
+        await press(t('deleteCardAction'));
+      } else {
+        await press(flow === 'restore' ? t('restoreAction') : 'Elimina Casa');
+      }
+      expect(alert).toHaveBeenCalledTimes(1);
+      const options = alert.mock.calls[0][3];
+      expect(options).toEqual(os === 'android' ? { cancelable: true } : undefined);
+      await act(async () => options?.onDismiss?.());
+      await answerAlert(t('cancel'));
+      expect(writes(files)).toEqual([]);
+    });
+  });
 
   test('a damaged document with a valid recovery copy: restored only after confirmation, the damaged file kept', async () => {
     const user = userEvent.setup();

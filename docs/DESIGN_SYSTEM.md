@@ -14,6 +14,18 @@ library and editing. The [screen descriptions](#screens) also cover Start,
 the multilingual keyboard and voice settings. Values marked Recommended
 can be refined by an authorized task that keeps D14 and the invariants.
 
+## Android tablets
+
+Use the same tokens in density-independent units and the Android system font.
+Follow system appearance and text scaling. Respect system bars and cutouts
+in both orientations, including full-window editor sheets. Forms can scroll
+when the IME is open. Communication cells and keys stay within a fixed board.
+Only message history and long notice details scroll within their own areas.
+Keep measurement layers, lifted copies, decorative images and inactive empty
+cells out of TalkBack navigation. Retain tap-based Move alongside dragging.
+Launcher resources use the VoxTacta artwork at each density and an adaptive
+icon from API 26.
+
 ## Principles
 
 - The communication grid gets the screen. Application chrome is kept to what

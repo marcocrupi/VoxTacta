@@ -21,6 +21,7 @@ import { AppText } from '../ui/AppText';
 import { Button } from '../ui/Button';
 import { CardGrid } from '../ui/CardGrid';
 import { Notice } from '../ui/Notice';
+import { useSystemBack } from '../ui/useSystemBack';
 import { Screen } from '../ui/Screen';
 import { useTheme } from '../ui/theme';
 import { radius, spacing, typography } from '../ui/tokens';
@@ -126,6 +127,9 @@ export function EditorScreen({
 
   const failed = drop && dropSave.problem ? drop : undefined;
   const source = moving ?? failed?.source;
+  useSystemBack(!source, () => {
+    if (!busy && !open && !dragging && !dropSave.isLocked()) onDone();
+  });
   if (source) {
     return (
       <MoveGrid
@@ -310,6 +314,7 @@ function ModeBanner({
         <AppText
           variant="body"
           accessibilityElementsHidden={!!status}
+          importantForAccessibility={status ? 'no-hide-descendants' : 'auto'}
           style={[{ color: app.onAccent }, status ? styles.hidden : null]}
         >
           {instruction}
@@ -362,6 +367,10 @@ function MoveGrid({
     { source, onCancel: () => dismiss(onCancel) },
   );
   const cards = previewCards(grid, dropped && pending ? attempt : preview);
+
+  useSystemBack(true, () => {
+    if (!busy && !dragging) dismiss(onCancel);
+  });
 
   function submit(draft: MoveDraft, fromDrag = false) {
     if (busy || isLocked()) {

@@ -10,8 +10,8 @@
   <a href="README.de.md" title="Deutsch" aria-label="Deutsch">🇩🇪</a>
 </p>
 
-When speaking is difficult, you can use your iPad’s voice. Tap a card to
-say “I am thirsty” or type a message and have your iPad read it aloud.
+When speaking is difficult, you can use your tablet’s voice. Tap a card to
+say “I am thirsty” or type a message and have your tablet read it aloud.
 
 VoxTacta is a free, open-source app for augmentative and alternative
 communication (AAC). It works offline, with no accounts, ads or paid features.
@@ -26,32 +26,35 @@ communication (AAC). It works offline, with no accounts, ads or paid features.
 - **Make your own cards.** Save letters, words or phrases you use often.
   Add a photo to make a card easier to recognize.
 - **Arrange your grids.** Choose fewer rows and columns for larger cards.
-  Cards stay in place when you turn your iPad.
+  Cards stay in place when you turn your tablet.
 - **Type with large keys.** The letters are in alphabetical order. Hear
   each letter as you type or just the full message when you’re ready.
 - **Choose a language and voice.** Select English, Italian, Spanish, French
-  or German and preview the voices available on your iPad for that language.
+  or German and preview the voices available on your tablet for that language.
 
 ## How to try VoxTacta
 
-**iPad only · iPadOS 15.1 or later**
+**iPadOS 15.1+ · Android tablets with Android 7.0+**
 
-VoxTacta is in development. Only the source code is available for now.
-There’s no public version to install on your iPad yet.
+VoxTacta is in development. There’s no public release yet. To speak
+offline, your tablet needs an installed voice for the selected language
+and region.
 
-On a Mac, you can [try VoxTacta in the iPad simulator](docs/DEVELOPMENT.md).
+Build from source for an [Android tablet](docs/DEVELOPMENT.md#android-tablet)
+or try the [iPad simulator on a Mac](docs/DEVELOPMENT.md).
 
 ## Say your first message
 
 Open **My grids** and choose the starter grid. In English, it’s called
-**Everyday communication**. Tap **I am thirsty** to hear your iPad say
+**Everyday communication**. Tap **I am thirsty** to hear your tablet say
 the phrase.
 
 ## Privacy and data
 
 VoxTacta saves your grids, settings and copies of the photos you choose on
-your iPad. It doesn’t collect usage statistics or sync data to the cloud.
-Your iPad backup may include this data. You can’t export a backup from the app yet.
+your tablet. It doesn’t collect usage statistics or sync data to the cloud.
+Your iPad backup may include this data. On Android, uninstalling the app
+can erase your grids and their local backup. You can’t export a backup yet.
 
 ## User guide
 
@@ -63,7 +66,7 @@ The [VoxTacta user guide](docs/USER_GUIDE.md) shows you how to
 ## Help and contributions
 
 You can [report a problem or suggest an improvement on GitHub](https://github.com/marcocrupi/VoxTacta/issues).
-If something goes wrong, include your iPad model, iPadOS version and what
+If something goes wrong, include your tablet model, OS version and what
 happened. Use made-up examples and leave out personal messages and photos.
 
 To contribute code, see the [developer guide](docs/DEVELOPMENT.md).

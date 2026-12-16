@@ -5,12 +5,16 @@
 From the start screen, choose **My grids** to use cards, **Keyboard** to
 type a message or **Settings** to change the language and voice.
 
+On Android, use **Back** to close the system keyboard or cancel an open
+form. Save first to keep edits. Back also leaves Move, editing or the current
+screen one step at a time.
+
 ## Speak with cards
 
 1. Tap **My grids**. The first time you open VoxTacta, you’ll find a grid
    with six cards in the app’s initial language.
 2. If the app started in English, open **Everyday communication** and tap
-   **I am thirsty**. Your iPad reads the words on the card aloud.
+   **I am thirsty**. Your tablet reads the words on the card aloud.
 3. To repeat the phrase, wait for the voice to finish and tap the card
    again. Tapping a different card interrupts the current phrase and
    reads the new one.
@@ -20,7 +24,7 @@ or tap **Start** to return to the start screen.
 
 ## Type a message
 
-Tap **Keyboard**. By default, your iPad says each letter as you type.
+Tap **Keyboard**. By default, your tablet says each letter as you type.
 To type silently, tap the speaker button before you start. You can still
 use **Read aloud**.
 
@@ -45,7 +49,7 @@ when the app restarts.
 4. Tap **Create**. The new grid opens in editing mode, ready for you to
    add cards.
 
-Cards stay in the same positions when you turn your iPad.
+Cards stay in the same positions when you turn your tablet.
 
 ## Add or edit a card
 
@@ -53,10 +57,11 @@ If you already have a grid, open it and tap **Edit**. Cards stay silent
 while you edit.
 
 1. Tap an empty cell to add a card or tap an existing card to change it.
-2. Enter what you want to say, such as “I need a break”. Your iPad will
+2. Enter what you want to say, such as “I need a break”. Your tablet will
    read the exact words you put on the card.
 3. If a photo helps you recognize the card, tap **Add image** and choose
-   one from Photos. If the card already has a picture, you can choose
+   one from Photos on iPad or the system picker on Android.
+   If the card already has a picture, you can choose
    **Replace image** or **Remove image**.
 4. Tap **Add** for a new card or **Save** for an existing one. To leave
    the card unchanged, tap **Cancel**.
@@ -77,7 +82,7 @@ will change before you let go.
 
 ## Choose a language and voice
 
-The first time you open VoxTacta, it uses your iPad’s main language if
+The first time you open VoxTacta, it uses your tablet’s main language if
 supported. Otherwise, it starts in Italian. In **Settings**, choose English,
 Italian, Spanish, French or German. This changes the controls, keyboard and
 speech. Existing cards keep their original text.
@@ -89,16 +94,21 @@ speech. Existing cards keep their original text.
 
 If your voice becomes unavailable, VoxTacta keeps your choice and tells
 you when it uses another voice for the same language and region. If no
-suitable voice is available, you can add one in your iPad’s Accessibility settings.
+suitable voice is available, check Accessibility settings on iPad or the
+text-to-speech settings on Android. The Android list includes only voices
+the speech engine reports as installed and usable offline for the selected
+region. Some devices show technical names. Use **Listen** to compare them.
 
 ## Data and backups
 
-VoxTacta saves grids, settings and copies of card images on your iPad.
-Photos may need a connection to fetch a picture when you choose it. Once
+VoxTacta saves grids, settings and copies of card images on your tablet.
+The system picker may need a connection to fetch a picture when you choose it. Once
 you save the card, you can use it offline.
 
 VoxTacta doesn’t sync data to the cloud. Regular iPad backups may include
-app data. You can’t export a backup from VoxTacta yet.
+app data. On Android, keep the app installed to retain your local library.
+Deleting the app or clearing its storage can erase your grids and recovery copy.
+You can’t export a backup from VoxTacta yet.
 
 If the grid file is missing or damaged, you may see **Restore backup**.
 Confirming restores a local copy of your grids and settings. **The copy

@@ -417,6 +417,7 @@ export function CardGrid({
             key={`empty-${coordinate(frame.row, frame.column)}`}
             testID={testID && `${testID}-empty-${frame.row}-${frame.column}`}
             accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
             style={[
               styles.emptyCell,
               { borderColor: colors.card.emptyBorder },
@@ -430,6 +431,7 @@ export function CardGrid({
           <View
             pointerEvents="none"
             accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
             style={[
               frameStyle(
                 geometry.cells[floating.row * columns + floating.column],
@@ -445,6 +447,7 @@ export function CardGrid({
             testID={testID && `${testID}-lifted`}
             pointerEvents="none"
             accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
             style={[
               frameStyle(lifted.origin),
               { transform: lifted.offset.getTranslateTransform() },

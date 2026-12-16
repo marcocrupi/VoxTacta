@@ -158,7 +158,8 @@ before publication (DI-9). M4A enforces new image limits on import.
 
 ## Storage location
 
-Implemented in M2A:
+On iPad the library uses Application Support. Android uses the same layout
+under private `filesDir/VoxTacta/`.
 
 ```text
 <Application Support>/VoxTacta/
@@ -176,10 +177,10 @@ Implemented in M2A:
   names that no document can reference.
 - Evidence files are never read as documents, overwritten or deleted by
   VoxTacta (P-16). Removing them has no user interface in M2A.
-- Application Support is part of OS device backups, and VoxTacta does not set
+- On iPad, Application Support is part of OS device backups, and VoxTacta does not set
   the exclude-from-backup flag (D19). Whether a restored backup behaves as
   expected is Unverified.
-- Files use the default data protection class and are created with owner-only
+- iPad files use the default data protection class and are created with owner-only
   permissions. VoxTacta has no background work (D7) that would need to read
   them while the device is locked; how a locked device affects reading is
   Unverified.
@@ -340,9 +341,30 @@ again, anything else `RECOVERY_REQUIRED`. The recovery document is written as a
 copy before the atomic replacement, rather than through the backup option of a
 replace call (Approved, PO DSF).
 
+### Android file operations
+
+Kotlin uses a private directory and one process-wide writer. A missing path
+requires ENOENT. A failed listing, unexpected file type, symbolic link or
+failed read cannot establish absence. Strict UTF-8 decoding distinguishes
+invalid data from read failure. The 64 MiB read cap and 16 MiB document
+limit apply on both platforms.
+
+Write an exclusive temporary in the same directory, sync its descriptor,
+close, rename atomically and fsync the containing directory. Sync the parent
+of the library directory when preparing it. EIO during rename or failure to
+confirm the replacement sets a process-wide pending barrier. Both reads stay
+unavailable until the directory sync succeeds. The shared store performs the
+same [reconciliation](#reconciliation) as on iPad.
+
+To preserve evidence or publish an immutable image, reserve the destination
+with exclusive creation and atomically replace only that reservation.
+A pre-rename crash can leave an empty reservation and the original source.
+An uncertain rename never triggers deletion of the destination. An image is
+referenced only after both directory syncs succeed.
+
 ### Native write
 
-VoxStorage replaces a document in these steps, each on the storage queue:
+On iPad, VoxStorage replaces a document in these steps, each on the storage queue:
 
 | Step              | What happens                                                                                           | A failure is                     |
 | ----------------- | ------------------------------------------------------------------------------------------------------ | -------------------------------- |
@@ -446,7 +468,14 @@ collection (M4A).
 
 Implemented in M4A under D15. The limits below apply to new imports only.
 
-- The card editor opens Photos, which supplies a temporary file representation.
+- Android opens one image through `ACTION_OPEN_DOCUMENT`. Read only the
+  returned content URI, with no persistent grant or broad media permission.
+  Provider work times out after 60 seconds. Decode locally with ImageDecoder
+  from API 28, or sampled BitmapFactory with JPEG EXIF orientation on older
+  versions. Format support, including HEIF, depends on the system decoder.
+  Render new sRGB pixels and publish PNG for alpha or JPEG at quality 88.
+  Apply the same input, pixel and output bounds below.
+- On iPad, the card editor opens Photos, which supplies a temporary file representation.
   The unused native Files path still opens one file in place with a
   coordinated read and releases any security scope. The
   provider may retrieve a remote original. VoxTacta issues no network request,
@@ -463,7 +492,7 @@ Implemented in M4A under D15. The limits below apply to new imports only.
   reports alpha (even if all pixels are opaque), otherwise JPEG at quality
   0.88. Reject output above 12 MiB (room for a 1600-square RGBA bitmap and
   encoding overhead). No claim of a fixed OS decoder working set.
-- Write a private temporary file in `images/`, flush and close, rename with
+- On iPad, write a private temporary file in `images/`, flush and close, rename with
   `RENAME_EXCL`, flush the image directory and library root. A collision with
   either extension or any unconfirmed step grants no reference. Only a
   completed import from this store may enter a new draft association (P-11).

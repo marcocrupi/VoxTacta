@@ -16,6 +16,11 @@ milestone at delivery. Later milestones can supersede earlier behavior.
 | [Card positions](#m3a-move-and-reorder-cards) | Tap or drag to move a card or insert it at an occupied cell. | Review the revised interaction and verify on iPad. |
 | [Keyboard and settings](#m5-settings) | Start screen, spoken letters and messages, five languages, named voices and previews. | Verify the current voice controls, offline audio and assistive input on iPad. |
 
+The Android tablet port shares these workflows and adds Kotlin speech and
+storage modules. [Android checks](TESTING.md#android-tablets) cover standalone
+Release on tablet emulators. Physical Android checks and distribution remain
+separate. Historical platform exclusions below describe earlier milestones.
+
 [Further editing](#m3-editing) needs separate decisions. [Final
 qualification](#m6-qualification) is open. Manual backup and restore through
 file providers follow the MVP. The local recovery copy is already part of

@@ -3,7 +3,15 @@
  */
 
 import type { ReactNode } from 'react';
-import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from './AppText';
 import { useTheme } from './theme';
 import { radius, spacing } from './tokens';
@@ -49,6 +57,11 @@ export function Sheet({
   actions,
 }: SheetProps) {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  // Android modals have a full edge-to-edge window, including the navigation
+  // area. The iPad form sheet manages its own safe area and keyboard insets.
+  const android = Platform.OS === 'android';
+  const Frame = android ? KeyboardAvoidingView : View;
   return (
     <Modal
       visible
@@ -57,8 +70,19 @@ export function Sheet({
       supportedOrientations={[...ORIENTATIONS]}
       onRequestClose={onRequestClose}
     >
-      <View style={[styles.sheet, { backgroundColor: colors.app.background }]}>
+      <Frame
+        {...(android ? { behavior: 'padding' as const } : {})}
+        style={[styles.sheet, { backgroundColor: colors.app.background }]}
+      >
         <ScrollView
+          style={
+            android && {
+              marginTop: insets.top,
+              marginBottom: insets.bottom,
+              marginLeft: insets.left,
+              marginRight: insets.right,
+            }
+          }
           contentContainerStyle={[
             styles.content,
             separateActions && styles.fill,
@@ -96,7 +120,7 @@ export function Sheet({
             {actions}
           </View>
         </ScrollView>
-      </View>
+      </Frame>
     </Modal>
   );
 }

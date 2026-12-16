@@ -1,8 +1,8 @@
 # Product
 
-VoxTacta is a free, open-source AAC app for iPad. A person can tap a
+VoxTacta is a free, open-source AAC app for iPad and Android tablets. A person can tap a
 saved card to speak its label or type a new message and choose **Read aloud**.
-Both use the iPad’s voices. Communication works offline without an account.
+Both use installed offline voices. Communication works offline without an account.
 
 ## Current implementation
 
@@ -96,6 +96,10 @@ Authorities cited:
 - **PO voice selection** (2026-12-15) revises the voice controls and preview
   behavior in D12. Named voice identifiers are stored in schema v3.
 
+- **PO Android tablet port** (2026-12-16) extends the current communication,
+  editing, preferences, speech and recovery workflows to Android tablets.
+  The iPad native implementation and physical qualification gates remain in place.
+
 Recommendations attached to open decisions come from the Phase 00D exploration.
 They are not approved.
 
@@ -130,7 +134,7 @@ backup and restore after the MVP.
   ends a voice preview (D12). There is no in-app hold or dwell delay (D9).
 - There is no VoxTacta cloud synchronization, account or authentication
   (AGENTS.md, D19).
-- Android and smartphones are out of scope (AGENTS.md).
+- Smartphones are out of scope (AGENTS.md).
 
 ### Not decided
 
@@ -388,7 +392,7 @@ follow-ups have no authority yet: only the PO can decide them.
   then highest quality with identifier as tie-breaker. If unavailable, warn
   and use automatic selection in the same locale for now. Recheck each request
   and keep the original preference. Never use another locale or remote voice.
-  A missing voice produces a localized error with Accessibility guidance.
+  A missing voice produces localized guidance for Accessibility on iPad or text-to-speech settings on Android.
 - Default rate. Physical offline availability and audible results require
   device qualification. A voice listing alone cannot establish them.
 
@@ -411,7 +415,7 @@ follow-ups have no authority yet: only the PO can decide them.
 - **Status:** Approved. **Authority:** PO DSF; revised by PO DSF.1 on
   2026-12-11.
 - **Contract:**
-  - Portrait, landscape and supported iPad multitasking windows.
+  - Portrait, landscape and resizable tablet windows.
   - Light and dark appearances; the system appearance is followed by default.
   - Apple system typography with Dynamic Type.
   - Every cell of a grid stays visible within the available content area, in
@@ -465,7 +469,7 @@ follow-ups have no authority yet: only the PO can decide them.
 - Every card has a required spoken label and may have one image. Add,
   replace or remove it in the card editor. The PO card editor update
   supersedes the M4A source choice. Adding and replacing open Photos
-  directly without broad library access. No camera, search, catalog or
+  on iPad or the system image selector on Android without broad library access. No camera, search, catalog or
   generation.
 - Show the image above the label and preserve the complete spoken label,
   fixed coordinates and text-only behavior. Missing images must leave the
@@ -499,7 +503,7 @@ follow-ups have no authority yet: only the PO can decide them.
 - **Done in M2A (PO M2A):** VoxStorage, its Codegen configuration and its
   membership in the native project and the unit test target
   ([ARCHITECTURE.md](ARCHITECTURE.md#voxstorage-implemented-in-m2a)).
-- **Current integration:** VoxStorage also imports and normalizes images.
+- **Current integration:** Both platforms implement the same Codegen specifications. VoxStorage also imports and normalizes images.
   The app declares all five languages and supplies the primary device
   language at launch. VoxSpeech supports voice discovery, status, silent
   preparation, previews and communication (D12, D13, D15).
@@ -522,7 +526,9 @@ follow-ups have no authority yet: only the PO can decide them.
 ### D19: Device backups and cloud
 
 - **Status:** Approved. **Authority:** PO 00D.1.
-- **Contract:** normal OS-managed device backups, including iCloud, are
-  allowed; VoxTacta does not exclude its data from them. There is no VoxTacta
+- **Contract:** normal OS-managed iPad backups, including iCloud, are
+  allowed. The iPad app does not exclude its data from them. The Android
+  project retains its existing `allowBackup="false"` setting. Do not rely on
+  device transfer or a cloud backup to recover an Android library. There is no VoxTacta
   cloud synchronization and no authentication.
 - **Open:** none.

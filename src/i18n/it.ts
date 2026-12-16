@@ -4,7 +4,11 @@
  * @format
  */
 
+import { Platform } from 'react-native';
 import type { Strings } from './strings';
+
+const device = Platform.OS === 'android' ? 'tablet' : 'iPad';
+
 
 function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
@@ -46,7 +50,9 @@ export const it: Strings = {
   backspaceHint: 'Cancella solo l’ultimo carattere.',
 
   speechErrorNoVoice:
-    'Nessuna voce italiana disponibile su questo iPad. Puoi aggiungerne una nelle impostazioni di Accessibilità.',
+    Platform.OS === 'android'
+      ? 'Nessuna voce italiana offline disponibile. Controlla la sintesi vocale nelle impostazioni del tablet.'
+      : 'Nessuna voce italiana disponibile su questo iPad. Puoi aggiungerne una nelle impostazioni di Accessibilità.',
   speechErrorAudio:
     "L'audio non è disponibile in questo momento. Riprova tra poco.",
   speechErrorGeneric:
@@ -55,7 +61,7 @@ export const it: Strings = {
   libraryLoading: 'Apertura delle griglie…',
   starterFailedTitle: 'Impossibile preparare le griglie',
   starterFailedBody:
-    'Non è stato possibile salvare la prima griglia su questo iPad. Controlla lo spazio disponibile e riprova.',
+    `Non è stato possibile salvare la prima griglia su questo ${device}. Controlla lo spazio disponibile e riprova.`,
   recoveryTitle: 'Le griglie non possono essere aperte',
   draftConflict:
     'Le griglie salvate sono cambiate. Puoi riprovare la verifica o aprire le griglie senza applicare la modifica.',
@@ -73,9 +79,9 @@ export const it: Strings = {
   recoveryBodyPolicy:
     'VoxTacta non cancella e non sostituisce dati senza la tua conferma.',
   recoveryBodyMissingWithData:
-    "L'elenco delle griglie non è stato trovato, ma su questo iPad ci sono altri dati di VoxTacta. Per proteggerli non è stata creata nessuna griglia.",
+    `L'elenco delle griglie non è stato trovato, ma su questo ${device} ci sono altri dati di VoxTacta. Per proteggerli non è stata creata nessuna griglia.`,
   recoveryBodyMissingUnknown:
-    'Non è stato possibile controllare i dati salvati su questo iPad. Per proteggerli non è stata creata nessuna griglia.',
+    `Non è stato possibile controllare i dati salvati su questo ${device}. Per proteggerli non è stata creata nessuna griglia.`,
   recoveryBodyUnconfirmedChange:
     "Non è stato possibile verificare l'ultima modifica: potrebbe non essere stata salvata.",
   recoveryBodyCanRestore: 'È disponibile una copia di sicurezza valida.',
@@ -86,7 +92,7 @@ export const it: Strings = {
   restoreAction: 'Ripristina la copia di sicurezza',
   restoreConfirmTitle: 'Ripristinare la copia di sicurezza?',
   restoreConfirmBody:
-    "Le griglie e le impostazioni torneranno all'ultima copia di sicurezza valida: le modifiche successive potrebbero non esserci. I dati attuali restano conservati su questo iPad.",
+    `Le griglie e le impostazioni torneranno all'ultima copia di sicurezza valida: le modifiche successive potrebbero non esserci. I dati attuali restano conservati su questo ${device}.`,
   restoreConfirmAction: 'Ripristina',
   restoreInProgress: 'Ripristino in corso…',
   restoreUnconfirmed:
@@ -117,7 +123,7 @@ export const it: Strings = {
   deleteGridName: name => `Elimina ${name}`,
   deleteGridTitle: name => `Eliminare «${name}»?`,
   deleteGridBody:
-    "La griglia e tutte le sue carte verranno eliminate da questo iPad. L'operazione non può essere annullata.",
+    `La griglia e tutte le sue carte verranno eliminate da questo ${device}. L'operazione non può essere annullata.`,
   cancel: 'Annulla',
 
   newGridTitle: 'Nuova griglia',
@@ -175,7 +181,8 @@ export const it: Strings = {
   cardActions: 'Altre azioni',
   imageAdd: 'Aggiungi immagine',
   imageReplace: 'Sostituisci immagine',
-  imagePickerHint: 'Apre Foto.',
+  imagePickerHint:
+    Platform.OS === 'android' ? 'Apre il selettore di immagini.' : 'Apre Foto.',
   imageRemove: 'Rimuovi immagine',
   imagePreview: 'Anteprima della carta',
   imageMissing: 'Immagine non disponibile',
