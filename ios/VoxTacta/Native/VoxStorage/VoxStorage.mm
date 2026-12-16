@@ -29,6 +29,31 @@
   return NO;
 }
 
+- (void)lastExport:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
+{
+  [VoxStorageNative lastExport:^(NSDictionary *result) { resolve(result); }];
+}
+
+- (void)exportBackup:(NSString *)text metadata:(NSString *)metadata assets:(NSString *)assets resolve:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
+{
+  [VoxStorageNative exportBackup:text metadata:metadata assets:assets completion:^(NSDictionary *result) { resolve(result); }];
+}
+
+- (void)openBackup:(NSString *)token assets:(NSString *)assets resolve:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
+{
+  [VoxStorageNative openBackup:token assets:assets completion:^(NSDictionary *result) { resolve(result); }];
+}
+
+- (void)installBackup:(NSString *)token assets:(NSString *)assets targets:(NSString *)targets resolve:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
+{
+  [VoxStorageNative installBackup:token assets:assets targets:targets completion:^(NSDictionary *result) { resolve(result); }];
+}
+
+- (void)discardBackup:(NSString *)token resolve:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
+{
+  [VoxStorageNative discardBackup:token completion:^(NSDictionary *result) { resolve(result); }];
+}
+
 - (void)readDocuments:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
 {
   [VoxStorageNative readDocuments:^(NSDictionary *result) {

@@ -19,6 +19,14 @@
  * @format
  */
 
+import {
+  assets,
+  metadata,
+  remapImages,
+  validateBackup,
+  type BackupPreview,
+  type BackupResult,
+} from './backup';
 import type {
   DocumentReads,
   ImageImport,
@@ -56,6 +64,7 @@ import {
 
 /** What the store is doing with a ready library. */
 export type StoreActivity =
+  | 'backup'
   | 'idle'
   /** Writing a change. */
   | 'saving'
@@ -140,7 +149,11 @@ type RestoreCheck = {
 type Durable = { readonly document: LibraryDocument; readonly text: string };
 
 /** What the recovery file is known to hold. */
-type RecoveryFile = { readonly state: FileState; readonly text: string | null };
+type RecoveryFile = {
+  readonly state: FileState;
+  readonly text: string | null;
+  readonly sha256?: string;
+};
 
 const NOT_SAVED = {
   writeFailed: { status: 'notSaved', reason: 'writeFailed' },
@@ -151,6 +164,14 @@ const NOT_SAVED = {
 
 function textOf(file: ClassifiedFile): string | null {
   return file.state === 'VALID' ? file.text : null;
+}
+
+function recoveryFile(file: ClassifiedFile): RecoveryFile {
+  return {
+    state: file.state,
+    text: file.state === 'CORRUPT' ? file.text : textOf(file),
+    sha256: file.state === 'CORRUPT' ? file.sha256 : undefined,
+  };
 }
 
 export class LibraryStore {
@@ -164,6 +185,12 @@ export class LibraryStore {
   private recovery: RecoveryFile = { state: 'MISSING', text: null };
   /** A reconciliation is in progress: changes are refused. */
   private reconciling = false;
+  private backingUp = false;
+  private staged: {
+    token: string;
+    before: Durable;
+    backup: NonNullable<ReturnType<typeof validateBackup>>;
+  } | null = null;
   private moving = false;
   /** Grows with every unknown outcome; older pending changes are refused. */
   private epoch = 0;
@@ -351,6 +378,183 @@ export class LibraryStore {
     return 'unconfirmed';
   }
 
+  lastExport() {
+    return this.files.lastExport();
+  }
+
+  // The synchronous guard covers double activation before the next render.
+  // An older queued edit must finish first and invalidates the request.
+  private beginBackup(): Durable | null {
+    if (
+      this.backingUp ||
+      this.snapshot.status !== 'ready' ||
+      this.snapshot.activity !== 'idle' ||
+      !this.durable
+    )
+      return null;
+    this.backingUp = true;
+    this.setActivity('backup');
+    return this.durable;
+  }
+
+  private async endBackup(before: Durable, token?: string) {
+    if (token) await this.files.discardBackup(token).catch(() => {});
+    // Keep edits locked through cleanup. Even a cancelled picker or failed
+    // install can leave the original in-memory library out of date.
+    if (this.durable === before) await this.checkBackupState(before, 'close');
+    this.backingUp = false;
+    this.setActivity('idle');
+  }
+
+  private async checkBackupState(
+    before: Durable,
+    phase: 'export' | 'restore' | 'close',
+  ) {
+    if (before !== this.durable || this.snapshot.status !== 'ready')
+      return false;
+    const reads = await this.readDocuments();
+    const current = classifyDocument(reads.current);
+    const recovery = classifyDocument(reads.recovery);
+    const observed = recoveryFile(recovery);
+    if (
+      textOf(current) === before.text &&
+      observed.state === this.recovery.state &&
+      observed.text === this.recovery.text &&
+      observed.sha256 === this.recovery.sha256
+    ) {
+      // Invalid UTF-8 has no comparable bytes on the bridge. Only export
+      // reads current alone. Reload on exit, never grant restore consent.
+      if (
+        observed.state === 'CORRUPT' &&
+        observed.text === null &&
+        observed.sha256 === undefined
+      ) {
+        if (phase === 'close') await this.settleLoad(current, recovery, null);
+        return phase === 'export';
+      }
+      return true;
+    }
+    // Once the disk disagrees, even an ordinary later edit must not use
+    // the old snapshot. Retry reopens through the normal loading rules.
+    if (
+      current.state === 'UNSUPPORTED_VERSION' ||
+      recovery.state === 'UNSUPPORTED_VERSION'
+    ) {
+      await this.settleLoad(current, recovery, null);
+    } else {
+      this.requireRecovery(current.state, recovery.state, null, 'load');
+    }
+    return false;
+  }
+
+  async exportBackup(): Promise<BackupResult> {
+    const before = this.beginBackup();
+    if (!before) return 'failed';
+    return this.enqueue(async (): Promise<BackupResult> => {
+      try {
+        if (
+          !(await this.checkBackupState(before, 'export')) ||
+          !validateDocument(before.document).ok
+        )
+          return 'failed';
+        const doc = before.document;
+        return await this.files.exportBackup(
+          serializeDocument(doc),
+          JSON.stringify(metadata(doc, new Date().toISOString())),
+          assets(doc),
+        );
+      } catch {
+        return 'failed';
+      } finally {
+        await this.endBackup(before);
+      }
+    });
+  }
+
+  async previewBackup(): Promise<BackupPreview | 'cancelled' | 'failed'> {
+    const before = this.beginBackup();
+    if (!before) return 'failed';
+    return this.enqueue(
+      async (): Promise<BackupPreview | 'cancelled' | 'failed'> => {
+        const token = this.newIdentifier();
+        try {
+          if (
+            !isIdentifier(token) ||
+            !(await this.checkBackupState(before, 'restore'))
+          )
+            return 'failed';
+          const selected = await this.files.openBackup(
+            token,
+            assets(before.document),
+          );
+          if (selected.status !== 'staged') return selected.status;
+          const backup = validateBackup(selected);
+          if (!backup) return 'failed';
+          this.staged = { before, token, backup };
+          return backup.preview;
+        } catch {
+          return 'failed';
+        } finally {
+          if (!this.staged) await this.endBackup(before, token);
+        }
+      },
+    );
+  }
+
+  async finishBackup(
+    preview: BackupPreview,
+    confirmed: boolean,
+  ): Promise<BackupResult> {
+    const staged = this.staged;
+    if (!staged || staged.backup.preview !== preview) return 'failed';
+    this.staged = null;
+    const { before, token, backup } = staged;
+    return this.enqueue(async (): Promise<BackupResult> => {
+      try {
+        if (!confirmed) return 'cancelled';
+        if (!(await this.checkBackupState(before, 'restore'))) return 'failed';
+        const reserved = new Set(this.images.keys());
+        if (this.recovery.state === 'VALID' && this.recovery.text) {
+          const recovery = classifyDocument({
+            kind: 'text',
+            text: this.recovery.text,
+          });
+          if (recovery.state !== 'VALID') return 'failed';
+          recovery.document.images.forEach(a => reserved.add(a.id));
+        }
+        const mapped = remapImages(
+          backup.document,
+          backup.hashes,
+          reserved,
+          () => this.newIdentifier(),
+        );
+        if (
+          !mapped ||
+          !(await this.files
+            .installBackup(token, assets(before.document), mapped.targets)
+            .catch(() => false))
+        )
+          return 'failed';
+        // Publishing many images can take time. Recheck both identities
+        // inside the same store job just before entering the commit protocol.
+        if (!(await this.checkBackupState(before, 'restore'))) return 'failed';
+        const text = serializeDocument(mapped.document);
+        if (text === before.text) return 'restored';
+        const result = await this.commit(before, {
+          document: mapped.document,
+          text,
+        });
+        if (result.status === 'saved') return 'restored';
+        return result.status === 'notSaved' &&
+          result.reason === 'recoveryRequired'
+          ? 'unconfirmed'
+          : 'failed';
+      } finally {
+        await this.endBackup(before, token);
+      }
+    });
+  }
+
   updateSettings(change: Partial<Preferences>): Promise<MutationOutcome> {
     const submitted = { ...change };
     return this.mutate(() => {
@@ -385,6 +589,7 @@ export class LibraryStore {
   }
 
   importImage(source: ImageSource): Promise<ImageImport> {
+    if (this.backingUp) return Promise.resolve({ kind: 'failed' });
     const before = this.snapshot;
     return this.enqueue(async (): Promise<ImageImport> => {
       if (
@@ -398,7 +603,7 @@ export class LibraryStore {
       if (
         !isIdentifier(id) ||
         this.images.has(id) ||
-        this.recovery.text?.includes(id)
+        (this.recovery.state === 'VALID' && this.recovery.text?.includes(id))
       ) {
         return { kind: 'failed' };
       }
@@ -491,6 +696,7 @@ export class LibraryStore {
   }
 
   private setActivity(activity: StoreActivity): void {
+    if (this.backingUp && activity === 'idle') activity = 'backup';
     if (
       this.snapshot.status === 'ready' &&
       this.snapshot.activity !== activity
@@ -569,7 +775,7 @@ export class LibraryStore {
         if (current.state === 'VALID') {
           this.becomeReady(
             { document: current.document, text: current.text },
-            { state: recovery.state, text: textOf(recovery) },
+            recoveryFile(recovery),
           );
         }
         return;
@@ -608,7 +814,7 @@ export class LibraryStore {
     this.publish({
       status: 'ready',
       document: durable.document,
-      activity: 'idle',
+      activity: this.backingUp ? 'backup' : 'idle',
       ...(resumeDraft && { resumeDraft: true }),
     });
   }
@@ -712,6 +918,7 @@ export class LibraryStore {
     if (this.snapshot.status === 'recoveryRequired') {
       return Promise.resolve(NOT_SAVED.recoveryRequired);
     }
+    if (this.backingUp) return Promise.resolve(NOT_SAVED.blocked);
     if (this.reconciling || this.snapshot.status !== 'ready') {
       return Promise.resolve(NOT_SAVED.blocked);
     }
@@ -840,7 +1047,7 @@ export class LibraryStore {
         if (recoveryExpected) {
           this.becomeReady(
             before,
-            { state: recovery.state, text: recoveryText },
+            recoveryFile(recovery),
             !!this.interrupted,
           );
           return NOT_SAVED.unchanged;

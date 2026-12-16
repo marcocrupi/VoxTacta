@@ -1,3 +1,4 @@
+import CryptoKit
 import Darwin
 import Foundation
 import ImageIO
@@ -39,6 +40,8 @@ enum VoxStorageRead: Equatable {
   case unreadable(String)
   /// Read, but not UTF-8.
   case notText(byteCount: Int)
+  /// Raw-byte identity and a NUL-free copy for the bounded JSON scan only.
+  case nulText(scanText: String, sha256: String)
   /// Its complete content, exactly as stored.
   case text(String)
 }
@@ -162,8 +165,14 @@ final class VoxStorageEngine {
         return .unreadable("EFBIG")
       }
     }
-    // Strict: any invalid sequence makes the file not text. Nothing is
-    // repaired or removed, a byte order mark included.
+    // Hash the original buffer before conversion. JSI truncates NSString at
+    // NUL. U+0001 is also illegal in JSON and keeps all scan budgets intact.
+    var digest: String?
+    if bytes.contains(0) {
+      digest = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+      for i in bytes.indices where bytes[i] == 0 { bytes[i] = 1 }
+    }
+    // Both ASCII bytes are single scalars. Invalid UTF-8 still fails strictly.
     var iterator = bytes.makeIterator()
     var decoder = UTF8()
     decoding: while true {
@@ -173,7 +182,9 @@ final class VoxStorageEngine {
       case .error: return .notText(byteCount: bytes.count)
       }
     }
-    return .text(String(decoding: bytes, as: UTF8.self))
+    let text = String(decoding: bytes, as: UTF8.self)
+    if let digest { return .nulText(scanText: text, sha256: digest) }
+    return .text(text)
   }
 
   // MARK: Writing
@@ -321,7 +332,7 @@ final class VoxStorageEngine {
 
   private static let imageByteLimit = 32 * 1024 * 1024
 
-  private static func imageID(_ id: String) -> Bool {
+  static func imageID(_ id: String) -> Bool {
     isIdentifier(id) && id[id.index(id.startIndex, offsetBy: 14)] == "4"
       && "89ab".contains(id[id.index(id.startIndex, offsetBy: 19)])
   }
@@ -384,7 +395,7 @@ final class VoxStorageEngine {
     return ImageAsset(mediaType: alpha ? "image/png" : "image/jpeg", width: image.width, height: image.height)
   }
 
-  private func publishImage(_ data: Data, id: String, suffix: String) -> Bool {
+  func publishImage(_ data: Data, id: String, suffix: String) -> Bool {
     do {
       try FileManager.default.createDirectory(at: imagesDirectory, withIntermediateDirectories: true)
     } catch { return false }

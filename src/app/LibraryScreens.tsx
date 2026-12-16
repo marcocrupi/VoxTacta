@@ -78,6 +78,8 @@ function Sections({ settings }: { settings: Preferences }) {
   // A failed write must never turn letter speech back on by itself.
   const [sessionMute, setSessionMute] = useState(false);
   const goToStart = () => {
+    const state = store.getSnapshot();
+    if (state.status === 'ready' && state.activity === 'backup') return;
     if (!locked.current) {
       setSaveError(false);
       setSection('start');
@@ -133,6 +135,19 @@ function Sections({ settings }: { settings: Preferences }) {
   if (section === 'settings') {
     if (snapshot.status === 'loading')
       return <LoadingScreen onStart={goToStart} />;
+    if (
+      snapshot.status === 'recoveryRequired' &&
+      snapshot.problem.cause === 'reconciliation' &&
+      !draft
+    ) {
+      return (
+        <LibraryProblemScreen
+          snapshot={snapshot}
+          draft={null}
+          onStart={goToStart}
+        />
+      );
+    }
     if (!available)
       return (
         <Screen>

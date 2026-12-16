@@ -527,6 +527,59 @@ Implemented in M4A:
 - A failed deletion is retried at the next launch. Collection never changes a
   document.
 
+## Portable backup format 1
+
+A `.voxtacta` archive is a deliberately restricted
+[ZIP32](https://pkware.cachefly.net/webdocs/casestudies/APPNOTE.TXT).
+In order, write `library.json`, an empty `images/` entry, one file per
+asset in document order (`images/<id>.jpg` or `.png`), then `manifest.json`.
+No recovery, evidence, temporary files, export history, keyboard message,
+absolute paths or unrelated assets. Text is UTF-8 without BOM. Export the
+canonical v3 serialization after in-memory migration. Fail if it cannot fit.
+
+- Use STORE, version fields 20, zero flags, DOS date 1980-01-01 at midnight,
+  exact CRC32, lengths, ASCII names and offsets. Disk and attribute fields
+  are zero. No other records, extras, comments or trailing bytes. Compare
+  regenerated local headers, central directory and end record exactly.
+  Reject duplicates, alternate paths, links, compression, encryption and ZIP64.
+  Repacking with a general archive utility can invalidate the file.
+- Manifest fields in compact JSON order are `formatVersion` (1),
+  `schemaVersion` (3), `createdAt` (UTC ISO string with milliseconds),
+  `grids`, `cards`, `images` (unique assets), `platform` (ios or android),
+  `appVersion` (native dotted numeric string) and `sha256` (lowercase
+  hex digests of the document followed by each image in order). Regenerate
+  both JSON texts to reject ambiguous or additional fields. Integrity
+  checks cannot establish who made the file.
+- Bound archive bytes to 1 GiB, manifest to 1 MiB and images to 8,192
+  entries of at most 12 MiB each. These transfer limits bound staging,
+  directory memory and decoder work independently of library size.
+  Check type, decode and compare dimensions within 1600 px per axis.
+  Read one entry at a time. Require free space for staged data, another
+  copy of the imported images and 40 MiB for two documents and overhead.
+  Space can change, so still handle every write failure.
+
+### Replacement
+
+Only an idle ready store can begin. Lock edits and other transfers until
+completion or cancellation. Check both document identities and the current
+assets. Stage by ordinal in private temporary storage. Reject a missing
+current asset because the previous library would be incomplete. Preview
+only a fully validated archive. Consume the matching preview once.
+Cancellation discards the workspace. A subsequent process can remove
+abandoned workspaces on the next transfer.
+
+After confirmation, recheck both documents and current images. Assign
+fresh image UUIDs and remap every shared reference consistently. Recheck
+each staged digest before exclusive publication. A changed document
+blocks the commit. Only after all images are durable, use the ordinary
+[commit protocol](#commit-protocol), including its final identity check
+before writing, damaged evidence, recovery-first order and uncertain-write
+reconciliation. Retry never replays the transfer. An identical document
+needs no write. A crash can leave unreferenced images for safe startup
+collection. The previous document and its images remain protected until
+another successful change rotates recovery. This is not a permanent archive
+or an undo command.
+
 ## Migrations
 
 Versioned schemas and explicit migrations are Approved (P-2). The implementation follows these rules.
@@ -564,8 +617,8 @@ Not guaranteed by the design:
   cached writes, so it shows the ordering of the steps, not their
   durability. Claims are limited to what is tested.
 - Both documents damaged at once, or faulty storage hardware.
-- **Deleting the app:** iPadOS deletes its data. Only device backups remain
-  (D19).
+- **Deleting the app:** iPadOS deletes its data. Preserve an external export (D16)
+  or use an available device backup (D19).
 - **Concurrent writers:** one store runs per app process, and the app declares
   a single scene (`UIApplicationSupportsMultipleScenes` is false). Supporting
   multiple windows would require revisiting this.

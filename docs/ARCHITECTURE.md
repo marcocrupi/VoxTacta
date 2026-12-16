@@ -44,7 +44,7 @@ the implementation. Recommendations are identified separately.
 | `speech` | Apply speech policy, handle events and coordinate requests through `Speaker`. | Active request, message continuation, failure and voice fallback. |
 | `communicate` | Present a grid or a keyboard, request speech and show feedback. | Local layout and keyboard panel. |
 | `editor` | Manage grids and cards, import images and position cards within one grid. | Open form, draft, move selection and drag preview. |
-| `settings` | Show language and voice controls, request voice previews. | Voice inventory, availability and preview selection. |
+| `settings` | Show language and voice controls, request voice previews. | Voice inventory, availability, preview selection and backup confirmation. |
 | `ui` | Provide tokens, controls, grid geometry and label sizing. | Presentation state such as measured sizes. |
 | `i18n` | Look up typed interface strings in five catalogs. | No durable state. |
 | `preferences.ts` | Define shared types, defaults, locale mappings and legacy voice handling. | None. |
@@ -95,7 +95,7 @@ a recommendation for ESLint.
   through `LibraryContext.tsx`. Only the store changes it, and only after
   successful persistence ([INVARIANTS.md](INVARIANTS.md#persistence-p), P-5).
   Its snapshot is `loading`, `ready` (with the document and an activity:
-  idle, saving or checking a save), `starterFailed`, `recoveryRequired` or
+  idle, backing up, saving or checking a save), `starterFailed`, `recoveryRequired` or
   `unsupported`. Every command returns an outcome (saved, rejected or not
   saved with its reason) that the screen that sent it reports.
 - **Playback state:** the speech controller in `speech`, read the same way.
@@ -364,8 +364,9 @@ Provider input uses bounded reads without querying file timestamps.
   [DATA_MODEL.md](DATA_MODEL.md#native-write). The JavaScript adapter
   (`nativeLibraryFiles.ts`) checks every payload, maps anything unexpected to
   the conservative result (unreadable, unknown, a failed listing), and treats
-  a call that does not answer within 30 seconds the same way. Without the
-  native module (as in Jest), reads are unreadable and every write fails.
+  an ordinary document call that does not answer within 30 seconds the
+  same way. Without the native module (as in Jest), reads are unreadable
+  and every write fails.
 - **Logs:** subsystem `it.marcocrupi.voxtacta`, category `VoxStorage`: the
   operation, the document kind, the result, the failing step with its system
   error name (for example `write current unknown rename EIO`) and sizes,
@@ -376,6 +377,38 @@ Provider input uses bounded reads without querying file timestamps.
   ([TESTING.md](TESTING.md#storage-fault-injection-debug-only)). The code is
   compiled only under `DEBUG`, so a Release build contains neither the hook
   nor the variable's name.
+
+### Portable files in VoxStorage
+
+The [backup format](DATA_MODEL.md#portable-backup-format-1) stays inside
+LibraryFiles. The store serializes the ready document and validates the
+staged document, manifest and independently measured image inventory.
+Only JSON, asset descriptors, digests and opaque workspace IDs cross the
+bridge. Swift and Kotlin handle bounded ZIP I/O, image decoding, hashing,
+storage checks, provider access and exclusive publication on the storage
+queue. Picker waits, provider transfers and validation of incoming files
+run outside that queue. JavaScript waits up to 120 seconds for image
+installation. A timeout blocks the document commit even if installation
+later completes. Unreferenced images follow the startup collection rules.
+
+- On iPad use [UIDocumentPickerViewController](https://developer.apple.com/documentation/uikit/uidocumentpickerviewcontroller)
+  to export a copy or coordinate an in-place read with temporary security
+  scope. Register the extension as a ZIP subtype. The privacy manifest
+  declares [E174.1](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacyaccessedapitypes/nsprivacyaccessedapitype)
+  for checking write space. Use CryptoKit and system zlib for SHA-256 and CRC32.
+- Android uses the [Storage Access Framework](https://developer.android.com/training/data-storage/shared/documents-files)
+  with CREATE_DOCUMENT and OPEN_DOCUMENT, temporary content grants,
+  MessageDigest and CRC32. Generic content types accommodate providers
+  that do not recognize the extension. Validate the content on both platforms.
+- Record the completion time in local preferences only after successful
+  iPad export callback or Android close and exact provider readback.
+  Picker time is user-controlled. Provider reads and Android transfers
+  have a 180-second deadline. A late result cannot grant consent or update
+  history. Failed or interrupted writes can leave a provider file.
+- No ZIP dependency. The restricted STORE layout avoids decompressing
+  already encoded images and permits checking both directory and stream
+  without interpreting arbitrary paths. Maintain both implementations
+  against the same cross-platform fixtures.
 
 ### Speech audio
 

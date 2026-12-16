@@ -10,10 +10,12 @@
  * - Every call runs on one serial queue shared by the whole process, in the
  *   order the calls were made, also across module instances (a JavaScript
  *   reload). A call starts only after the previous one has finished.
- * - readDocuments(): for each document { status, text?, byteCount?, detail? } where
+ * - readDocuments(): { status, text?, sha256?, byteCount?, detail? } per document.
  *   status is 'missing' (the file does not exist), 'text' (its complete
  *   UTF-8 content), 'notText' (invalid UTF-8, with byteCount) or 'unreadable' (any
- *   other error: detail names it, for example 'EACCES').
+ *   other error: detail names it, for example 'EACCES'). For 'nulText', sha256
+ *   identifies the original bytes. text replaces raw NUL with U+0001 for
+ *   the bounded JSON scan only. It must never identify or restore a file.
  * - writeDocument(kind, text): writes text to a new temporary file in the
  *   same directory, flushes it (F_FULLFSYNC), renames it over the document
  *   and flushes the directory. { status, detail? }: 'written'; 'failed' when
@@ -50,6 +52,7 @@ import { TurboModuleRegistry } from 'react-native';
 export type DocumentReadPayload = {
   status: string;
   text?: string;
+  sha256?: string;
   byteCount?: number;
   detail?: string;
 };
@@ -79,7 +82,27 @@ export type ImagePayload = {
   mediaType?: string;
 };
 
+export type BackupPayload = {
+  status: string;
+  manifest?: string;
+  text?: string;
+  inventory?: string;
+};
+
 export interface Spec extends TurboModule {
+  lastExport(): Promise<OutcomePayload>;
+  exportBackup(
+    text: string,
+    metadata: string,
+    assets: string,
+  ): Promise<OutcomePayload>;
+  openBackup(token: string, assets: string): Promise<BackupPayload>;
+  installBackup(
+    token: string,
+    assets: string,
+    targets: string,
+  ): Promise<OutcomePayload>;
+  discardBackup(token: string): Promise<OutcomePayload>;
   readDocuments(): Promise<DocumentsPayload>;
   writeDocument(kind: string, text: string): Promise<OutcomePayload>;
   preserveDocument(kind: string, evidenceId: string): Promise<OutcomePayload>;

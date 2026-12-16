@@ -60,8 +60,15 @@ VoxTacta enregistre sur votre tablette vos grilles, vos réglages et une copie
 des photos que vous choisissez. L’application ne collecte aucune statistique
 d’utilisation et ne synchronise pas vos données dans le cloud. La sauvegarde
 de l’iPad peut inclure ces données. Sur Android, la désinstallation peut
-effacer vos grilles et leur copie locale. Vous ne pouvez pas encore exporter
-de sauvegarde depuis l’application.
+effacer vos grilles et leur copie locale.
+
+Dans **Réglages → Sauvegarde et restauration**, touchez **Créer une sauvegarde**
+pour enregistrer un fichier `.voxtacta` sur la tablette, sur un disque externe
+ou auprès d’un service proposé par le sélecteur de fichiers. **Le fichier
+n’est pas chiffré et peut contenir des textes et des photos privés.**
+Conservez-le en lieu sûr. **Restaurer une sauvegarde** permet de comparer
+les contenus avant de remplacer toutes les grilles, les cartes, les images
+et les réglages sur un iPad ou une tablette Android.
 
 ## Guide d’utilisation
 

@@ -2,6 +2,7 @@ package it.marcocrupi.voxtacta
 
 import java.io.File
 import java.io.IOException
+import java.security.MessageDigest
 
 internal typealias Payload = Map<String, Any>
 internal fun status(value: String): Payload = mapOf("status" to value)
@@ -55,7 +56,17 @@ internal class LibraryDisk(private val root: File, private val ops: FileOps) {
           check(it.read() == -1)
         }
         try {
-          status("text") + ("text" to bytes.decodeToString(throwOnInvalidSequence = true))
+          if (0.toByte() in bytes) {
+            // Same wire format as iPad. Only the original bytes identify the file.
+            val hash = MessageDigest.getInstance("SHA-256").digest(bytes)
+              .joinToString("") { (it.toInt() and 255).toString(16).padStart(2, '0') }
+            for (i in bytes.indices) if (bytes[i] == 0.toByte()) bytes[i] = 1
+            status("nulText") + mapOf(
+              "text" to bytes.decodeToString(throwOnInvalidSequence = true), "sha256" to hash
+            )
+          } else {
+            status("text") + ("text" to bytes.decodeToString(throwOnInvalidSequence = true))
+          }
         } catch (_: java.nio.charset.CharacterCodingException) {
           status("notText") + ("byteCount" to bytes.size)
         }

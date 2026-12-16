@@ -111,7 +111,42 @@ bisogno di una connessione. Dopo il salvataggio puoi usare la carta offline.
 VoxTacta non sincronizza i dati nel cloud. Il backup dell’iPad può
 includere i dati dell’app. Su Android, disinstallare VoxTacta o cancellare
 i dati dell’app può eliminare sia le griglie sia la copia di sicurezza.
-Al momento non puoi esportare un backup da VoxTacta.
+
+### Crea un backup
+
+1. Apri **Impostazioni → Backup e ripristino**. Controlla il numero di
+   griglie, carte e immagini. La data dell’ultima esportazione sarà
+   disponibile dopo il primo salvataggio del backup.
+2. Tocca **Crea backup**. Scegli un luogo sicuro per il file `.voxtacta`.
+   **Il file non è cifrato. Chi lo apre può leggere i testi e vedere le
+   foto private.** Il file contiene anche le impostazioni salvate.
+   Il messaggio della tastiera resta escluso.
+3. Per lavorare senza connessione, scegli la memoria del tablet. Il sistema
+   può proporti anche un’unità esterna o un servizio come Google Drive.
+   Gestisci l’accesso e controlla il caricamento nel servizio scelto.
+   La data di esportazione indica che il salvataggio è riuscito.
+   La sincronizzazione nel cloud va verificata separatamente.
+
+### Ripristina su questo tablet o su un altro
+
+Puoi trasferire un backup da iPad a un tablet Android e viceversa.
+Prima salva una copia separata di ciò che vuoi conservare sul tablet di
+destinazione. **Il ripristino sostituisce tutta la libreria, comprese le
+impostazioni.**
+
+1. In **Impostazioni**, tocca **Ripristina backup** e scegli un file
+   `.voxtacta` di provenienza sicura. Lascialo nel formato originale.
+2. Controlla la data e confronta i conteggi. Tocca **Annulla** per
+   lasciare tutto com’è oppure **Sostituisci tutto** per continuare.
+3. Controlla **Le mie griglie**. La lingua può cambiare. Se manca la voce
+   salvata, VoxTacta conserva la preferenza e cerca una voce offline
+   della stessa lingua e regione.
+
+Se il file viene rifiutato, controlla lo spazio libero, la disponibilità
+delle immagini e la compatibilità delle versioni dell’app. Se il ripristino
+è ancora da verificare, usa **Riprova** per controllare i dati.
+
+### Recupero locale
 
 Se il file delle griglie manca o è danneggiato, potresti vedere
 **Ripristina la copia di sicurezza**. Se confermi, VoxTacta recupera una

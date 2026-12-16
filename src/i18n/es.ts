@@ -19,6 +19,25 @@ export const es: Strings = {
   space: 'Espacio',
   backspace: 'Borrar',
   backspaceHint: 'Borra solo el último carácter.',
+  backupTitle: 'Copia de seguridad y restauración',
+  lastExport: 'Última exportación',
+  noExport: 'no disponible',
+  backupPrivacy:
+    'La copia no está cifrada y puede contener textos y fotos privadas. Elige un lugar seguro.',
+  createBackup: 'Crear copia',
+  restoreBackup: 'Restaurar copia',
+  backupBusy: 'Operación en curso…',
+  backupExported:
+    'Copia exportada. Consulta la sincronización en el servicio elegido.',
+  backupRestored: 'Copia restaurada.',
+  backupFailed:
+    'No se pudo completar la operación. Comprueba el archivo .voxtacta, las imágenes y el espacio disponible.',
+  replaceAll: 'Reemplazar todo',
+  currentLibrary: 'Biblioteca actual',
+  backupFrom: 'Copia',
+  replaceWarning:
+    'Se reemplazarán los tableros, las tarjetas, las imágenes y los ajustes actuales. ¿Quieres continuar?',
+  backupCounts: (g, c, i) => `Tableros ${g} · Tarjetas ${c} · Imágenes ${i}`,
   settings: 'Ajustes',
   language: 'Idioma',
   voice: 'Voz',

@@ -15,6 +15,25 @@ function plural(count: number, one: string, many: string): string {
 }
 
 export const it: Strings = {
+  backupTitle: 'Backup e ripristino',
+  lastExport: 'Ultima esportazione',
+  noExport: 'non disponibile',
+  backupPrivacy:
+    'Il backup non è cifrato e può contenere testi e foto private. Scegli un luogo sicuro.',
+  createBackup: 'Crea backup',
+  restoreBackup: 'Ripristina backup',
+  backupBusy: 'Operazione in corso…',
+  backupExported:
+    'Backup esportato. Per la sincronizzazione controlla il servizio scelto.',
+  backupRestored: 'Backup ripristinato.',
+  backupFailed:
+    'Operazione non riuscita. Controlla il file .voxtacta, le immagini e lo spazio disponibile.',
+  replaceAll: 'Sostituisci tutto',
+  currentLibrary: 'Libreria attuale',
+  backupFrom: 'Backup',
+  replaceWarning:
+    'Le griglie, le carte, le immagini e le impostazioni attuali saranno sostituite. Vuoi continuare?',
+  backupCounts: (g, c, i) => `Griglie ${g} · Carte ${c} · Immagini ${i}`,
   settings: 'Impostazioni',
   language: 'Lingua',
   voice: 'Voce',

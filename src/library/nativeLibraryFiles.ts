@@ -60,6 +60,18 @@ function readOf(value: unknown): DocumentRead {
         ? { kind: 'unreadable', detail: 'unknown version' }
         : { kind: 'notText' };
     }
+    case 'nulText': {
+      const { text, sha256 } = payload;
+      if (
+        typeof text === 'string' &&
+        text.includes('\u0001') &&
+        typeof sha256 === 'string' &&
+        /^[0-9a-f]{64}$/.test(sha256)
+      ) {
+        return { kind: 'nulText', scanText: text, sha256 };
+      }
+      return { kind: 'unreadable', detail: UNEXPECTED };
+    }
     case 'text':
       if (typeof payload.text === 'string') {
         return { kind: 'text', text: payload.text };
@@ -201,6 +213,11 @@ export function createNativeLibraryFiles(
       detail: 'moduleUnavailable',
     } as const;
     return {
+      lastExport: async () => null,
+      exportBackup: async () => 'failed',
+      openBackup: async () => ({ status: 'failed' }),
+      installBackup: async () => false,
+      discardBackup: async () => {},
       importImage: async () => ({ kind: 'failed' }),
       collectImages: async () => {},
       imageUri: () => '',
@@ -217,6 +234,64 @@ export function createNativeLibraryFiles(
 
   let directory: string | undefined;
   return {
+    lastExport: () =>
+      call(
+        () => module.lastExport(),
+        value => {
+          const { status, detail } = fields(value);
+          const ms = Number(detail);
+          return status === 'exported' &&
+            typeof detail === 'string' &&
+            Number.isSafeInteger(ms) &&
+            ms > 0 &&
+            ms <= 8640000000000000
+            ? ms
+            : null;
+        },
+        null,
+        null,
+        timeoutMs,
+      ),
+    exportBackup: async (text, metadata, assets) => {
+      try {
+        const { status } = await module.exportBackup(text, metadata, assets);
+        if (status === 'exported' || status === 'cancelled') return status;
+      } catch {}
+      return 'failed';
+    },
+    openBackup: async (token, assets) => {
+      try {
+        const { status, text, manifest, inventory } = await module.openBackup(
+          token,
+          assets,
+        );
+        if (status === 'cancelled') return { status };
+        if (
+          status === 'staged' &&
+          typeof text === 'string' &&
+          typeof manifest === 'string' &&
+          typeof inventory === 'string'
+        )
+          return { status, text, manifest, inventory };
+      } catch {}
+      return { status: 'failed' };
+    },
+    installBackup: (token, assets, targets) =>
+      call(
+        () => module.installBackup(token, assets, targets),
+        value => fields(value).status === 'installed',
+        false,
+        false,
+        Math.max(timeoutMs, 120000),
+      ),
+    discardBackup: token =>
+      call(
+        () => module.discardBackup(token),
+        () => undefined,
+        undefined,
+        undefined,
+        timeoutMs,
+      ),
     imageUri: asset => {
       try {
         directory ??= module.imagesDirectory();

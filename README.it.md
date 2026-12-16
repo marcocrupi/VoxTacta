@@ -55,8 +55,14 @@ al tablet.
 VoxTacta salva sul tablet le griglie, le impostazioni e una copia delle foto
 che scegli. Non raccoglie statistiche d’uso e non sincronizza i dati nel cloud.
 Il backup dell’iPad può includere questi dati. Su Android, disinstallare l’app
-può eliminare le griglie e la copia di sicurezza locale. Al momento non
-puoi esportare un backup dall’app.
+può eliminare le griglie e la copia di sicurezza locale.
+
+In **Impostazioni → Backup e ripristino**, tocca **Crea backup** per salvare
+un file `.voxtacta` sul tablet, su un’unità esterna o in un servizio proposto
+dal selettore di sistema. **Il file non è cifrato e può contenere testi e foto
+private.** Conservalo in un luogo sicuro. Con **Ripristina backup** puoi
+confrontare i contenuti prima di sostituire tutte le griglie, le carte,
+le immagini e le impostazioni su iPad o tablet Android.
 
 ## Guida all’uso
 

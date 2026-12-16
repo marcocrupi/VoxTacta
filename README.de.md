@@ -60,8 +60,15 @@ VoxTacta speichert deine Tafeln, Einstellungen und eine Kopie der ausgewählten
 Fotos auf deinem Tablet. Die App erfasst keine Nutzungsstatistiken und
 synchronisiert keine Daten mit der Cloud. Das iPad-Backup kann diese Daten
 enthalten. Auf Android können bei der Deinstallation deine Tafeln und
-ihre lokale Sicherung verloren gehen. Du kannst noch kein Backup aus der
-App exportieren.
+ihre lokale Sicherung verloren gehen.
+
+Unter **Einstellungen → Sichern und wiederherstellen** kannst du mit
+**Sicherung erstellen** eine `.voxtacta`-Datei auf dem Tablet, einem externen
+Laufwerk oder bei einem angezeigten Dienst speichern. **Die Datei ist
+unverschlüsselt und kann private Texte und Fotos enthalten.** Bewahre sie
+sicher auf. Mit **Sicherung wiederherstellen** kannst du die Inhalte
+vergleichen, bevor du alle Tafeln, Karten, Bilder und Einstellungen auf
+einem iPad oder Android-Tablet ersetzt.
 
 ## Anleitung
 

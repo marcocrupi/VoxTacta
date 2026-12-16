@@ -9,6 +9,21 @@
 
 export type Strings = {
   // Start screen and keyboard
+  backupTitle: string;
+  lastExport: string;
+  noExport: string;
+  backupPrivacy: string;
+  createBackup: string;
+  restoreBackup: string;
+  backupBusy: string;
+  backupExported: string;
+  backupRestored: string;
+  backupFailed: string;
+  replaceAll: string;
+  currentLibrary: string;
+  backupFrom: string;
+  replaceWarning: string;
+  backupCounts: (grids: number, cards: number, images: number) => string;
   settings: string;
   language: string;
   voice: string;

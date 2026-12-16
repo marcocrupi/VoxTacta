@@ -7,8 +7,8 @@
 
 The library holds grids of at most 6 × 6 cards (D2), with labels, references to
 local images, and later settings. The data is small but must never be lost
-silently. Changes must be atomic, migrations must be testable, and a portable
-backup is planned after the MVP (D16). React Native has no built-in file system
+silently. Changes must be atomic, migrations must be testable, and the portable
+backup uses the same content (D16, brought forward by PO B1–B2). React Native has no built-in file system
 or database API.
 
 ## Decision

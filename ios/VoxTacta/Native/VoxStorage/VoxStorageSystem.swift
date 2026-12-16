@@ -31,6 +31,76 @@ final class VoxStorageNative: NSObject {
   // reloaded bridge) reaches storage first, discard the stale selection.
   private static var picking: String?
 
+  @objc(lastExport:)
+  static func lastExport(_ completion: @escaping (NSDictionary) -> Void) {
+    queue.async {
+      completion(["status": "exported", "detail": UserDefaults.standard.string(forKey: "lastExport") ?? ""])
+    }
+  }
+
+  @objc(discardBackup:completion:)
+  static func discardBackup(_ token: String, completion: @escaping (NSDictionary) -> Void) {
+    queue.async {
+      try? Backup(token).discard()
+      completion(["status": "discarded"])
+    }
+  }
+
+  @objc(installBackup:assets:targets:completion:)
+  static func installBackup(_ token: String, assets: String, targets: String,
+                            completion: @escaping (NSDictionary) -> Void) {
+    queue.async {
+      picking = nil
+      collection = .closed
+      guard let engine, !engine.needsConfirmation else { completion(["status": "failed"]); return }
+      do {
+        try Backup(token).install(engine, assets: assets, targets: targets)
+        completion(["status": "installed"])
+      } catch { completion(["status": "failed"]) }
+    }
+  }
+
+  @objc(exportBackup:metadata:assets:completion:)
+  static func exportBackup(_ text: String, metadata: String, assets: String,
+                           completion: @escaping (NSDictionary) -> Void) {
+    chooseBackup(generateIdentifier(), assets: assets, completion: completion) { backup, engine in
+      try backup.create(engine, text: text, metadata: metadata, assets: assets)
+    }
+  }
+
+  @objc(openBackup:assets:completion:)
+  static func openBackup(_ token: String, assets: String, completion: @escaping (NSDictionary) -> Void) {
+    chooseBackup(token, assets: assets, completion: completion, create: nil)
+  }
+
+  private static func chooseBackup(_ token: String, assets: String, completion: @escaping (NSDictionary) -> Void,
+                                   create: ((Backup, VoxStorageEngine) throws -> URL)?) {
+    queue.async {
+      guard let engine, !engine.needsConfirmation, let backup = try? Backup(token) else {
+        completion(["status": "failed"])
+        return
+      }
+      do {
+        if create == nil { try backup.checkCurrent(engine, assets) }
+        let output = try create?(backup, engine)
+        DispatchQueue.main.async {
+          BackupPicker.present(output, backup: backup) { result in
+            queue.async {
+              if result["status"] as? String == "exported" {
+                UserDefaults.standard.set(String(Int64(Date().timeIntervalSince1970 * 1000)), forKey: "lastExport")
+              }
+              if result["status"] as? String != "staged" { backup.discard() }
+              completion(result)
+            }
+          }
+        }
+      } catch {
+        backup.discard()
+        completion(["status": "failed"])
+      }
+    }
+  }
+
   @objc static func imagesDirectory() -> String {
     engine?.imagesDirectory.absoluteString ?? ""
   }
@@ -213,6 +283,8 @@ final class VoxStorageNative: NSObject {
       return ["status": "unreadable", "detail": detail]
     case .notText(let count):
       return ["status": "notText", "byteCount": count]
+    case .nulText(let scanText, let digest):
+      return ["status": "nulText", "text": scanText, "sha256": digest]
     case .text(let text):
       return ["status": "text", "text": text]
     }
@@ -224,6 +296,7 @@ final class VoxStorageNative: NSObject {
     case .missing: return "missing"
     case .unreadable(let detail): return "unreadable \(detail)"
     case .notText(let count): return "notText \(count) bytes"
+    case .nulText(let scanText, _): return "nulText \(scanText.utf8.count) bytes"
     case .text(let text): return "text \(text.utf8.count) bytes"
     }
   }
@@ -375,6 +448,74 @@ private final class CardImagePicker: NSObject, PHPickerViewControllerDelegate,
       }
       let data = error == nil ? bytes : nil
       DispatchQueue.main.async { self?.finish(data) }
+    }
+  }
+}
+
+private final class BackupPicker: NSObject, UIDocumentPickerDelegate, UIAdaptivePresentationControllerDelegate {
+  private static var current: BackupPicker?
+  private var completion: ((NSDictionary) -> Void)?
+  private var selection: Backup?
+  private var reading = false
+
+  static func present(_ output: URL?, backup: Backup, completion: @escaping (NSDictionary) -> Void) {
+    guard current == nil, let scene = UIApplication.shared.connectedScenes
+      .compactMap({ $0 as? UIWindowScene }).first(where: { $0.activationState == .foregroundActive }),
+      let presenter = scene.windows.first(where: { $0.isKeyWindow })?.rootViewController,
+      presenter.viewIfLoaded?.window != nil, presenter.presentedViewController == nil
+    else { completion(["status": "failed"]); return }
+    let delegate = BackupPicker()
+    let picker: UIDocumentPickerViewController
+    if let output {
+      picker = UIDocumentPickerViewController(forExporting: [output], asCopy: true)
+    } else {
+      delegate.selection = backup
+      // Third-party providers can report a custom extension as generic data.
+      picker = UIDocumentPickerViewController(forOpeningContentTypes: [.data], asCopy: false)
+    }
+    current = delegate
+    delegate.completion = completion
+    picker.delegate = delegate
+    picker.presentationController?.delegate = delegate
+    presenter.present(picker, animated: true)
+    DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak picker, weak delegate] in
+      if picker == nil, let delegate, !delegate.reading { delegate.finish(["status": "failed"]) }
+    }
+  }
+
+  private func finish(_ result: NSDictionary) {
+    guard Self.current === self else { return }
+    Self.current = nil
+    completion?(result)
+    completion = nil
+  }
+
+  func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+    if !reading { finish(["status": "cancelled"]) }
+  }
+
+  func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+    finish(["status": "cancelled"])
+  }
+
+  func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+    guard !reading, let url = urls.first, url.isFileURL else { finish(["status": "failed"]); return }
+    guard let selection else { finish(["status": "exported"]); return }
+    reading = true
+    DispatchQueue.main.asyncAfter(deadline: .now() + 180) { [weak self] in self?.finish(["status": "failed"]) }
+    DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+      let scoped = url.startAccessingSecurityScopedResource()
+      defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+      var error: NSError?
+      var staged: NSDictionary?
+      NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &error) { file in
+        staged = try? selection.stage(file)
+      }
+      let result = error == nil ? staged : nil
+      DispatchQueue.main.async { [weak self] in
+        guard let self, Self.current === self else { selection.discard(); return }
+        self.finish(result ?? ["status": "failed"])
+      }
     }
   }
 }

@@ -112,6 +112,15 @@ holds without it.
   explicit action that the user confirms. _Source: PO M2A; derived from P-7
   and P-9._
 
+- **P-17 (D16).** A portable file can replace only an idle ready library
+  after full validation, a matching preview and single-use confirmation.
+  Reject stale or incomplete inputs. Protect current and recovery bytes,
+  including colliding image IDs, under P-2 through P-16. Cancellation and
+  invalid input leave both documents and existing assets intact.
+- **P-18 (D16).** Export only committed content. A picker opening, a
+  provider selection or a partial copy cannot advance local history.
+  No export result certifies a remote upload.
+
 ## Presentation (UI)
 
 The presentation decision is D14 in [PRODUCT.md](PRODUCT.md); the mechanisms

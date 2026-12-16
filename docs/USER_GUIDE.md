@@ -108,7 +108,39 @@ you save the card, you can use it offline.
 VoxTacta doesn’t sync data to the cloud. Regular iPad backups may include
 app data. On Android, keep the app installed to retain your local library.
 Deleting the app or clearing its storage can erase your grids and recovery copy.
-You can’t export a backup from VoxTacta yet.
+
+### Create a backup
+
+1. Open **Settings → Backup and restore**. Check the number of grids, cards
+   and images. The last export date is unavailable until your first export.
+2. Tap **Create backup**. Choose a safe location for the `.voxtacta` file.
+   **Anyone who can open the file can read its contents. It is unencrypted
+   and may contain private text and photos.** The file includes saved
+   settings and card images. It leaves out the keyboard message.
+3. Save locally to work offline. The system picker may also offer an
+   external drive or a service such as Google Drive. Manage sign-in and
+   check uploads with that service. The export date records a successful
+   save through the picker. It cannot confirm cloud sync.
+
+### Restore on this or another tablet
+
+You can move a backup between iPad and Android tablets in either direction.
+First create a separate backup of anything you want to keep on the receiving
+tablet. **Restoring replaces the whole library, including settings.**
+
+1. In **Settings**, tap **Restore backup** and choose a trusted
+   `.voxtacta` file. Leave the file zipped.
+2. Compare the creation date and both sets of counts. Tap **Cancel** to
+   leave your library unchanged or **Replace everything** to continue.
+3. Check **My grids**. The language can change. If the saved voice is
+   unavailable, VoxTacta keeps the preference and looks for an offline
+   voice for the same language and region.
+
+If a file is rejected, check free space, image availability and whether
+both tablets have compatible app versions. If a change is unconfirmed,
+use **Try again** to check it before doing anything else.
+
+### Local recovery
 
 If the grid file is missing or damaged, you may see **Restore backup**.
 Confirming restores a local copy of your grids and settings. **The copy

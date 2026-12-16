@@ -18,6 +18,25 @@ export const de: Strings = {
   space: 'Leerzeichen',
   backspace: 'Löschen',
   backspaceHint: 'Löscht nur das letzte Zeichen.',
+  backupTitle: 'Sichern und wiederherstellen',
+  lastExport: 'Letzter Export',
+  noExport: 'nicht verfügbar',
+  backupPrivacy:
+    'Die Sicherung ist unverschlüsselt und kann private Texte und Fotos enthalten. Wähle einen sicheren Speicherort.',
+  createBackup: 'Sicherung erstellen',
+  restoreBackup: 'Sicherung wiederherstellen',
+  backupBusy: 'Vorgang läuft…',
+  backupExported:
+    'Sicherung exportiert. Prüfe die Synchronisierung beim gewählten Dienst.',
+  backupRestored: 'Sicherung wiederhergestellt.',
+  backupFailed:
+    'Vorgang fehlgeschlagen. Prüfe die .voxtacta-Datei, die Bilder und den freien Speicherplatz.',
+  replaceAll: 'Alles ersetzen',
+  currentLibrary: 'Aktuelle Bibliothek',
+  backupFrom: 'Sicherung',
+  replaceWarning:
+    'Die aktuellen Tafeln, Karten, Bilder und Einstellungen werden ersetzt. Fortfahren?',
+  backupCounts: (g, c, i) => `Tafeln ${g} · Karten ${c} · Bilder ${i}`,
   settings: 'Einstellungen',
   language: 'Sprache',
   voice: 'Stimme',

@@ -1,5 +1,9 @@
+import { useRef } from 'react';
+import { BackupSection } from './BackupSection';
+import { useLibrarySnapshot } from '../library/LibraryContext';
 import {
   ScrollView,
+  type ScrollViewInstance,
   StyleSheet,
   View,
   useWindowDimensions,
@@ -31,12 +35,29 @@ export function SettingsScreen({
   error,
 }: Props) {
   const { t, language, locale } = useI18n();
+  // The voice inventory changes height on return from a picker and when
+  // a restore switches locale. Keep feedback in view until the user scrolls.
+  const scroll = useRef<ScrollViewInstance>(null);
+  const followBackup = useRef(false);
+  const library = useLibrarySnapshot();
   const speech = useSpeechController();
   const { width, height, fontScale } = useWindowDimensions();
   const wide = width >= 860 && width > height && fontScale <= 1.5;
   return (
     <Screen>
       <ScrollView
+        ref={scroll}
+        onScrollBeginDrag={() => {
+          followBackup.current = false;
+        }}
+        onContentSizeChange={() => {
+          if (!followBackup.current) return;
+          requestAnimationFrame(() => {
+            if (followBackup.current) {
+              scroll.current?.scrollToEnd({ animated: false });
+            }
+          });
+        }}
         contentContainerStyle={styles.content}
         alwaysBounceVertical={false}
       >
@@ -80,7 +101,17 @@ export function SettingsScreen({
             />
           </View>
         </View>
-        {busy && <Notice tone="status" text={t('saving')} />}
+        <BackupSection
+          busy={busy}
+          onBegin={() => {
+            followBackup.current = true;
+          }}
+        />
+        {busy &&
+          library.status === 'ready' &&
+          library.activity !== 'backup' && (
+            <Notice tone="status" text={t('saving')} />
+          )}
         {error && <Notice tone="error" text={error} />}
       </ScrollView>
     </Screen>

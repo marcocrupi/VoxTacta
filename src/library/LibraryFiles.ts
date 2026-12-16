@@ -20,6 +20,7 @@
  * @format
  */
 
+import type { BackupSelection } from './backup';
 import type { ImageAssetV1 } from './types';
 
 export type ImageSource = 'photos' | 'files';
@@ -42,6 +43,8 @@ export type DocumentRead =
   | { readonly kind: 'unreadable'; readonly detail: string }
   /** Invalid UTF-8 within the v1 size limit. Larger or unknown sizes are unreadable. */
   | { readonly kind: 'notText' }
+  /** UTF-8 containing NUL. Only the digest identifies the original bytes. */
+  | { readonly kind: 'nulText'; readonly scanText: string; readonly sha256: string }
   /** The file's complete content. */
   | { readonly kind: 'text'; readonly text: string };
 
@@ -93,6 +96,19 @@ export type StoreListing =
   | { readonly kind: 'failed'; readonly detail: string };
 
 export interface LibraryFiles {
+  lastExport(): Promise<number | null>;
+  exportBackup(
+    text: string,
+    metadata: string,
+    assets: string,
+  ): Promise<'exported' | 'cancelled' | 'failed'>;
+  openBackup(token: string, assets: string): Promise<BackupSelection>;
+  installBackup(
+    token: string,
+    assets: string,
+    targets: string,
+  ): Promise<boolean>;
+  discardBackup(token: string): Promise<void>;
   /** Only a fully published, immutable asset can be returned. */
   importImage(source: ImageSource, id: string): Promise<ImageImport>;
   /** Best effort, at safe startup only. */

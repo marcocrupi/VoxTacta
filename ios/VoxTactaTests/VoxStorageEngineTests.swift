@@ -124,6 +124,24 @@ final class VoxStorageEngineTests: XCTestCase {
     XCTAssertEqual(engine.read(.recovery), .text("ricupero"))
   }
 
+  func testNulRecoveryDoesNotCrossTheBridgeAsPlainText() throws {
+    let name = "library.recovery.json"
+    let expected: [(UInt8, String)] = [
+      (0x41, "6813ebcf4fbae8ab757cc6fa3f8be9e4cf36cba86f65d8bfeaec88cf61e96494"),
+      (0x42, "351f10dc123286e9490f75c0f8951e0e5d314ce62a12d3203c229396bb50c619"),
+    ]
+    for (suffix, digest) in expected {
+      let raw: [UInt8] = [0x7b, 0x22, 0x61, 0x22, 0x3a, 0, suffix]
+      try put(name, raw)
+      let read = engine.read(.recovery)
+      let scan = "{\"a\":\u{1}" + String(UnicodeScalar(suffix))
+      XCTAssertEqual(read, .nulText(scanText: scan, sha256: digest))
+      XCTAssertEqual(bytes(name), raw)
+    }
+    try put(name, [0, 0xC3, 0x28])
+    XCTAssertEqual(engine.read(.recovery), .notText(byteCount: 3))
+  }
+
   func testReadingKeepsAByteOrderMarkAndAnEmptyFileIsText() throws {
     try put("library.json", [0xEF, 0xBB, 0xBF] + Array("{}".utf8))
     try put("library.recovery.json", [])
@@ -469,5 +487,61 @@ extension VoxStorageEngineTests {
     engine.collectImages(keeping: [evidenceId])
     XCTAssertEqual(names(url("images")), [".tmp-other", "unknown.png", "\(evidenceId).jpg"].sorted())
     XCTAssertEqual(names(), ["images", "library.damaged-\(other).json"])
+  }
+}
+
+extension VoxStorageEngineTests {
+  func testBackupZIP() throws {
+    let url = base.appendingPathComponent("test.voxtacta")
+    XCTAssertTrue(fileManager.createFile(atPath: url.path, contents: nil))
+    let out = try FileHandle(forWritingTo: url)
+    let zip = StoredZip()
+    XCTAssertThrowsError(try zip.write(out, "../library.json", Data([1])))
+    try zip.write(out, "library.json", Data("è🙂".utf8))
+    XCTAssertThrowsError(try zip.write(out, "library.json", Data([1])))
+    try zip.write(out, "images/", Data())
+    try zip.write(out, "manifest.json", Data("{}".utf8))
+    try out.write(contentsOf: zip.end())
+    try out.close()
+    let bytes = try Data(contentsOf: url)
+    var entries: [String] = []
+    try StoredZip().read(url) { name, data in entries.append(name + String(decoding: data, as: UTF8.self)) }
+    XCTAssertEqual(entries, ["library.jsonè🙂", "images/", "manifest.json{}"])
+    for i in bytes.indices {
+      var bad = bytes
+      bad[i] ^= 1
+      try bad.write(to: url)
+      XCTAssertThrowsError(try StoredZip().read(url) { _, _ in })
+    }
+    try (bytes + Data([1])).write(to: url)
+    XCTAssertThrowsError(try StoredZip().read(url) { _, _ in })
+  }
+}
+
+extension VoxStorageEngineTests {
+  func testBackupStageAndPublishRejectsCollisionAndWrongDigest() throws {
+    let sourceID = VoxStorageEngine.generateIdentifier()
+    let freshID = VoxStorageEngine.generateIdentifier()
+    let export = try Backup(VoxStorageEngine.generateIdentifier())
+    let selection = try Backup(VoxStorageEngine.generateIdentifier())
+    defer { export.discard(); selection.discard() }
+    let asset = try XCTUnwrap(engine.importImage(from: source(false, width: 90, height: 40), id: sourceID))
+    let label = "\(sourceID).jpg \(asset.width) \(asset.height)"
+    let original = try XCTUnwrap(bytes("images/\(sourceID).jpg"))
+    let file = try export.create(engine, text: "é🙂", metadata: "{\"formatVersion\":1}", assets: label)
+    let staged = try selection.stage(file)
+    XCTAssertEqual(staged["text"] as? String, "é🙂")
+    let inventory = try XCTUnwrap(staged["inventory"] as? String).components(separatedBy: "\n")
+    XCTAssertEqual(inventory.count, 2)
+    let hash = inventory[1].prefix(64)
+    XCTAssertEqual(inventory[1], "\(hash) \(label)")
+    XCTAssertThrowsError(try selection.install(engine, assets: label, targets: "\(freshID).jpg BAD"))
+    XCTAssertThrowsError(try selection.install(engine, assets: label, targets: "\(sourceID).jpg \(hash)"))
+    XCTAssertEqual(names(url("images")), ["\(sourceID).jpg"])
+    try selection.install(engine, assets: label, targets: "\(freshID).jpg \(hash)")
+    XCTAssertEqual(bytes("images/\(freshID).jpg"), original)
+    XCTAssertEqual(bytes("images/\(sourceID).jpg"), original)
+    try fileManager.removeItem(at: url("images/\(sourceID).jpg"))
+    XCTAssertThrowsError(try selection.checkCurrent(engine, label))
   }
 }

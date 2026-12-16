@@ -15,6 +15,7 @@ milestone at delivery. Later milestones can supersede earlier behavior.
 | [Images](#m4a-card-images) | Optional Photos images, offline copies and cleanup. | Check real imports, assistive use and file retention on iPad. |
 | [Card positions](#m3a-move-and-reorder-cards) | Tap or drag to move a card or insert it at an occupied cell. | Review the revised interaction and verify on iPad. |
 | [Keyboard and settings](#m5-settings) | Start screen, spoken letters and messages, five languages, named voices and previews. | Verify the current voice controls, offline audio and assistive input on iPad. |
+| [Backup and restore](#b1b2-manual-backup-and-restore) | Manual portable file and full replacement. | Independent review and device qualification. |
 
 The Android tablet port shares these workflows and adds Kotlin speech and
 storage modules. [Android checks](TESTING.md#android-tablets) cover standalone
@@ -22,9 +23,8 @@ Release on tablet emulators. Physical Android checks and distribution remain
 separate. Historical platform exclusions below describe earlier milestones.
 
 [Further editing](#m3-editing) needs separate decisions. [Final
-qualification](#m6-qualification) is open. Manual backup and restore through
-file providers follow the MVP. The local recovery copy is already part of
-the library.
+qualification](#m6-qualification) is open. PO B1–B2 brought D16 forward
+before M6. All prior physical gates remain open.
 
 **Authority.** PO 00D.1 approved the foundation before M1, physical iPad
 evidence for native speech and assistive behavior, and rigorous persistence
@@ -62,10 +62,10 @@ requires its own PO task contract before work starts.
 | M3A: Card positions           | M4A                            | D1 and D11 for moves and insertion (PO reorder update)  |
 | M5: Keyboard and settings     | M2A, after images              | D12 and D13 decided, including named voices             |
 | M3: Further editing           | M3A                            | Follow-ups of D2, D3, D8 and D11                        |
-| M6: Qualification             | M1 to M5                       | Assistive technology and device matrix                  |
+| B1–B2: Backup and restore     | M5 and Android tablet support  | D16 approved before M6                                 |
+| M6: Qualification             | M1 to M5 and B1–B2             | Assistive technology and device matrix                  |
 
-After M6 the MVP is complete. Backup and restore (D16) follow the MVP, after a
-dedicated exploration phase. Open questions not listed in this table are not
+After M6 the MVP is complete. Open questions not listed in this table are not
 needed for the MVP and stay open.
 
 ## DSF: Design System Foundation
@@ -256,6 +256,14 @@ controls. Settings first appeared in v2. Named voices use [v3](DATA_MODEL.md#lib
 Acceptance requires Jest, V-R8 and physical iPad speech with each approved
 voice option. See [keyboard, settings and voice checks](TESTING.md#start-and-keyboard-checks).
 Device qualification remains open.
+
+## B1–B2: Manual backup and restore
+
+After a dedicated exploration, B1 adds Settings export through system file
+providers. B2 adds validated, confirmed replacement including images and
+preferences. [Cross-platform checks](TESTING.md#manual-backup-and-restore)
+cover offline transfers. Local file checks do not qualify a cloud provider.
+Review the exact candidate independently before relying on these changes.
 
 ## M6: Qualification
 

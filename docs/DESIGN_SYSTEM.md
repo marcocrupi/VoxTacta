@@ -347,6 +347,13 @@ the grid workflows means My grids.
   voice missing from the list has a disabled row. If the list cannot be
   loaded, offer **Try again**. A failed lookup alone does not establish
   that the iPad has no voice.
+- **Backup and restore** follows the language and voice groups in Settings.
+  Show local export history, counts and the privacy warning before two large,
+  wrapping actions. Keep the result visible after the picker returns.
+  Use a scrolling sheet for current and backup counts, creation time and
+  the full replacement warning. Separate Cancel from the destructive action.
+  Keep both disabled during submission. Android Back cancels the preview.
+
 - **Keyboard** places **Read aloud** below **Start** beside the scrolling
   message. The alphabet runs in reading order with seven keys per full
   row, or five when the available width is below 370 pt. Italian uses 21

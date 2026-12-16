@@ -19,6 +19,25 @@ export const fr: Strings = {
   space: 'Espace',
   backspace: 'Effacer',
   backspaceHint: 'Efface uniquement le dernier caractère.',
+  backupTitle: 'Sauvegarde et restauration',
+  lastExport: 'Dernière exportation',
+  noExport: 'indisponible',
+  backupPrivacy:
+    'La sauvegarde n’est pas chiffrée et peut contenir des textes et des photos privés. Choisissez un emplacement sûr.',
+  createBackup: 'Créer une sauvegarde',
+  restoreBackup: 'Restaurer une sauvegarde',
+  backupBusy: 'Opération en cours…',
+  backupExported:
+    'Sauvegarde exportée. Vérifiez la synchronisation auprès du service choisi.',
+  backupRestored: 'Sauvegarde restaurée.',
+  backupFailed:
+    'L’opération a échoué. Vérifiez le fichier .voxtacta, les images et l’espace disponible.',
+  replaceAll: 'Tout remplacer',
+  currentLibrary: 'Bibliothèque actuelle',
+  backupFrom: 'Sauvegarde',
+  replaceWarning:
+    'Les grilles, les cartes, les images et les réglages actuels seront remplacés. Continuer ?',
+  backupCounts: (g, c, i) => `Grilles ${g} · Cartes ${c} · Images ${i}`,
   settings: 'Réglages',
   language: 'Langue',
   voice: 'Voix',

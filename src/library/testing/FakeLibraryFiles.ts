@@ -87,6 +87,13 @@ type Unsuccessful =
   | { readonly kind: 'unknown'; readonly detail: string };
 
 export class FakeLibraryFiles implements LibraryFiles {
+  lastExport: LibraryFiles['lastExport'] = async () => null;
+  exportBackup: LibraryFiles['exportBackup'] = async () => 'cancelled';
+  openBackup: LibraryFiles['openBackup'] = async () => ({
+    status: 'cancelled',
+  });
+  installBackup: LibraryFiles['installBackup'] = async () => false;
+  discardBackup: LibraryFiles['discardBackup'] = async () => {};
   /** The two document files. */
   readonly files: Record<DocumentKind, StoredFile> = {
     current: MISSING,

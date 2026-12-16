@@ -74,6 +74,9 @@ describe('reading', () => {
   });
 
   test.each([
+    ['missing NUL digest', { status: 'nulText', text: '\u0001' }],
+    ['invalid NUL digest', { status: 'nulText', text: '\u0001', sha256: 'x' }],
+    ['missing NUL marker', { status: 'nulText', text: '{}', sha256: 'a'.repeat(64) }],
     ['missing byte count', { status: 'notText' }],
     ['fractional byte count', { status: 'notText', byteCount: 1.5 }],
     ['zero byte count', { status: 'notText', byteCount: 0 }],

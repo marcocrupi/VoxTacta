@@ -31,7 +31,13 @@ export type LibraryState =
 export type ClassifiedFile =
   | { readonly state: 'MISSING' }
   | { readonly state: 'UNREADABLE'; readonly detail: string }
-  | { readonly state: 'CORRUPT'; readonly reason: string }
+  | {
+      readonly state: 'CORRUPT';
+      readonly reason: string;
+      /** Exact text or a native digest for NUL. Neither for invalid UTF-8. */
+      readonly text: string | null;
+      readonly sha256?: string;
+    }
   | { readonly state: 'UNSUPPORTED_VERSION'; readonly version: number }
   | {
       readonly state: 'VALID';
@@ -47,12 +53,20 @@ export function classifyDocument(read: DocumentRead): ClassifiedFile {
     case 'unreadable':
       return { state: 'UNREADABLE', detail: read.detail };
     case 'notText':
-      return { state: 'CORRUPT', reason: 'not UTF-8 text' };
+      return { state: 'CORRUPT', reason: 'not UTF-8 text', text: null };
+    case 'nulText': {
+      // Apply the same size, depth and version checks. Never publish scan text.
+      const parsed = parseDocumentText(read.scanText);
+      return parsed.state === 'CORRUPT'
+        ? { ...parsed, text: null, sha256: read.sha256 }
+        : { state: 'UNREADABLE', detail: 'unknown version' };
+    }
     case 'text': {
       const parsed = parseDocumentText(read.text);
-      return parsed.state === 'VALID'
-        ? { state: 'VALID', document: parsed.document, text: read.text }
-        : parsed;
+      if (parsed.state === 'VALID' || parsed.state === 'CORRUPT') {
+        return { ...parsed, text: read.text };
+      }
+      return parsed;
     }
   }
 }

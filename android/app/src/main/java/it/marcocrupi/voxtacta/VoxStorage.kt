@@ -31,7 +31,10 @@ internal class VoxStorage(private val context: ReactApplicationContext) : Native
 
   private val disk = library(context)
   private val main = Handler(Looper.getMainLooper())
-  private class Selection(val code: Int, val id: String, val promise: Promise) {
+  private class Selection(
+    val code: Int, val id: String, val promise: Promise,
+    val backup: Backup? = null, val output: File? = null
+  ) {
     var loading: Future<*>? = null
   }
   private var selection: Selection? = null
@@ -40,7 +43,119 @@ internal class VoxStorage(private val context: ReactApplicationContext) : Native
   private fun run(promise: Promise, fallback: String = "failed", work: () -> Payload) {
     queue.execute {
       val result = try { work() } catch (_: Exception) { status(fallback) }
+        catch (_: OutOfMemoryError) { status(fallback) }
       if (!closed) promise.resolve(Arguments.makeNativeMap(result))
+    }
+  }
+
+  private val history by lazy { context.getSharedPreferences("backups", 0) }
+
+  override fun lastExport(promise: Promise) = run(promise) {
+    status("exported") + ("detail" to history.getLong("export", 0).toString())
+  }
+
+  override fun exportBackup(text: String, metadata: String, assets: String, promise: Promise) =
+    chooseBackup(generateIdentifier(), assets, promise) { it.create(disk, text, metadata, assets) }
+
+  override fun openBackup(token: String, assets: String, promise: Promise) =
+    chooseBackup(token, assets, promise, null)
+
+  override fun installBackup(token: String, assets: String, targets: String, promise: Promise) =
+    run(promise) { Backup(context.cacheDir, token).install(disk, assets, targets) }
+
+  override fun discardBackup(token: String, promise: Promise) = run(promise) {
+    Backup(context.cacheDir, token).discard()
+    status("discarded")
+  }
+
+  private fun chooseBackup(token: String, assets: String, promise: Promise, create: ((Backup) -> File)?) {
+    queue.execute {
+      val backup = try {
+        Backup.cleanOnce(context.cacheDir)
+        Backup(context.cacheDir, token)
+      } catch (_: Exception) {
+        promise.resolve(Arguments.makeNativeMap(status("failed")))
+        return@execute
+      }
+      val file = try {
+        if (create == null) backup.checkCurrent(disk, assets)
+        create?.invoke(backup)
+      } catch (_: OutOfMemoryError) {
+        backup.discard()
+        promise.resolve(Arguments.makeNativeMap(status("failed")))
+        return@execute
+      } catch (_: Exception) {
+        backup.discard()
+        promise.resolve(Arguments.makeNativeMap(status("failed")))
+        return@execute
+      }
+      main.post {
+        val activity = context.currentActivity
+        if (closed || selection != null || activity == null) {
+          queue.execute { backup.discard() }
+          if (!closed) promise.resolve(Arguments.makeNativeMap(status("failed")))
+          return@post
+        }
+        val pending = Selection(nextCode++, token, promise, backup, file)
+        selection = pending
+        val picker = Intent(if (file == null) Intent.ACTION_OPEN_DOCUMENT else Intent.ACTION_CREATE_DOCUMENT).apply {
+          addCategory(Intent.CATEGORY_OPENABLE)
+          type = if (file == null) "*/*" else "application/octet-stream"
+          if (file != null) putExtra(Intent.EXTRA_TITLE, file.name)
+        }
+        try {
+          activity.startActivityForResult(picker, pending.code)
+        } catch (_: Exception) {
+          finish(pending, status("failed"))
+        }
+      }
+    }
+  }
+
+  private fun transfer(pending: Selection, uri: Uri) {
+    val backup = checkNotNull(pending.backup)
+    val resolver = context.contentResolver
+    main.postAtTime({
+      pending.loading?.cancel(true)
+      finish(pending, status("failed"))
+    }, pending, android.os.SystemClock.uptimeMillis() + 180_000)
+    pending.loading = provider.submit {
+      val result = try {
+        require(uri.scheme == "content")
+        val file = pending.output
+        if (file == null) {
+          checkNotNull(resolver.openInputStream(uri)).buffered().use { backup.stage(it) }
+        } else {
+          val expected = file.length()
+          check(expected > 0)
+          checkNotNull(resolver.openOutputStream(uri, "wt")).use { out ->
+            file.inputStream().use { input -> check(input.copyTo(out) == expected) }
+          }
+          // Check the saved bytes through the temporary SAF grant. This
+          // confirms a readable provider copy, never remote synchronization.
+          checkNotNull(resolver.openInputStream(uri)).use { saved ->
+            file.inputStream().use { original -> verifyCopy(original, saved) }
+          }
+          status("exported")
+        }
+      } catch (_: Exception) {
+        status("failed")
+      } catch (_: OutOfMemoryError) {
+        status("failed")
+      }
+      main.post {
+        if (selection !== pending || closed) {
+          queue.execute { backup.discard() }
+          return@post
+        }
+        main.removeCallbacksAndMessages(pending)
+        if (result["status"] == "exported") {
+          queue.execute {
+            runCatching { history.edit().putLong("export", System.currentTimeMillis()).commit() }
+            main.post { finish(pending, result) }
+          }
+        } else finish(pending, result)
+      }
     }
   }
 
@@ -96,6 +211,9 @@ internal class VoxStorage(private val context: ReactApplicationContext) : Native
   private fun finish(pending: Selection, result: Payload) {
     if (selection !== pending || closed) return
     selection = null
+    if (pending.backup != null && result["status"] != "staged") {
+      queue.execute { pending.backup.discard() }
+    }
     main.removeCallbacksAndMessages(pending)
     pending.promise.resolve(Arguments.makeNativeMap(result))
   }
@@ -107,6 +225,10 @@ internal class VoxStorage(private val context: ReactApplicationContext) : Native
       val uri = data?.data
       if (resultCode != Activity.RESULT_OK || uri == null) {
         finish(pending, status(if (resultCode == Activity.RESULT_CANCELED) "cancelled" else "failed"))
+        return
+      }
+      if (pending.backup != null) {
+        transfer(pending, uri)
         return
       }
       // A slow provider must never monopolize the document executor. Only a
@@ -157,6 +279,7 @@ internal class VoxStorage(private val context: ReactApplicationContext) : Native
       selection?.let {
         main.removeCallbacksAndMessages(it)
         it.loading?.cancel(true)
+        it.backup?.let { backup -> queue.execute { backup.discard() } }
       }
       selection = null
     }

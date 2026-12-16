@@ -54,7 +54,14 @@ the phrase.
 VoxTacta saves your grids, settings and copies of the photos you choose on
 your tablet. It doesn’t collect usage statistics or sync data to the cloud.
 Your iPad backup may include this data. On Android, uninstalling the app
-can erase your grids and their local backup. You can’t export a backup yet.
+can erase your grids and their local backup.
+
+In **Settings → Backup and restore**, use **Create backup** to save one
+`.voxtacta` file on your device, an external drive or a service offered by
+the file picker. **The file is unencrypted and may contain private text and
+photos.** Keep it somewhere safe. **Restore backup** lets you compare the
+contents before replacing all grids, cards, images and settings on either
+an iPad or an Android tablet.
 
 ## User guide
 

@@ -56,7 +56,14 @@ VoxTacta guarda en la tableta tus tableros, los ajustes y una copia de las
 fotos que eliges. No recopila estadísticas de uso ni sincroniza los datos
 con la nube. La copia de seguridad del iPad puede incluir estos datos.
 En Android, desinstalar la aplicación puede borrar tus tableros y su copia local.
-Por ahora no puedes exportar una copia de seguridad desde la aplicación.
+
+En **Ajustes → Copia de seguridad y restauración**, toca **Crear copia**
+para guardar un archivo `.voxtacta` en la tableta, en una unidad externa
+o en uno de los servicios del selector de archivos. **El archivo no está
+cifrado y puede contener textos y fotos privadas.** Guárdalo en un lugar
+seguro. Con **Restaurar copia** puedes comparar los contenidos antes de
+reemplazar todos los tableros, las tarjetas, las imágenes y los ajustes
+en un iPad o una tableta Android.
 
 ## Guía de uso
 

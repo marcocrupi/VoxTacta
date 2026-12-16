@@ -754,6 +754,27 @@ inspect current, recovery and image hashes, and capture both orientations.
 Repeat with a missing asset. Record speech requests and native callbacks
 separately from audible output and assistive use.
 
+## Manual backup and restore
+
+1. Run the backup Jest suites with the full store and Settings regressions,
+   the Android JVM tests and VoxTactaTests. Check version, counts, SHA-256,
+   dimensions, missing and duplicate entries, unsafe names, size limits,
+   invalid bytes, failures before publication and uncertain writes.
+2. On isolated tablet simulators, start with different synthetic libraries.
+   Give distinct images the same UUID. Include Unicode, gaps, non-default
+   preferences and a voice absent on the other platform. Verify no export
+   date initially. Cancel, then export to local storage offline. Inspect
+   entries and recompute digests independently. Relaunch to check history.
+3. Exchange both files. Cancel a preview and compare original bytes.
+   Confirm on each platform, reopen, compare every field except remapped
+   image UUIDs and check both sets of image bytes plus exact recovery.
+   Test corrupted files and interruptions around current rename using
+   [Debug faults](#storage-fault-injection-debug-only). Retry may read
+   but must never repeat an uncertain replacement.
+4. Record local picker evidence separately from removable media, Drive,
+   assistive technology and physical storage qualification. No personal
+   accounts or real communication content in automated checks.
+
 ## Regression tests
 
 For every bug fix, add a test that fails on the buggy code and passes on the

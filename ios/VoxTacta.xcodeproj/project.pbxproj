@@ -8,10 +8,12 @@
 
 /* Begin PBXBuildFile section */
 		076887D6A52D6CBD00CBF537 /* VoxStorageEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 899285DEC1D3AFF262C5A329 /* VoxStorageEngine.swift */; };
+		ABA887D6A52D6CBD00CBF537 /* Backup.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABA285DEC1D3AFF262C5A329 /* Backup.swift */; };
 		0C80B921A6F3F58F76C31292 /* libPods-VoxTacta.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 5DCACB8F33CDC322A6C60F78 /* libPods-VoxTacta.a */; };
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
 		1879FA27DFB421140059C49E /* VoxSpeech.mm in Sources */ = {isa = PBXBuildFile; fileRef = A397E90A6389660BB38C38D4 /* VoxSpeech.mm */; };
 		20E6ED9AE0CCAA6FE2D18571 /* VoxStorageEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 899285DEC1D3AFF262C5A329 /* VoxStorageEngine.swift */; };
+		ABA6ED9AE0CCAA6FE2D18571 /* Backup.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABA285DEC1D3AFF262C5A329 /* Backup.swift */; };
 		2D0554908821B5B9513B577F /* VoxSpeechEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A20B83A49CDC889253DDD47 /* VoxSpeechEngine.swift */; };
 		2DFD906B8D88206D3C1D47B4 /* VoxStorageSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF9A595308F3D05838E3A2F4 /* VoxStorageSystem.swift */; };
 		34AA40A0DB93524EF0DD8F05 /* VoxStorage.mm in Sources */ = {isa = PBXBuildFile; fileRef = 655EBF882023672880A1EDAB /* VoxStorage.mm */; };
@@ -41,6 +43,7 @@
 		781B6FF8A215B1A2BAAC7055 /* VoxSpeechEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoxSpeechEngineTests.swift; sourceTree = "<group>"; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = VoxTacta/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		899285DEC1D3AFF262C5A329 /* VoxStorageEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoxStorageEngine.swift; sourceTree = "<group>"; };
+		ABA285DEC1D3AFF262C5A329 /* Backup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Backup.swift; sourceTree = "<group>"; };
 		A397E90A6389660BB38C38D4 /* VoxSpeech.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = VoxSpeech.mm; sourceTree = "<group>"; };
 		CF9A595308F3D05838E3A2F4 /* VoxStorageSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoxStorageSystem.swift; sourceTree = "<group>"; };
 		EB439CA6F7C6C483CD6DA5BC /* VoxStorageEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoxStorageEngineTests.swift; sourceTree = "<group>"; };
@@ -156,6 +159,7 @@
 			children = (
 				655EBF882023672880A1EDAB /* VoxStorage.mm */,
 				899285DEC1D3AFF262C5A329 /* VoxStorageEngine.swift */,
+				ABA285DEC1D3AFF262C5A329 /* Backup.swift */,
 				CF9A595308F3D05838E3A2F4 /* VoxStorageSystem.swift */,
 			);
 			name = VoxStorage;
@@ -346,6 +350,7 @@
 				7086CB6AC88132EB45DBAEA3 /* VoxSpeechSystem.swift in Sources */,
 				34AA40A0DB93524EF0DD8F05 /* VoxStorage.mm in Sources */,
 				076887D6A52D6CBD00CBF537 /* VoxStorageEngine.swift in Sources */,
+				ABA887D6A52D6CBD00CBF537 /* Backup.swift in Sources */,
 				2DFD906B8D88206D3C1D47B4 /* VoxStorageSystem.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -357,6 +362,7 @@
 				F7905BF0148DF2E005473B47 /* VoxSpeechEngine.swift in Sources */,
 				53CFFD89C6CAE3486A0DE7A2 /* VoxSpeechEngineTests.swift in Sources */,
 				20E6ED9AE0CCAA6FE2D18571 /* VoxStorageEngine.swift in Sources */,
+				ABA6ED9AE0CCAA6FE2D18571 /* Backup.swift in Sources */,
 				7ED22BA72A60FF59642E0463 /* VoxStorageEngineTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

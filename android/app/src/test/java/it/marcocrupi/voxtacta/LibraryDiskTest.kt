@@ -43,6 +43,26 @@ class LibraryDiskTest {
     assertEquals("failed", disk.write("../current", "bad")["status"])
   }
 
+  @Test fun nulRecoveryHasAnIdentityBeforeBridgeConversion() {
+    root.mkdir()
+    val file = File(root, "library.recovery.json")
+    val expected = mapOf(
+      'A' to "6813ebcf4fbae8ab757cc6fa3f8be9e4cf36cba86f65d8bfeaec88cf61e96494",
+      'B' to "351f10dc123286e9490f75c0f8951e0e5d314ce62a12d3203c229396bb50c619"
+    )
+    for ((suffix, hash) in expected) {
+      val raw = "{\"a\":\u0000$suffix".encodeToByteArray()
+      file.writeBytes(raw)
+      val read = disk.read()["recovery"] as Map<*, *>
+      assertEquals(hash, read["sha256"])
+      assertEquals("nulText", read["status"])
+      assertEquals("{\"a\":\u0001$suffix", read["text"])
+      assertArrayEquals(raw, file.readBytes())
+    }
+    file.writeBytes(byteArrayOf(0, -61, 40))
+    assertEquals(mapOf("status" to "notText", "byteCount" to 3), disk.read()["recovery"])
+  }
+
   @Test fun unconfirmedReplacementBlocksBothReadsUntilDirectorySync() {
     disk.write("current", "first")
     disk.write("recovery", "first")

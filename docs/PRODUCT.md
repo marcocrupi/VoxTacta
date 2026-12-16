@@ -10,11 +10,11 @@ Both use installed offline voices. Communication works offline without an accoun
 | --- | --- |
 | Keyboard | Alphabetical keys for the selected language, optional spoken letters and explicit message reading. Text survives navigation for the current session. |
 | My grids | A localized starter grid, multiple fixed-size grids, text and photo cards, direct editing, drag or tap to move and insert cards. |
-| Settings | Five interface and speech languages, automatic or named voice selection and separate voice previews. |
+| Settings | Five interface and speech languages, voice selection and previews, manual backup and restore. |
 
 The app stores grids, image copies and preferences on the device. It can
 recover a previous local document in specific failure cases. User-initiated
-backup and restore through file providers remain outside the MVP (D16).
+backup and restore use system file providers (D16).
 See the [user guide](USER_GUIDE.md) for examples and the [roadmap](ROADMAP.md)
 for delivery and qualification status.
 
@@ -106,8 +106,8 @@ They are not approved.
 ## MVP scope
 
 The MVP is complete when milestone M6 in [ROADMAP.md](ROADMAP.md) is accepted.
-The decisions below refine the scope in AGENTS.md. PO 00D.1 moved manual
-backup and restore after the MVP.
+The decisions below refine the scope in AGENTS.md. PO B1–B2 (2026-12-16) brings manual backup and restore forward before M6,
+superseding the timing in PO 00D.1.
 
 ### Included
 
@@ -120,6 +120,7 @@ backup and restore after the MVP.
 | Letter, word and phrase cards with local images                     | D4, D15 (details) | AGENTS.md               |
 | Offline speech of the selected label in the chosen language        | D5, D6, D7, D9    | AGENTS.md, PO M1, PO M5 |
 | An editable localized starter grid at first launch                  | D10               | PO 00D.1, M2A, M5       |
+| Portable manual backup and full replacement                          | D16               | PO B1–B2                |
 | Local persistence with recovery                                     | D11, D18, D19     | PO 00D.1                |
 | Confirmed destructive deletions; truthful reporting of failed saves | D11               | PO 00D.1                |
 | Separate communication, editing and settings features               | D8, D12           | PO 00D.1 (architecture) |
@@ -127,7 +128,6 @@ backup and restore after the MVP.
 
 ### Outside the MVP (Approved)
 
-- Manual backup and restore come after the MVP (D16).
 - Speech while the app is in the background is not required (D7).
 - There is no speech queue (D6).
 - Cards have no dedicated stop control (D6). The Stop action in Settings
@@ -161,7 +161,7 @@ Personal Voice. None of it is implemented unless the PO approves it.
 | D13 | Interface language                        | Approved (PO M5)               |
 | D14 | Presentation                              | Approved (revised by PO DSF.1) |
 | D15 | Images                                    | Approved (PO M4A)              |
-| D16 | Backup and restore                        | Partly approved                |
+| D16 | Backup and restore                        | Approved (PO B1–B2)            |
 | D17 | Native code and integration configuration | Approved; VoxStorage in M2A    |
 | D18 | Data limits                               | Partly approved (M2A, M4A)     |
 | D19 | Device backups and cloud                  | Approved                       |
@@ -480,12 +480,19 @@ follow-ups have no authority yet: only the PO can decide them.
 
 ### D16: Backup and restore
 
-- **Status:** Partly approved. **Authority:** AGENTS.md: optional,
-  user-initiated backup through OS file providers, such as Google Drive through
-  Files, with provider sign-in outside VoxTacta. PO 00D.1: manual backup and
-  restore come after the MVP.
-- **Open:** format, restore policy (replace or merge) and scope. A dedicated
-  exploration phase precedes any work.
+- **Approved by PO B1–B2, 2026-12-16.** From Settings, create one
+  unencrypted [.voxtacta file](DATA_MODEL.md#portable-backup-format-1) containing
+  the committed grids, cards, positions, settings and referenced images.
+  Show a privacy warning, counts and the last confirmed export on this device.
+- Use the system picker for local and external storage and available providers
+  such as Google Drive. The provider handles any account or network access.
+  An export does not establish cloud synchronization.
+- Support both directions between iPad and Android tablets. Validate privately,
+  preview the creation date and both sets of counts, then require explicit
+  consent to replace the entire library. Keep the previous document and
+  its images under the ordinary recovery rules. Preserve D12 preferences.
+- No merge, single-grid sharing, encryption, automatic export or reminders.
+  The local damaged-file recovery action in D11 remains separate.
 
 ### D17: Native code and integration configuration
 
