@@ -54,6 +54,9 @@ export type Strings = {
   space: string;
   backspace: string;
   backspaceHint: string;
+  suggestion: (word: string) => string;
+  suggestionHint: string;
+  undoSuggestionHint: string;
 
   /** No installed voice for the speech language. */
   speechErrorNoVoice: string;

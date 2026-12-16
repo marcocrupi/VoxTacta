@@ -17,6 +17,9 @@ export const de: Strings = {
   keyboardPrompt: 'Tippe auf die Buchstaben',
   space: 'Leerzeichen',
   backspace: 'Löschen',
+  suggestion: word => `Vorschlag ${word}`,
+  suggestionHint: 'Vervollständigt das Wort und fügt ein Leerzeichen ein.',
+  undoSuggestionHint: 'Macht den Vorschlag rückgängig und stellt deine Eingabe wieder her.',
   backspaceHint: 'Löscht nur das letzte Zeichen.',
   backupTitle: 'Sichern und wiederherstellen',
   lastExport: 'Letzter Export',
@@ -53,7 +56,7 @@ export const de: Strings = {
   moreLetters: 'Weitere Buchstaben',
   keyboardAudio: 'Buchstaben vorlesen',
   audioHint:
-    'Schaltet das Vorlesen einzelner Buchstaben ein oder aus. Die Nachricht kann weiter vorgelesen werden.',
+    'Schaltet das Vorlesen von Buchstaben und gewählten Wörtern ein oder aus. Die Nachricht kann weiter vorgelesen werden.',
   voiceFallbackTitle: 'Andere Stimme',
   saveFailedTitle: 'Nicht gesichert',
   settingsUnavailableTitle: 'Daten prüfen',

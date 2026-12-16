@@ -17,6 +17,9 @@ export const en: Strings = {
   keyboardPrompt: 'Tap the letters',
   space: 'Space',
   backspace: 'Delete',
+  suggestion: word => `Suggestion ${word}`,
+  suggestionHint: 'Completes the word and adds a space.',
+  undoSuggestionHint: 'Undoes the suggestion and restores what you typed.',
   backspaceHint: 'Deletes the last character only.',
   backupTitle: 'Backup and restore',
   lastExport: 'Last export',
@@ -52,7 +55,7 @@ export const en: Strings = {
   moreLetters: 'More letters',
   keyboardAudio: 'Letter sounds',
   audioHint:
-    'Turn spoken letters on or off. You can still read the message aloud.',
+    'Turn spoken letters and selected words on or off. You can still read the message aloud.',
   voiceFallbackTitle: 'Different voice',
   saveFailedTitle: 'Not saved',
   settingsUnavailableTitle: 'Check data',

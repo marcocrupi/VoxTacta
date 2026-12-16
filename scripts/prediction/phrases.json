@@ -1,0 +1,37 @@
+{
+  "it": [
+    "io vorrei bere", "ho bisogno di aiuto", "posso andare in bagno",
+    "voglio andare a casa", "vorrei un bicchiere d'acqua", "ho sete", "ho fame",
+    "ho bisogno di una pausa", "mi fa male", "mi puoi aiutare", "non mi sento bene",
+    "per favore", "grazie mille", "come stai", "va bene", "sono stanco",
+    "buon giorno", "ciao", "perché", "l'acqua", "sì", "aiutami", "un bicchiere di acqua"
+  ],
+  "en": [
+    "i need help", "can you help me", "please wait", "i want to go home",
+    "i need a break", "i would like some water", "i am thirsty", "i am hungry",
+    "i am in pain", "i am tired", "i don't feel well", "i can't", "it hurts",
+    "thank you very much", "how are you", "good morning", "hello", "yes", "no",
+    "i have to go to the bathroom", "i'm sorry", "we need help"
+  ],
+  "es": [
+    "quiero ir a casa", "tengo sed", "necesito ayuda", "tengo hambre",
+    "me duele la cabeza", "puedes ayudarme", "no me siento bien",
+    "quiero beber agua", "quiero ir al baño", "necesito un descanso",
+    "por favor", "muchas gracias", "cómo estás", "estoy cansado", "buenos días",
+    "hola", "sí", "ayúdame", "mañana", "también"
+  ],
+  "fr": [
+    "je voudrais boire", "j'ai besoin d'aide", "est-ce que tu peux m'aider",
+    "je veux rentrer à la maison", "je voudrais de l'eau", "j'ai soif", "j'ai faim",
+    "j'ai mal à la tête", "je suis fatigué", "je ne me sens pas bien", "aide-moi",
+    "je veux aller aux toilettes", "j'ai besoin d'une pause", "s'il vous plaît",
+    "merci beaucoup", "comment ça va", "bonjour", "oui", "non", "aujourd'hui"
+  ],
+  "de": [
+    "ich brauche hilfe", "kannst du mir helfen", "bitte warte",
+    "ich möchte nach hause", "ich brauche eine pause", "ich möchte wasser trinken",
+    "ich habe durst", "ich habe hunger", "ich habe schmerzen", "ich bin müde",
+    "mir ist schlecht", "ich muss zur toilette", "hilf mir", "vielen dank",
+    "wie geht es dir", "guten morgen", "hallo", "ja", "nein", "straße"
+  ]
+}

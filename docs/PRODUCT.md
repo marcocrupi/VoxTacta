@@ -8,7 +8,7 @@ Both use installed offline voices. Communication works offline without an accoun
 
 | From Start | What works today |
 | --- | --- |
-| Keyboard | Alphabetical keys for the selected language, optional spoken letters and explicit message reading. Text survives navigation for the current session. |
+| Keyboard | Alphabetical keys, optional offline word suggestions, spoken key feedback and explicit message reading. Text survives navigation for the current session. |
 | My grids | A localized starter grid, multiple fixed-size grids, text and photo cards, direct editing, drag or tap to move and insert cards. |
 | Settings | Five interface and speech languages, voice selection and previews, manual backup and restore. |
 
@@ -407,8 +407,15 @@ follow-ups have no authority yet: only the PO can decide them.
 - The letter switch defaults on and persists. Each inserted letter,
   including a repeat, replaces the previous utterance immediately. Space
   and deletion are silent. Editing cancels message reading. Muting stops
-  letter feedback only. Read speaks the entire message on explicit activation.
+  automatic key feedback only. Read speaks the entire message on explicit activation.
   Leaving the keyboard or an interruption ends speech without replay.
+- **PO P1–P2.1.** Up to three fixed slots offer completions and next words
+  offline. Narrow windows can show fewer options. Every selectable word
+  must be fully visible and positions stay fixed while typing.
+  Choosing a word replaces only the current prefix, appends one space and
+  uses the letter switch for spoken feedback. An immediate Delete undoes
+  that choice. Suggestions may use existing card labels. Neither messages
+  nor prediction history are saved.
 
 ### D14: Presentation
 

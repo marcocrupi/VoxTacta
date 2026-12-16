@@ -72,6 +72,7 @@ function Sections({ settings }: { settings: Preferences }) {
     'start' | 'keyboard' | 'grids' | 'settings'
   >('start');
   const [message, setMessage] = useState('');
+  const keyboardOpen = useRef(false);
   const locked = useRef(false);
   const [pending, setPending] = useState(false);
   const [saveError, setSaveError] = useState(false);
@@ -81,6 +82,8 @@ function Sections({ settings }: { settings: Preferences }) {
     const state = store.getSnapshot();
     if (state.status === 'ready' && state.activity === 'backup') return;
     if (!locked.current) {
+      // Start and system Back can precede a queued release in the same batch.
+      keyboardOpen.current = false;
       setSaveError(false);
       setSection('start');
     }
@@ -168,7 +171,10 @@ function Sections({ settings }: { settings: Preferences }) {
   if (section === 'start') {
     return (
       <StartScreen
-        onKeyboard={() => setSection('keyboard')}
+        onKeyboard={() => {
+          keyboardOpen.current = true;
+          setSection('keyboard');
+        }}
         onGrids={() => setSection('grids')}
         onSettings={() => setSection('settings')}
       />
@@ -177,6 +183,8 @@ function Sections({ settings }: { settings: Preferences }) {
   if (section === 'keyboard') {
     return (
       <KeyboardScreen
+        isOpen={() => keyboardOpen.current}
+        grids={snapshot.status === 'ready' ? snapshot.document.grids : undefined}
         settings={
           sessionMute ? { ...settings, keyboardAudioEnabled: false } : settings
         }

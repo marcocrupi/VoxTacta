@@ -362,7 +362,13 @@ the grid workflows means My grids.
   and German have an extra key for additional characters. Choose one to
   return or use ABC. The bottom row includes Space, a narrower Delete and
   an icon-only, labeled letter feedback switch. Prevent leading and consecutive
-  spaces and remove one character per press. A held key does not repeat.
+  spaces and remove one character per press, except for immediate undo
+  after choosing a suggestion. The message area to the right of Start and
+  Read contains up to three suggestion slots below the scrolling text.
+  The available width determines the count, which stays fixed while typing.
+  The highest ranked option is on the left. Words may wrap. Only a complete
+  word that fits its slot is selectable. Empty slots keep their space and
+  have no accessible action. A held key does not repeat.
   Text survives navigation in memory only. **Read aloud** works even with
   spoken letters off (D13). The system keyboard is used for editor fields.
 - **Home** ("Le mie griglie"): "Inizio", the title and the primary "Nuova griglia"

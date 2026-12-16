@@ -36,6 +36,13 @@ Prova a scrivere **CIAO** e tocca **Leggi** per far pronunciare il messaggio com
   Dopo aver scelto una lettera, torni alla tastiera principale. Per tornare
   indietro senza scrivere, tocca **ABC**.
 - Usa **Spazio** tra le parole e **Cancella** per togliere l’ultimo carattere.
+- Tocca un suggerimento per completare la parola o aggiungere quella
+  successiva. La tastiera aggiunge uno spazio. Per annullare la scelta,
+  tocca subito **Cancella**. Puoi anche ignorare i suggerimenti e continuare
+  a scrivere.
+- Se l’audio delle lettere è attivo, il tablet pronuncia la parola scelta.
+  I suggerimenti funzionano senza internet e possono usare parole delle tue
+  carte. La tastiera non salva quello che scrivi e non impara dalle conversazioni.
 
 Tocca **Inizio** per interrompere la lettura e tornare alla schermata
 iniziale. Se riapri la tastiera, ritrovi il testo. Il messaggio non viene

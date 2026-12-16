@@ -35,6 +35,12 @@ Try typing **HELLO** and tap **Read aloud** to hear the full message.
   vowels and J, K, W, X and Y. The main keyboard returns after you choose
   a letter. Tap **ABC** to go back without typing.
 - Use **Space** between words and **Delete** to remove the last character.
+- Tap a suggested word to finish the current word or add the next one.
+  The keyboard adds a space. Tap **Delete** straight away to undo that choice.
+  You can also keep typing and ignore the suggestions.
+- With letter sounds on, the tablet says the word you choose. Suggestions
+  work offline and can use words from your cards. The keyboard doesn't
+  save what you type or learn from your conversations.
 
 Tap **Start** to stop speech and return to the start screen. Your text
 will still be there when you return to the keyboard. It won’t be saved

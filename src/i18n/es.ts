@@ -18,6 +18,9 @@ export const es: Strings = {
   keyboardPrompt: 'Toca las letras',
   space: 'Espacio',
   backspace: 'Borrar',
+  suggestion: word => `Sugerencia ${word}`,
+  suggestionHint: 'Completa la palabra y añade un espacio.',
+  undoSuggestionHint: 'Deshace la sugerencia y recupera lo que escribiste.',
   backspaceHint: 'Borra solo el último carácter.',
   backupTitle: 'Copia de seguridad y restauración',
   lastExport: 'Última exportación',
@@ -54,7 +57,7 @@ export const es: Strings = {
   moreLetters: 'Más letras',
   keyboardAudio: 'Voz de las letras',
   audioHint:
-    'Activa o desactiva la lectura de letras. Puedes seguir leyendo el mensaje en voz alta.',
+    'Activa o desactiva la lectura de letras y palabras elegidas. Puedes seguir leyendo el mensaje en voz alta.',
   voiceFallbackTitle: 'Otra voz',
   saveFailedTitle: 'Sin guardar',
   settingsUnavailableTitle: 'Revisa los datos',

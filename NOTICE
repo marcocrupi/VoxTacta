@@ -42,3 +42,17 @@ which are preserved unchanged:
   Meta Platforms, Inc. MIT header)
 - android/app/src/main/res/drawable/rn_edit_text_material.xml
   (The Android Open Source Project; Apache License 2.0)
+
+-------------------------------------------------------------------------------
+
+Offline keyboard language data
+
+The frequency tables in src/communicate/prediction/data/ are adapted from
+Tatoeba sentences (12 December 2026 export, https://tatoeba.org/en/downloads).
+Credit belongs to the Tatoeba contributors named in the "credit" field of
+each language file. Keep those fields when redistributing the tables.
+The source text and these adapted tables are distributed under Creative
+Commons Attribution 2.0 France, https://creativecommons.org/licenses/by/2.0/fr/.
+VoxTacta filtered and normalized text, counted and ranked words and short
+sequences and adjusted ranks with first-party examples. See scripts/prediction/
+for the input checksums, generation method and output checksums.

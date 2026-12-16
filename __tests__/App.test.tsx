@@ -236,6 +236,14 @@ describe('start screen and keyboard', () => {
     const speaker = new FakeSpeaker();
     const view = await render(<App files={files} speaker={speaker} />);
     await press('Tastiera');
+    // IO is also an Italian starter suggestion, even before typing.
+    const expectEmptyMessage = () => {
+      expect(button('Suggerimento IO')).toContainElement(screen.getByText('IO'));
+      expect(screen.getByText(t('keyboardPrompt'))).toBeVisible();
+      expect(button('Leggi')).toBeDisabled();
+      expect(button('Cancella')).toBeDisabled();
+    };
+    expectEmptyMessage();
     await press('I');
     await press('O');
     await press('Inizio');
@@ -245,12 +253,13 @@ describe('start screen and keyboard', () => {
     await press('Inizio');
     await press('Tastiera');
     expect(screen.getByText('IO')).toBeVisible();
+    expect(button('Leggi')).toBeEnabled();
+    expect(button('Cancella')).toBeEnabled();
     await view.unmount();
     files.restart();
     await render(<App files={files} speaker={speaker} />);
     await press('Tastiera');
-    expect(screen.queryByText('IO')).toBeNull();
-    expect(button('Cancella')).toBeDisabled();
+    expectEmptyMessage();
     expect(writes(files)).toEqual([]);
   });
 

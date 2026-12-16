@@ -50,7 +50,7 @@ export const it: Strings = {
   moreLetters: 'Altre lettere',
   keyboardAudio: 'Audio lettere',
   audioHint:
-    'Attiva o disattiva la pronuncia delle lettere. Leggi resta disponibile.',
+    'Attiva o disattiva la pronuncia di lettere e parole scelte. Leggi resta disponibile.',
   voiceFallbackTitle: 'Altra voce',
   saveFailedTitle: 'Non salvato',
   settingsUnavailableTitle: 'Verifica i dati',
@@ -66,6 +66,9 @@ export const it: Strings = {
   keyboardPrompt: 'Tocca le lettere',
   space: 'Spazio',
   backspace: 'Cancella',
+  suggestion: word => `Suggerimento ${word}`,
+  suggestionHint: 'Completa la parola e aggiunge uno spazio.',
+  undoSuggestionHint: 'Annulla il suggerimento e ripristina il testo digitato.',
   backspaceHint: 'Cancella solo l’ultimo carattere.',
 
   speechErrorNoVoice:

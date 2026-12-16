@@ -1,6 +1,7 @@
 import {
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type Dispatch,
@@ -13,6 +14,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
   type ScrollViewInstance,
   type ImageRequireSource,
@@ -31,6 +33,8 @@ import {
   CommunicationFeedback,
   type StorageError,
 } from './CommunicationFeedback';
+import type { Grid } from '../library/types';
+import { complete, createPredictor } from './prediction';
 import { keyboards } from './keyboards';
 
 function canSeparateWords(text: string) {
@@ -38,6 +42,8 @@ function canSeparateWords(text: string) {
 }
 
 type KeyboardProps = {
+  isOpen: () => boolean;
+  grids?: readonly Grid[];
   message: string;
   setMessage: Dispatch<SetStateAction<string>>;
   onStart: () => void;
@@ -49,6 +55,8 @@ type KeyboardProps = {
 };
 
 export function KeyboardScreen({
+  isOpen,
+  grids,
   message,
   setMessage,
   onStart,
@@ -66,6 +74,47 @@ export function KeyboardScreen({
     language: locale,
     voice: effectiveVoice(settings.voice),
   };
+  const predict = useMemo(
+    () => createPredictor(language, grids ?? []),
+    [language, grids],
+  );
+  const { fontScale } = useWindowDimensions();
+  const [strip, setStrip] = useState({ width: 0, height: 48 });
+  // Reserve 150 points per slot where possible. Typing never changes it.
+  const slots = strip.width
+    ? Math.max(
+        1,
+        Math.min(
+          3,
+          Math.floor((strip.width + spacing.xs) / (150 + spacing.xs)),
+        ),
+      )
+    : 3;
+  const slotWidth = (strip.width - (slots - 1) * spacing.xs) / slots;
+  // Even when two edits cancel out, the old responders must stay obsolete.
+  const [revision, setRevision] = useState(0);
+  const row = useMemo(
+    () => ({
+      words: predict(message),
+      id: [language, revision, strip.width, strip.height, fontScale].join(':'),
+    }),
+    [language, predict, message, revision, strip, fontScale],
+  );
+  const active = useRef<typeof row | null>(null);
+  function invalidate() {
+    active.current = null;
+    setRevision(previous => previous + 1);
+  }
+  const background = useRef(false);
+  const recent = useRef<{ slot: number; time: number } | null>(null);
+  const [undo, setUndo] = useState<string | null>(null);
+  useLayoutEffect(() => {
+    active.current = row;
+    return () => {
+      active.current = null;
+    };
+  }, [row]);
+  const [outputHeight, setOutputHeight] = useState(0);
   const output = useRef<ScrollViewInstance>(null);
   const [controlsHeight, setControlsHeight] = useState(0);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -83,11 +132,20 @@ export function KeyboardScreen({
     typography.cardLabel.fontSize,
     Math.min(keyWidth, keyHeight) * 0.48,
   );
+  const lineLimit = Math.max(12, (outputHeight - 6) / 1.5);
+  const messageSize = Math.min(
+    lineLimit,
+    message ? fontSize : typography.title.fontSize,
+  );
   const showEnd = () => output.current?.scrollToEnd({ animated: false });
   useEffect(showEnd, [message]);
   useLayoutEffect(() => {
     const sub = AppState.addEventListener('change', state => {
-      if (state !== 'active') speech.cancel();
+      background.current = state !== 'active';
+      if (background.current) {
+        invalidate();
+        speech.cancel();
+      }
     });
     return () => {
       sub.remove();
@@ -101,7 +159,31 @@ export function KeyboardScreen({
   useLayoutEffect(() => {
     muted.current = !audio;
   }, [audio]);
+  function forgetCompletion() {
+    recent.current = null;
+    setUndo(null);
+  }
+  function accept(slot: number) {
+    if (!isOpen() || background.current || active.current !== row) return;
+    const time = Date.now();
+    // A quick second tap at the same point belongs to the old row.
+    if (
+      recent.current?.slot === slot &&
+      time >= recent.current.time &&
+      time - recent.current.time < 300
+    )
+      return;
+    recent.current = { slot, time };
+    invalidate();
+    const word = row.words[slot];
+    setUndo(message);
+    setMessage(complete(message, word));
+    setExtra(false);
+    if (muted.current) speech.cancel();
+    else speech.letter(word, options);
+  }
   function toggle() {
+    forgetCompletion();
     if (!canSave) return;
     if (audio) {
       muted.current = true;
@@ -110,6 +192,8 @@ export function KeyboardScreen({
     onAudioChange(!audio);
   }
   function insert(letter: string) {
+    invalidate();
+    forgetCompletion();
     setMessage(previous => previous + letter);
     setExtra(false);
     if (muted.current) speech.cancel();
@@ -139,37 +223,72 @@ export function KeyboardScreen({
             label={t('read')}
             disabled={!message}
             emphasis="primary"
-            onPress={() => speech.read(message, options)}
+            onPress={() => {
+              forgetCompletion();
+              speech.read(message, options);
+            }}
           />
         </View>
-        <ScrollView
-          ref={output}
-          style={[
-            styles.output,
-            { backgroundColor: app.surface, borderColor: app.border },
-          ]}
-          contentContainerStyle={styles.content}
-          onContentSizeChange={showEnd}
-          onLayout={showEnd}
-          alwaysBounceVertical={false}
-        >
-          <Text
-            adjustsFontSizeToFit={!message}
-            numberOfLines={message ? undefined : 1}
-            accessibilityLanguage={locale}
-            accessibilityLabel={message || t('keyboardPrompt')}
-            dynamicTypeRamp={typography.title.dynamicTypeRamp}
+        <View style={styles.composer}>
+          <ScrollView
+            ref={output}
             style={[
-              styles.message,
-              {
-                fontSize: message ? fontSize : typography.title.fontSize,
-                color: message ? app.textPrimary : app.textSecondary,
-              },
+              styles.output,
+              { backgroundColor: app.surface, borderColor: app.border },
             ]}
+            contentContainerStyle={styles.content}
+            onContentSizeChange={showEnd}
+            onLayout={event => {
+              setOutputHeight(event.nativeEvent.layout.height);
+              showEnd();
+            }}
+            alwaysBounceVertical={false}
           >
-            {message || t('keyboardPrompt')}
-          </Text>
-        </ScrollView>
+            <Text
+              maxFontSizeMultiplier={Math.max(1, lineLimit / messageSize)}
+              adjustsFontSizeToFit={!message}
+              numberOfLines={message ? undefined : 1}
+              accessibilityLanguage={locale}
+              accessibilityLabel={message || t('keyboardPrompt')}
+              dynamicTypeRamp={typography.title.dynamicTypeRamp}
+              style={[
+                styles.message,
+                {
+                  fontSize: messageSize,
+                  color: message ? app.textPrimary : app.textSecondary,
+                },
+              ]}
+            >
+              {message || t('keyboardPrompt')}
+            </Text>
+          </ScrollView>
+          <View
+            testID="keyboard-suggestions"
+            style={styles.suggestions}
+            onLayout={({
+              nativeEvent: {
+                layout: { width, height },
+              },
+            }) => setStrip({ width, height })}
+          >
+            {Array.from({ length: slots }, (_, slot) => {
+              const word = row.words[slot];
+              return (
+                <View key={slot} style={styles.slot}>
+                  {word && (
+                    <Suggestion
+                      key={row.id + ':' + word}
+                      word={word}
+                      width={slotWidth}
+                      height={strip.height}
+                      onPress={() => accept(slot)}
+                    />
+                  )}
+                </View>
+              );
+            })}
+          </View>
+        </View>
       </View>
       <CommunicationFeedback
         storageError={error}
@@ -213,7 +332,10 @@ export function KeyboardScreen({
               action
               fontSize={fontSize}
               width={1.5}
-              onPress={() => setExtra(!more)}
+              onPress={() => {
+                forgetCompletion();
+                setExtra(!more);
+              }}
             />
           )}
           <Key
@@ -223,6 +345,8 @@ export function KeyboardScreen({
             width={profile.extra ? 2.5 : 4}
             disabled={!canSeparateWords(message)}
             onPress={() => {
+              invalidate();
+              forgetCompletion();
               speech.cancel();
               setMessage(previous =>
                 canSeparateWords(previous) ? previous + ' ' : previous,
@@ -231,14 +355,20 @@ export function KeyboardScreen({
           />
           <Key
             label={t('backspace')}
-            hint={t('backspaceHint')}
+            hint={undo === null ? t('backspaceHint') : t('undoSuggestionHint')}
             action
             fontSize={fontSize}
             width={1.6}
             disabled={!message}
             onPress={() => {
+              invalidate();
+              forgetCompletion();
               speech.cancel();
-              setMessage(previous => previous.slice(0, -1));
+              setMessage(previous =>
+                previous === message && undo !== null
+                  ? undo
+                  : previous.slice(0, -1),
+              );
             }}
           />
           <Key
@@ -258,6 +388,87 @@ export function KeyboardScreen({
         </View>
       </View>
     </Screen>
+  );
+}
+
+function Suggestion({
+  word,
+  width,
+  height,
+  onPress,
+}: {
+  word: string;
+  width: number;
+  height: number;
+  onPress: () => void;
+}) {
+  const { app } = useTheme().colors;
+  const { t, locale } = useI18n();
+  const [fits, setFits] = useState(false);
+  const [compact, setCompact] = useState(false);
+  const innerWidth = width - 2 * (spacing.xxs + 2);
+  const innerHeight = height - 4;
+  // Estimate a comfortable size, then check the entire native layout before
+  // exposing the action. Never let a clipped label stand for a longer word.
+  const singleLine = Math.min(
+    innerHeight / 1.3,
+    (1.35 * innerWidth) / word.length,
+  );
+  const twoLines = Math.min(
+    innerHeight / 2.5,
+    (2.8 * innerWidth) / word.length,
+  );
+  const limit = compact ? 15 : Math.max(15, singleLine, twoLines);
+  const fontSize = Math.min(24, limit);
+  return (
+    <Pressable
+      accessible={fits}
+      accessibilityElementsHidden={!fits}
+      importantForAccessibility={fits ? 'auto' : 'no-hide-descendants'}
+      accessibilityRole="button"
+      accessibilityLanguage={locale}
+      accessibilityLabel={t('suggestion')(word)}
+      accessibilityHint={t('suggestionHint')}
+      disabled={!fits}
+      onPress={fits ? onPress : undefined}
+      pressRetentionOffset={spacing.xxs}
+      style={({ pressed }) => [
+        styles.key,
+        styles.slot,
+        {
+          opacity: fits ? 1 : 0,
+          borderColor: app.accent,
+          backgroundColor: pressed ? app.accent : app.accentPressed,
+        },
+      ]}
+    >
+      {({ pressed }) => (
+        <Text
+          key={String(compact)}
+          testID="suggestion-text"
+          accessible={false}
+          dynamicTypeRamp={typography.title.dynamicTypeRamp}
+          maxFontSizeMultiplier={limit / fontSize}
+          style={[
+            styles.letter,
+            styles.word,
+            { fontSize, color: pressed ? app.onAccent : app.accent },
+          ]}
+          onTextLayout={({ nativeEvent: { lines } }) => {
+            const last = lines.at(-1);
+            const completeWord =
+              !!last &&
+              last.y + last.height <= innerHeight &&
+              lines.map(line => line.text).join('') === word &&
+              lines.every(line => width <= 0 || line.width <= innerWidth + 1);
+            setFits(completeWord);
+            if (!completeWord) setCompact(true);
+          }}
+        >
+          {word}
+        </Text>
+      )}
+    </Pressable>
   );
 }
 
@@ -350,6 +561,16 @@ function Key({
 const styles = StyleSheet.create({
   top: { height: '19%', flexDirection: 'row' },
   navigation: { gap: spacing.xs, alignSelf: 'center', maxWidth: '41%' },
+  composer: { flex: 1, gap: spacing.xxs },
+  suggestions: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+    height: '40%',
+    minHeight: layout.buttonMinHeight,
+    maxHeight: 88,
+  },
+  slot: { flex: 1 },
+  word: { width: '100%', includeFontPadding: false },
   output: { flex: 1, borderRadius: radius.card, borderWidth: 2 },
   content: {
     flexGrow: 1,

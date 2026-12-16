@@ -111,6 +111,16 @@ a recommendation for ESLint.
   changes for the current process only. It never enters the library
   or the editor draft. **Read aloud** passes a transient copy to the
   speech controller.
+- **Word suggestions (P1–P2.1).** The keyboard derives up to three options from
+  the last two words, the current prefix, the active language's bundled
+  [rankings](../scripts/prediction/README.md) and ready grid labels. The
+  predictor never writes to the store. Only the current keyboard retains
+  the previous text for immediate undo. An accepted word uses the same
+  interruptible feedback path as a letter. The available width sets the
+  number of slots. A native text layout must confirm that a whole word
+  fits before activation. Edits invalidate the previous row even when
+  their combined effect leaves the text unchanged. An accepted exit
+  revokes activation immediately, including before unmount.
 - **Drafts and other ephemeral UI state:** the feature owns the form.
   During submission the app also holds the submitted draft in memory
   across recovery screen changes. Draft text is not stored separately.
