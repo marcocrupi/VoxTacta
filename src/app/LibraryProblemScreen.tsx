@@ -13,7 +13,7 @@ import { useI18n } from '../i18n';
 import { useLibraryStore } from '../library/LibraryContext';
 import type { LibraryProblem, LibrarySnapshot } from '../library/libraryStore';
 import { AppText } from '../ui/AppText';
-import { Button } from '../ui/Button';
+import { Button, StartButton } from '../ui/Button';
 import { Notice } from '../ui/Notice';
 import { Screen } from '../ui/Screen';
 import { spacing } from '../ui/tokens';
@@ -153,7 +153,11 @@ export function LibraryProblemScreen({
     <Screen testID="library-problem-screen">
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.back}>
-          <Button label={t('start')} onPress={onStart} disabled={restoring} />
+          <StartButton
+            label={t('start')}
+            onPress={onStart}
+            disabled={restoring}
+          />
         </View>
         <AppText variant="title" accessibilityRole="header">
           {title}

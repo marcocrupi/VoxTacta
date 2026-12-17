@@ -134,6 +134,41 @@ export function Button({
   );
 }
 
+export function StartButton({
+  label,
+  onPress,
+  disabled = false,
+}: Pick<ButtonProps, 'label' | 'onPress' | 'disabled'>) {
+  const { app } = useTheme().colors;
+  const locale = useAccessibilityLocale();
+  const color = disabled ? app.textSecondary : app.accent;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityLanguage={locale}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.button,
+        styles.start,
+        {
+          borderColor: color,
+          backgroundColor: pressed ? app.accentPressed : app.background,
+        },
+      ]}
+    >
+      <Image
+        source={require('./icons/home.png')}
+        accessible={false}
+        accessibilityElementsHidden
+        style={[styles.tileIcon, { tintColor: color }]}
+      />
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   button: {
     minHeight: layout.buttonMinHeight,
@@ -145,6 +180,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  start: { minWidth: 80, paddingVertical: spacing.xxs },
   label: {
     textAlign: 'center',
   },

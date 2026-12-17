@@ -16,6 +16,7 @@ export const en: Strings = {
   keyboard: 'Keyboard',
   keyboardPrompt: 'Tap the letters',
   space: 'Space',
+  clearMessage: 'Clear all text',
   backspace: 'Delete',
   suggestion: word => `Suggestion ${word}`,
   suggestionHint: 'Completes the word and adds a space.',

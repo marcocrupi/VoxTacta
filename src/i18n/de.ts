@@ -16,6 +16,7 @@ export const de: Strings = {
   keyboard: 'Tastatur',
   keyboardPrompt: 'Tippe auf die Buchstaben',
   space: 'Leerzeichen',
+  clearMessage: 'Gesamten Text löschen',
   backspace: 'Löschen',
   suggestion: word => `Vorschlag ${word}`,
   suggestionHint: 'Vervollständigt das Wort und fügt ein Leerzeichen ein.',

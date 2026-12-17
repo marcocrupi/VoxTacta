@@ -35,7 +35,7 @@ import { useLibrarySnapshot, useLibraryStore } from '../library/LibraryContext';
 import type { StoreActivity } from '../library/libraryStore';
 import type { GridId, LibraryDocument } from '../library/types';
 import { AppText } from '../ui/AppText';
-import { Button } from '../ui/Button';
+import { Button, StartButton } from '../ui/Button';
 import { useSystemBack } from '../ui/useSystemBack';
 import { Screen } from '../ui/Screen';
 import { LibraryProblemScreen } from './LibraryProblemScreen';
@@ -197,7 +197,9 @@ function Sections({
     if (!available)
       return (
         <Screen>
-          <Button label={t('start')} onPress={goToStart} />
+          <View style={styles.back}>
+            <StartButton label={t('start')} onPress={goToStart} />
+          </View>
           <Notice tone="error" text={t('settingsUnavailable')} />
         </Screen>
       );
@@ -288,7 +290,7 @@ function LoadingScreen({ onStart }: { onStart: () => void }) {
   return (
     <Screen testID="loading-screen">
       <View style={styles.back}>
-        <Button label={t('start')} onPress={onStart} />
+        <StartButton label={t('start')} onPress={onStart} />
       </View>
       <View style={styles.center}>
         <AppText variant="body" tone="secondary">

@@ -15,7 +15,7 @@ import { languages, locales, type Preferences } from '../preferences';
 import { useSpeechController } from '../speech/SpeechContext';
 import { VoiceChoices } from './VoiceChoices';
 import { AppText } from '../ui/AppText';
-import { Button } from '../ui/Button';
+import { Button, StartButton } from '../ui/Button';
 import { Notice } from '../ui/Notice';
 import { Screen } from '../ui/Screen';
 import { spacing } from '../ui/tokens';
@@ -66,7 +66,7 @@ export function SettingsScreen({
         alwaysBounceVertical={false}
       >
         <View style={styles.top}>
-          <Button label={t('start')} onPress={onStart} disabled={busy} />
+          <StartButton label={t('start')} onPress={onStart} disabled={busy} />
           <AppText variant="title" accessibilityRole="header">
             {t('settings')}
           </AppText>

@@ -17,6 +17,7 @@ export const fr: Strings = {
   keyboard: 'Clavier',
   keyboardPrompt: 'Touchez les lettres',
   space: 'Espace',
+  clearMessage: 'Effacer tout le texte',
   backspace: 'Effacer',
   suggestion: word => `Suggestion ${word}`,
   suggestionHint: 'Complète le mot et ajoute une espace.',

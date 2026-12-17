@@ -49,6 +49,71 @@ test('only explicit completion speaks the word, and Delete restores the exact pr
   expect(files.files.current).toEqual(original);
 });
 
+test('the icon-only Start button returns home without clearing the message', async () => {
+  await open();
+  const home = button('Inizio');
+  expect(home).toHaveProp('accessibilityLanguage', 'it-IT');
+  expect(screen.queryByText('Inizio')).toBeNull();
+  await fireEvent.press(home);
+  expect(button('Le mie griglie')).toBeVisible();
+  await press('Tastiera');
+  expect(screen.getByText('HO B')).toBeVisible();
+});
+
+test('the icon-only clear button silently removes the entire message and stops reading', async () => {
+  const { speaker, files, original } = await open();
+  await press('Leggi');
+  expect(speaker.currentRequest?.text).toBe('HO B');
+  const clear = button('Cancella tutto');
+  expect(clear).toHaveProp('accessibilityLanguage', 'it-IT');
+  expect(screen.queryByText('Cancella tutto')).toBeNull();
+  await fireEvent.press(clear);
+  expect(screen.getByText('Tocca le lettere')).toBeVisible();
+  expect(button('Cancella tutto')).toBeDisabled();
+  expect(button('Cancella')).toBeDisabled();
+  expect(button('Leggi')).toBeDisabled();
+  expect(speaker.currentRequest).toBeNull();
+  expect(speaker.requests).toHaveLength(4);
+  await press('Inizio');
+  await press('Tastiera');
+  expect(screen.getByText('Tocca le lettere')).toBeVisible();
+  expect(files.files.current).toEqual(original);
+});
+
+test('clear discards completion undo and rejects a pending suggestion release', async () => {
+  const { speaker } = await open();
+  await press(word);
+  expect(screen.getByText('HO BISOGNO ')).toBeVisible();
+  const stale = queued('Suggerimento DI');
+  const clear = queued('Cancella tutto');
+  await act(async () => {
+    clear();
+    stale();
+  });
+  expect(screen.getByText('Tocca le lettere')).toBeVisible();
+  expect(button('Cancella')).toHaveProp(
+    'accessibilityHint',
+    'Cancella solo l’ultimo carattere.',
+  );
+  expect(speaker.currentRequest).toBeNull();
+  expect(speaker.requests).toHaveLength(4);
+  await press('A');
+  await press('Cancella');
+  expect(screen.getByText('Tocca le lettere')).toBeVisible();
+});
+
+test('a queued clear after leaving the keyboard preserves the session message', async () => {
+  await open();
+  const start = queued('Inizio');
+  const clear = queued('Cancella tutto');
+  await act(async () => {
+    start();
+    clear();
+  });
+  await press('Tastiera');
+  expect(screen.getByText('HO B')).toBeVisible();
+});
+
 test('muting cancels echo, explicit reading and ordinary deletion remain independent', async () => {
   const { speaker } = await open();
   await press(word);

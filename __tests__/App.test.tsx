@@ -169,6 +169,41 @@ describe('start screen and keyboard', () => {
     expect(speaker.requests).toEqual([]);
   });
 
+  test.each(['Le mie griglie', 'Impostazioni'])(
+    '%s has an icon-only return to Start even when storage is unavailable',
+    async destination => {
+      const files = storedFiles();
+      files.hold();
+      files.nextReadFails = true;
+      await render(<App files={files} speaker={new FakeSpeaker()} />);
+      await press(destination);
+      expect(screen.getByText(t('libraryLoading'))).toBeVisible();
+      expect(button('Inizio')).toBeEnabled();
+      expect(screen.queryByText('Inizio')).toBeNull();
+      await act(async () => files.resume());
+      const problem =
+        destination === 'Impostazioni'
+          ? t('settingsUnavailable')
+          : t('recoveryTitle');
+      expect(screen.getByText(problem)).toBeVisible();
+      expect(screen.queryByText('Inizio')).toBeNull();
+      await press('Inizio');
+      expect(button('Tastiera')).toBeEnabled();
+    },
+  );
+
+  test.each(['Le mie griglie', 'Impostazioni'])(
+    '%s has an icon-only return to Start with a ready library',
+    async destination => {
+      await render(<App files={storedFiles()} speaker={new FakeSpeaker()} />);
+      await press(destination);
+      expect(screen.getByRole('header', { name: destination })).toBeVisible();
+      expect(screen.queryByText('Inizio')).toBeNull();
+      await press('Inizio');
+      expect(button('Tastiera')).toBeEnabled();
+    },
+  );
+
   test('every letter works, with repeated letters, a space and single deletion', async () => {
     const files = storedFiles();
     const speaker = new FakeSpeaker();

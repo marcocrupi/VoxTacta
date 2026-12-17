@@ -25,7 +25,7 @@ import {
   useSpeechController,
   useSpeechSnapshot,
 } from '../speech/SpeechContext';
-import { Button } from '../ui/Button';
+import { Button, StartButton } from '../ui/Button';
 import { Screen } from '../ui/Screen';
 import { useTheme } from '../ui/theme';
 import { layout, radius, spacing, typography } from '../ui/tokens';
@@ -213,7 +213,7 @@ export function KeyboardScreen({
           {
             gap,
             minHeight: Math.max(
-              layout.buttonMinHeight * 2 + spacing.xs,
+              layout.buttonMinHeight * 3 + spacing.xs * 2,
               controlsHeight,
             ),
           },
@@ -223,7 +223,7 @@ export function KeyboardScreen({
           style={styles.navigation}
           onLayout={event => setControlsHeight(event.nativeEvent.layout.height)}
         >
-          <Button label={t('start')} disabled={busy} onPress={onStart} />
+          <StartButton label={t('start')} disabled={busy} onPress={onStart} />
           <Button
             label={t('read')}
             disabled={!message}
@@ -234,6 +234,34 @@ export function KeyboardScreen({
               onRead();
             }}
           />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLanguage={locale}
+            accessibilityLabel={t('clearMessage')}
+            accessibilityState={{ disabled: !message }}
+            disabled={!message}
+            pressRetentionOffset={spacing.xxs}
+            onPress={() => {
+              if (!isOpen() || background.current) return;
+              invalidate();
+              forgetCompletion();
+              speech.cancel();
+              setMessage('');
+            }}
+            style={({ pressed }) => [
+              styles.clear,
+              {
+                backgroundColor: app.notice,
+                opacity: !message ? 0.4 : pressed ? 0.75 : 1,
+              },
+            ]}
+          >
+            <Image
+              source={require('../ui/icons/trash.png')}
+              accessible={false}
+              style={[styles.trash, { tintColor: app.onAccent }]}
+            />
+          </Pressable>
         </View>
         <View style={styles.composer}>
           <ScrollView
@@ -567,6 +595,13 @@ function Key({
 const styles = StyleSheet.create({
   top: { height: '19%', flexDirection: 'row' },
   navigation: { gap: spacing.xs, alignSelf: 'center', maxWidth: '41%' },
+  clear: {
+    minHeight: layout.buttonMinHeight,
+    borderRadius: radius.control,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  trash: { width: spacing.xl, height: spacing.xl },
   composer: { flex: 1, gap: spacing.xxs },
   suggestions: {
     flexDirection: 'row',

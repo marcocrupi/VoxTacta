@@ -78,6 +78,7 @@ export const it: Strings = {
   keyboard: 'Tastiera',
   keyboardPrompt: 'Tocca le lettere',
   space: 'Spazio',
+  clearMessage: 'Cancella tutto',
   backspace: 'Cancella',
   suggestion: word => `Suggerimento ${word}`,
   suggestionHint: 'Completa la parola e aggiunge uno spazio.',

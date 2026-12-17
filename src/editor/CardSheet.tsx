@@ -293,7 +293,7 @@ export function CardSheet(props: CardSheetProps) {
             <View style={[styles.action, actionSize]}>
               <Button
                 label={t('deleteCardAction')}
-                icon={require('./icons/trash.png')}
+                icon={require('../ui/icons/trash.png')}
                 emphasis="quiet"
                 tone="destructive"
                 disabled={busy}

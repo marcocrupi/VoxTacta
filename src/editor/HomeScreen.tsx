@@ -20,7 +20,7 @@ import { useLibraryStore } from '../library/LibraryContext';
 import type { StoreActivity } from '../library/libraryStore';
 import type { Grid, GridId, LibraryDocument } from '../library/types';
 import { AppText } from '../ui/AppText';
-import { Button } from '../ui/Button';
+import { Button, StartButton } from '../ui/Button';
 import { GridPreview } from '../ui/GridPreview';
 import { Notice } from '../ui/Notice';
 import { Screen } from '../ui/Screen';
@@ -144,7 +144,7 @@ export function HomeScreen({
   return (
     <Screen testID="home-screen">
       <View style={styles.bar}>
-        <Button
+        <StartButton
           label={t('start')}
           disabled={busy || open}
           onPress={whenIdle(onStart)}

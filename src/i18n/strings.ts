@@ -62,6 +62,7 @@ export type Strings = {
   keyboard: string;
   keyboardPrompt: string;
   space: string;
+  clearMessage: string;
   backspace: string;
   backspaceHint: string;
   suggestion: (word: string) => string;
