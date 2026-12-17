@@ -71,9 +71,11 @@ export const de: Strings = {
   automatic: 'Automatisch',
   read: 'Vorlesen',
   moreLetters: 'Weitere Buchstaben',
+  numbers: 'Ziffern',
+  numberPrompt: 'Tippe auf die Ziffern',
   keyboardAudio: 'Buchstaben vorlesen',
   audioHint:
-    'Schaltet das Vorlesen von Buchstaben und gewählten Wörtern ein oder aus. Die Nachricht kann weiter vorgelesen werden.',
+    'Schaltet das Vorlesen von Buchstaben, Ziffern und gewählten Wörtern ein oder aus. Die Nachricht kann weiter vorgelesen werden.',
   voiceFallbackTitle: 'Andere Stimme',
   saveFailedTitle: 'Nicht gesichert',
   settingsUnavailableTitle: 'Daten prüfen',

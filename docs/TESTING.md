@@ -401,7 +401,10 @@ physical iPad).
 
 From Start, check Keyboard, My grids and Settings. For each of Italian,
 English, Spanish, French and German, check first-launch content, localized
-controls, keyboard order, letter names and extra characters. Unsupported
+controls, keyboard order, letter names and extra characters. In both layouts,
+tap **123** beside the extra key (first in English), type **007** and tap
+**ABC**. Check that the selected layout and both zeros are intact. Try
+switching directly between numbers and extra letters where available. Unsupported
 device languages default to Italian. Confirm that switching languages
 preserves the original starter, edited labels and grid names.
 

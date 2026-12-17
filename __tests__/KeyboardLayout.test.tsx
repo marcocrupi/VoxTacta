@@ -32,6 +32,99 @@ function device(initial?: string) {
   };
 }
 
+test.each([
+  ['it', 'it-IT', 'Numeri'],
+  ['en', 'en-US', 'Numbers'],
+  ['es', 'es-ES', 'Números'],
+  ['fr', 'fr-FR', 'Chiffres'],
+  ['de', 'de-DE', 'Ziffern'],
+] as const)(
+  '%s offers 123 alongside the existing keys in both layouts',
+  async (language, locale, numbers) => {
+    const t = catalogs[language];
+    const speaker = new FakeSpeaker();
+    await render(
+      <App
+        files={new FakeLibraryFiles()}
+        speaker={speaker}
+        deviceLanguage={language}
+        layoutFile={device()}
+      />,
+    );
+    for (const layout of ['alphabetical', 'qwerty']) {
+      if (layout === 'qwerty') {
+        await press(t.start);
+        await press(t.settings);
+        await press('QWERTY');
+        await press(t.start);
+      }
+      await press(t.keyboard);
+      const main = letters();
+      expect(main[0]).toBe(layout === 'qwerty' ? 'Q' : 'A');
+      const numeric = button(numbers);
+      expect(numeric).toHaveProp('accessibilityLanguage', locale);
+      expect(numeric).toHaveTextContent('123');
+      const actions = numeric.parent!.children;
+      if (language === 'en') expect(actions[0]).toBe(numeric);
+      else {
+        expect(actions[0]).toBe(button(t.moreLetters));
+        expect(actions[1]).toBe(numeric);
+      }
+      await press(numbers);
+      expect(screen.getByText(t.numberPrompt)).toBeVisible();
+      expect(button('ABC')).toHaveTextContent('ABC');
+      expect(letters()).toBe('1234567890');
+      expect(button('1').parent).toBe(button('5').parent);
+      expect(button('6').parent).not.toBe(button('5').parent);
+      expect(button('6').parent).toBe(button('0').parent);
+      expect(button(t.read)).toBeDisabled();
+      await press('0');
+      await press('0');
+      await press('7');
+      expect(screen.getByText('007')).toBeVisible();
+      expect(speaker.currentRequest).toMatchObject({
+        text: '7',
+        language: locale,
+      });
+      await press('ABC');
+      expect(letters()).toBe(main);
+      expect(screen.getByText('007')).toBeVisible();
+      await press(t.clearMessage);
+    }
+    expect(speaker.requests.map(r => r.text)).toEqual(Array.from('007007'));
+  },
+);
+
+test('switches directly between digits and extras, preserving edits, mute and explicit reading', async () => {
+  const speaker = new FakeSpeaker();
+  await render(<App files={new FakeLibraryFiles()} speaker={speaker} />);
+  await press('Tastiera');
+  await press('A');
+  await press('Altre lettere');
+  await press('Numeri');
+  await press('1');
+  await press('2');
+  await press('Cancella');
+  await press('Spazio');
+  expect(button('Spazio')).toBeDisabled();
+  await fireEvent.press(screen.getByRole('switch', { name: 'Audio lettere' }));
+  await press('3');
+  await press('Leggi');
+  expect(speaker.currentRequest?.text).toBe('A1 3');
+  await press('4');
+  expect(speaker.currentRequest).toBeNull();
+  await press('Altre lettere');
+  await press('È');
+  await press('Z');
+  expect(screen.getByText('A1 34ÈZ')).toBeVisible();
+  expect(speaker.requests.map(r => r.text)).toEqual(['a', '1', '2', 'A1 3']);
+  await press('Numeri');
+  await press('Inizio');
+  await press('Tastiera');
+  expect(button('A')).toBeEnabled();
+  expect(screen.getByText('A1 34ÈZ')).toBeVisible();
+});
+
 const latin = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 test.each([
   [

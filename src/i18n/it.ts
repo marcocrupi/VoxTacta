@@ -64,9 +64,11 @@ export const it: Strings = {
   automatic: 'Automatica',
   read: 'Leggi',
   moreLetters: 'Altre lettere',
+  numbers: 'Numeri',
+  numberPrompt: 'Tocca le cifre',
   keyboardAudio: 'Audio lettere',
   audioHint:
-    'Attiva o disattiva la pronuncia di lettere e parole scelte. Leggi resta disponibile.',
+    'Attiva o disattiva la pronuncia di lettere, cifre e parole scelte. Leggi resta disponibile.',
   voiceFallbackTitle: 'Altra voce',
   saveFailedTitle: 'Non salvato',
   settingsUnavailableTitle: 'Verifica i dati',

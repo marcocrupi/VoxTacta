@@ -51,6 +51,8 @@ export type Strings = {
   automatic: string;
   read: string;
   moreLetters: string;
+  numbers: string;
+  numberPrompt: string;
   keyboardAudio: string;
   audioHint: string;
   voiceFallbackTitle: string;

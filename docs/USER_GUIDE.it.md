@@ -25,7 +25,7 @@ un’altra griglia oppure toccare **Inizio** per tornare alla schermata iniziale
 
 ## Scrivi un messaggio
 
-Tocca **Tastiera**. All’inizio il tablet pronuncia ogni lettera che tocchi.
+Tocca **Tastiera**. All’inizio il tablet pronuncia ogni lettera o cifra che tocchi.
 Se preferisci scrivere in silenzio, tocca il pulsante con l’altoparlante
 prima di iniziare. Puoi sempre usare **Leggi**.
 
@@ -38,6 +38,8 @@ Prova a scrivere **CIAO** e tocca **Leggi** per far pronunciare il messaggio com
   alfabetica trovi qui anche J, K, W, X e Y. Con la QWERTY sono già in vista.
   Dopo aver scelto una lettera, torni alla tastiera principale. Per tornare
   indietro senza scrivere, tocca **ABC**.
+- Tocca **123** per scrivere una o più cifre. Tocca **ABC** per tornare
+  alle lettere.
 - Usa **Spazio** tra le parole e **Cancella** per togliere l’ultimo carattere.
 - Tocca un suggerimento per completare la parola o aggiungere quella
   successiva. La tastiera aggiunge uno spazio. Per annullare la scelta,

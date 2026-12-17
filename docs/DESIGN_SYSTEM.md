@@ -380,8 +380,11 @@ the grid workflows means My grids.
   spacing to 4 when QWERTY rows would be shorter than 48. In Italian,
   J K W X Y move to the main panel. Italian, Spanish, French
   and German have an extra key for additional characters. Choose one to
-  return or use ABC. The bottom row includes Space, a narrower Delete and
-  an icon-only, labeled letter feedback switch. Prevent leading and consecutive
+  return or use ABC. In every language, **123** sits immediately after
+  the extra key or first in English. It shows two rows (12345 and 67890)
+  and stays open for consecutive digits. **ABC** returns to the chosen
+  letter layout. The bottom row includes Space, a narrower Delete and
+  an icon-only, labeled key feedback switch. Prevent leading and consecutive
   spaces and remove one character per press, except for immediate undo
   after choosing a suggestion. The message area to the right of Start and
   Read contains up to three suggestion slots below the scrolling text.

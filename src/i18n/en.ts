@@ -70,9 +70,11 @@ export const en: Strings = {
   automatic: 'Automatic',
   read: 'Read aloud',
   moreLetters: 'More letters',
+  numbers: 'Numbers',
+  numberPrompt: 'Tap the numbers',
   keyboardAudio: 'Letter sounds',
   audioHint:
-    'Turn spoken letters and selected words on or off. You can still read the message aloud.',
+    'Turn spoken letters, digits and selected words on or off. You can still read the message aloud.',
   voiceFallbackTitle: 'Different voice',
   saveFailedTitle: 'Not saved',
   settingsUnavailableTitle: 'Check data',

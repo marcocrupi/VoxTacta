@@ -72,9 +72,11 @@ export const es: Strings = {
   automatic: 'Automática',
   read: 'Leer',
   moreLetters: 'Más letras',
+  numbers: 'Números',
+  numberPrompt: 'Toca los números',
   keyboardAudio: 'Voz de las letras',
   audioHint:
-    'Activa o desactiva la lectura de letras y palabras elegidas. Puedes seguir leyendo el mensaje en voz alta.',
+    'Activa o desactiva la lectura de letras, números y palabras elegidas. Puedes seguir leyendo el mensaje en voz alta.',
   voiceFallbackTitle: 'Otra voz',
   saveFailedTitle: 'Sin guardar',
   settingsUnavailableTitle: 'Revisa los datos',

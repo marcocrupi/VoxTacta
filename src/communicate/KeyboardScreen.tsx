@@ -49,12 +49,14 @@ function canSeparateWords(text: string) {
 }
 
 const compactLine = 36;
+type KeyboardPanel = 'main' | 'extra' | 'numbers';
+const numberRows = ['12345', '67890'];
 
 function alphabetColumns(width: number) {
   return width > 0 && width < 370 ? 5 : 7;
 }
 
-// Budget for the main panel, even while showing accents. Never use the
+// Budget for the main panel, even while showing accents or numbers. Never use the
 // measured compact controls to decide whether to switch back to a stack.
 function keyboardHeader(
   width: number,
@@ -223,23 +225,25 @@ export function KeyboardScreen({
   const output = useRef<ScrollViewInstance>(null);
   const [controlsHeight, setControlsHeight] = useState(0);
   const [size, setSize] = useState({ width: 0, height: 0 });
-  const [extra, setExtra] = useState(false);
+  const [panel, setPanel] = useState<KeyboardPanel>('main');
   const extras = qwerty
     ? Array.from(profile.extra)
         .filter(letter => !qwerty.some(keys => keys.includes(letter)))
         .join('')
     : profile.extra;
-  const more = extra && !!extras;
+  const more = panel === 'extra' && !!extras;
+  const numbers = panel === 'numbers';
+  const prompt = numbers ? t('numberPrompt') : t('keyboardPrompt');
   const letters = more ? extras : profile.main;
-  const mainRows = more ? null : qwerty;
+  const fixedRows = numbers ? numberRows : more ? null : qwerty;
   // When height is the limiting axis, keep seven columns even on a
   // narrow board. Six alphabet rows would leave very little letter height.
-  const columns = mainRows
-    ? 10
+  const columns = fixedRows
+    ? fixedRows[0].length
     : showSuggestions
     ? alphabetColumns(size.width)
     : 7;
-  const rows = mainRows?.length ?? Math.ceil(letters.length / columns);
+  const rows = fixedRows?.length ?? Math.ceil(letters.length / columns);
   const gap = short
     ? spacing.xxs
     : size.width < 600 || size.height < 400
@@ -247,7 +251,7 @@ export function KeyboardScreen({
     : layout.gridGap;
   // Keep the 48-point target where possible before shrinking the keys.
   const compact =
-    !!mainRows &&
+    !!fixedRows &&
     size.width < columns * layout.buttonMinHeight + (columns - 1) * gap;
   const letterGap = compact ? spacing.xxs : gap;
   const keyWidth = (size.width - (columns - 1) * letterGap) / columns;
@@ -296,7 +300,7 @@ export function KeyboardScreen({
       speech.leaveScreen();
     };
   }, [speech]);
-  useEffect(() => setExtra(false), [language]);
+  useEffect(() => setPanel('main'), [language]);
 
   const audio = settings.keyboardAudioEnabled && !busy;
   const muted = useRef(!audio);
@@ -306,6 +310,10 @@ export function KeyboardScreen({
   function forgetCompletion() {
     recent.current = null;
     setUndo(null);
+  }
+  function togglePanel(next: 'extra' | 'numbers') {
+    forgetCompletion();
+    setPanel(panel === next ? 'main' : next);
   }
   function accept(slot: number) {
     if (active.current !== row) return;
@@ -322,7 +330,7 @@ export function KeyboardScreen({
     const word = row.words[slot];
     setUndo(message);
     setMessage(complete(message, word));
-    setExtra(false);
+    setPanel('main');
     if (muted.current) speech.cancel();
     else speech.letter(word, options);
   }
@@ -335,13 +343,13 @@ export function KeyboardScreen({
     }
     onAudioChange(!audio);
   }
-  function insert(letter: string) {
+  function insert(character: string) {
     invalidate();
     forgetCompletion();
-    setMessage(previous => previous + letter);
-    setExtra(false);
+    setMessage(previous => previous + character);
+    if (more) setPanel('main');
     if (muted.current) speech.cancel();
-    else speech.letter(profile.names[letter], options);
+    else speech.letter(numbers ? character : profile.names[character], options);
   }
   const readButton = (
     <Button
@@ -441,7 +449,7 @@ export function KeyboardScreen({
               adjustsFontSizeToFit={!message}
               numberOfLines={message ? undefined : 1}
               accessibilityLanguage={locale}
-              accessibilityLabel={message || t('keyboardPrompt')}
+              accessibilityLabel={message || prompt}
               dynamicTypeRamp={typography.title.dynamicTypeRamp}
               style={[
                 styles.message,
@@ -451,7 +459,7 @@ export function KeyboardScreen({
                 },
               ]}
             >
-              {message || t('keyboardPrompt')}
+              {message || prompt}
             </Text>
           </ScrollView>
           {showSuggestions && (
@@ -500,26 +508,26 @@ export function KeyboardScreen({
       >
         {Array.from({ length: rows }, (_, index) => {
           const keys =
-            mainRows?.[index] ??
+            fixedRows?.[index] ??
             letters.slice(index * columns, (index + 1) * columns);
           // Half the missing key pitches on either side keeps all keys equal.
           const inset = ((columns - keys.length) * (keyWidth + letterGap)) / 2;
           return (
             <View
               style={
-                mainRows
+                fixedRows
                   ? [styles.row, { gap: letterGap, paddingHorizontal: inset }]
                   : rowStyle
               }
               key={index}
             >
-              {Array.from(keys, letter => (
+              {Array.from(keys, character => (
                 <Key
-                  key={letter}
-                  label={letter}
+                  key={character}
+                  label={character}
                   compact={short || compact}
                   {...keyText}
-                  onPress={whileOpen(() => insert(letter))}
+                  onPress={whileOpen(() => insert(character))}
                 />
               ))}
             </View>
@@ -538,18 +546,23 @@ export function KeyboardScreen({
               }
               action
               {...keyText}
-              width={1.5}
-              onPress={whileOpen(() => {
-                forgetCompletion();
-                setExtra(!more);
-              })}
+              width={1.1}
+              onPress={whileOpen(() => togglePanel('extra'))}
             />
           )}
+          <Key
+            label={numbers ? 'ABC' : t('numbers')}
+            symbol={numbers ? 'ABC' : '123'}
+            action
+            {...keyText}
+            width={extras ? 1.1 : 1.5}
+            onPress={whileOpen(() => togglePanel('numbers'))}
+          />
           <Key
             label={t('space')}
             action
             {...keyText}
-            width={extras ? 2.5 : 4}
+            width={extras ? 1.8 : 2.5}
             disabled={!canSeparateWords(message)}
             onPress={whileOpen(() => {
               invalidate();

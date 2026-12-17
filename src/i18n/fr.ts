@@ -72,9 +72,11 @@ export const fr: Strings = {
   automatic: 'Automatique',
   read: 'Lire',
   moreLetters: 'Autres lettres',
+  numbers: 'Chiffres',
+  numberPrompt: 'Touchez les chiffres',
   keyboardAudio: 'Lecture des lettres',
   audioHint:
-    'Active ou désactive la lecture des lettres et des mots choisis. Le bouton Lire reste disponible.',
+    'Active ou désactive la lecture des lettres, des chiffres et des mots choisis. Le bouton Lire reste disponible.',
   voiceFallbackTitle: 'Autre voix',
   saveFailedTitle: 'Non enregistré',
   settingsUnavailableTitle: 'Données à vérifier',

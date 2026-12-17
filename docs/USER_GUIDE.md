@@ -24,7 +24,7 @@ or tap **Start** to return to the start screen.
 
 ## Type a message
 
-Tap **Keyboard**. By default, your tablet says each letter as you type.
+Tap **Keyboard**. By default, your tablet says each letter or digit as you type.
 To type silently, tap the speaker button before you start. You can still
 use **Read aloud**.
 
@@ -36,6 +36,7 @@ Try typing **HELLO** and tap **Read aloud** to hear the full message.
 - In Italian, tap **À È +** for accented vowels. In alphabetical order,
   J, K, W, X and Y are there too. QWERTY puts them on the main keyboard.
   Choose a letter to return or tap **ABC** to go back without typing.
+- Tap **123** to type one or more digits. Tap **ABC** to return to letters.
 - Use **Space** between words and **Delete** to remove the last character.
 - Tap a suggested word to finish the current word or add the next one.
   The keyboard adds a space. Tap **Delete** straight away to undo that choice.
