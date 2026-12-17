@@ -11,6 +11,7 @@ import { layout } from './tokens';
 type ScreenProps = {
   children: ReactNode;
   testID?: string;
+  margin?: number;
 };
 
 /**
@@ -18,7 +19,11 @@ type ScreenProps = {
  * area plus the screen margin, so it never sits under the status bar, the
  * home indicator or rounded corners. Needs a SafeAreaProvider above it.
  */
-export function Screen({ children, testID }: ScreenProps) {
+export function Screen({
+  children,
+  testID,
+  margin = layout.screenMargin,
+}: ScreenProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   return (
@@ -28,10 +33,10 @@ export function Screen({ children, testID }: ScreenProps) {
         styles.screen,
         {
           backgroundColor: colors.app.background,
-          paddingTop: insets.top + layout.screenMargin,
-          paddingBottom: insets.bottom + layout.screenMargin,
-          paddingLeft: insets.left + layout.screenMargin,
-          paddingRight: insets.right + layout.screenMargin,
+          paddingTop: insets.top + margin,
+          paddingBottom: insets.bottom + margin,
+          paddingLeft: insets.left + margin,
+          paddingRight: insets.right + margin,
         },
       ]}
     >

@@ -279,7 +279,7 @@ final class VoxStorageEngine {
   // directory before opening even a temporary. Never recover from a temp.
   private static let adaptiveLimit = 512 * 1024
 
-  private func prepareAdaptive() throws {
+  private func prepareLocalDirectory() throws {
     let manager = FileManager.default
     var folder = root
     try manager.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -292,14 +292,25 @@ final class VoxStorageEngine {
     }
   }
 
+  func readLayout() -> VoxStorageRead {
+    do { try prepareLocalDirectory() } catch { return .unreadable("prepare") }
+    return readFile("layout.txt", limit: 32)
+  }
+
+  func writeLayout(_ text: String) -> VoxStorageWrite {
+    guard text.utf8.count <= 32 else { return .failed("size") }
+    do { try prepareLocalDirectory() } catch { return .failed("prepare") }
+    return writeFile("layout.txt", text: text, operation: "write-layout")
+  }
+
   func readAdaptive() -> VoxStorageRead {
-    do { try prepareAdaptive() } catch { return .unreadable("prepare") }
+    do { try prepareLocalDirectory() } catch { return .unreadable("prepare") }
     return readFile("statistics.json", limit: Self.adaptiveLimit)
   }
 
   func writeAdaptive(_ text: String) -> VoxStorageWrite {
     guard text.utf8.count <= Self.adaptiveLimit else { return .failed("size") }
-    do { try prepareAdaptive() } catch { return .failed("prepare") }
+    do { try prepareLocalDirectory() } catch { return .failed("prepare") }
     return writeFile("statistics.json", text: text, operation: "write-adaptive")
   }
 

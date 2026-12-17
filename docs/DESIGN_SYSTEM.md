@@ -347,7 +347,9 @@ the grid workflows means My grids.
   voice missing from the list has a disabled row. If the list cannot be
   loaded, offer **Try again**. A failed lookup alone does not establish
   that the iPad has no voice.
-- **Personalized suggestions** follows the voice controls. Explain local
+- **Keyboard layout** follows the voice controls. Show two large buttons.
+  A checkmark, fill and semantic selection identify the active layout.
+- **Personalized suggestions** follows the layout controls. Explain local
   learning, show a full-width switch with visible on/off text and expose its
   checked state. Keep the separate destructive action available while off.
   Confirm all-language deletion in a sheet with a cancel action.
@@ -359,17 +361,32 @@ the grid workflows means My grids.
   Keep both disabled during submission. Android Back cancels the preview.
 
 - **Keyboard** places **Read aloud** below **Start** beside the scrolling
-  message. The alphabet runs in reading order with seven keys per full
-  row, or five when the available width is below 370 pt. Italian uses 21
+  message. In both layouts, budget for the safe area, a two-line Read label
+  at the current text scale, feedback and all main key rows. When a stack
+  leaves too little room, place the three actions side by side, fit Read
+  to one line, reduce margins and gaps, and share a shorter header between
+  the message and suggestions. Keep room for the latest line of text.
+  In Alphabetical mode the alphabet runs in reading order with seven keys
+  per full row, or five when the available width is below 370 pt. In the
+  shortest windows, hide suggestions until space returns and use seven
+  columns even on narrow boards to limit the number of rows. Italian uses 21
   primary letters with J K W X Y in the extra panel. Spanish places Ñ
-  after N. English, French and German show A–Z. Italian, Spanish, French
+  after N. English, French and German show A–Z.
+  QWERTY always uses QWERTYUIOP, ASDFGHJKL (plus Ñ in Spanish) and
+  ZXCVBNM. Center the shorter rows with half of each missing key and gap
+  on either side. Use equal letter widths and reduce horizontal spacing
+  to 4 when the regular gap would take the width below 48. Cap letter
+  scaling at 1.25 in that case and let each glyph fit its key. Reduce row
+  spacing to 4 when QWERTY rows would be shorter than 48. In Italian,
+  J K W X Y move to the main panel. Italian, Spanish, French
   and German have an extra key for additional characters. Choose one to
   return or use ABC. The bottom row includes Space, a narrower Delete and
   an icon-only, labeled letter feedback switch. Prevent leading and consecutive
   spaces and remove one character per press, except for immediate undo
   after choosing a suggestion. The message area to the right of Start and
   Read contains up to three suggestion slots below the scrolling text.
-  The available width determines the count, which stays fixed while typing.
+  When the strip fits, its width determines the count. Typing, prediction
+  updates and notices never move the keys.
   The highest ranked option is on the left. Words may wrap. Only a complete
   word that fits its slot is selectable. Empty slots keep their space and
   have no accessible action. A held key does not repeat.

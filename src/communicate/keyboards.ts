@@ -92,3 +92,11 @@ export const keyboards: Record<Language, KeyboardProfile> = {
     },
   ),
 };
+
+export function qwertyRows(language: Language) {
+  return [
+    'QWERTYUIOP',
+    language === 'es' ? 'ASDFGHJKLÑ' : 'ASDFGHJKL',
+    'ZXCVBNM',
+  ];
+}

@@ -430,6 +430,30 @@ invalid data and mounted communication. Run the native suites for failed
 replacement, orphan cleanup and size bounds. A file exclusion setting
 cannot establish the outcome of an actual provider or device restore.
 
+### Keyboard layout (K1)
+
+Run `npm test -- __tests__/KeyboardLayout.test.tsx`. On each standalone
+tablet build, start with no layout file, type in Alphabetical, then choose
+QWERTY in Settings. Check the selected state, unchanged message, three
+centered rows and additional panel in all five languages. Try Spanish Ñ
+and Italian J twice. Check suggestion undo, mute and explicit Read. Restart
+after changing language. Expect the same layout and an empty message.
+Switch back and check the Italian 21 letters and extras against baseline.
+Compare key bounds before and after typing, in both orientations, a narrow
+window and with larger text. Check that learning reset and library restore
+leave the layout alone. An unconfirmed save must allow retry in Settings.
+
+For K1.1, run both KeyboardLayout and KeyboardPrediction. On the tablet
+emulator at 400 × 360 dp, English and 200% text, inspect the rendered
+letters in both layouts before touching them. Button rectangles alone
+cannot establish visibility. Tap across rows, accept and undo a prediction,
+type past the message viewport and compare key frames during a speech
+notice. Check nearby sizes, including a height that hides suggestions,
+then restore an ordinary tablet window. Exercise Start and system Back
+between a grant and release in the component tests. Check that the next
+visit retains the exact message and audio preference. A refused exit
+must still allow a completed press.
+
 ### Keyboard and notices
 
 Type PALLA with both L presses, correct the last letter and test spaces,

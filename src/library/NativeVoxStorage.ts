@@ -94,6 +94,9 @@ export type BackupPayload = {
 
 export interface Spec extends TurboModule {
   // Separate process-wide serial queue, isolated from library I/O.
+  // Device-only, separate directory. Only "written" confirms a save.
+  readLayout(): Promise<DocumentReadPayload>;
+  writeLayout(text: string): Promise<OutcomePayload>;
   readAdaptive(): Promise<DocumentReadPayload>;
   writeAdaptive(text: string): Promise<OutcomePayload>;
   lastExport(): Promise<OutcomePayload>;

@@ -30,10 +30,12 @@ use **Read aloud**.
 
 Try typing **HELLO** and tap **Read aloud** to hear the full message.
 
-- The keys are in alphabetical order. Some languages have a second set of
-  letters. On the Italian keyboard, for example, tap **À È +** for accented
-  vowels and J, K, W, X and Y. The main keyboard returns after you choose
-  a letter. Tap **ABC** to go back without typing.
+- The keyboard starts in alphabetical order. Under **Settings → Keyboard layout**,
+  choose **Alphabetical** or **QWERTY**. Your message stays in place. The
+  tablet remembers your choice even if you switch languages.
+- In Italian, tap **À È +** for accented vowels. In alphabetical order,
+  J, K, W, X and Y are there too. QWERTY puts them on the main keyboard.
+  Choose a letter to return or tap **ABC** to go back without typing.
 - Use **Space** between words and **Delete** to remove the last character.
 - Tap a suggested word to finish the current word or add the next one.
   The keyboard adds a space. Tap **Delete** straight away to undo that choice.
@@ -135,7 +137,8 @@ Deleting the app or clearing its storage can erase your grids and recovery copy.
 2. Tap **Create backup**. Choose a safe location for the `.voxtacta` file.
    **Anyone who can open the file can read its contents. It is unencrypted
    and may contain private text and photos.** The file includes saved
-   settings and card images. It leaves out the keyboard message, learned words and personalization switch.
+   settings and card images. It leaves out the keyboard layout, current message,
+   learned words and personalization switch.
 3. Save locally to work offline. The system picker may also offer an
    external drive or a service such as Google Drive. Manage sign-in and
    check uploads with that service. The export date records a successful
@@ -146,6 +149,7 @@ Deleting the app or clearing its storage can erase your grids and recovery copy.
 You can move a backup between iPad and Android tablets in either direction.
 First create a separate backup of anything you want to keep on the receiving
 tablet. **Restoring replaces the whole library, including settings.**
+The keyboard layout stays as you chose it on this tablet.
 
 1. In **Settings**, tap **Restore backup** and choose a trusted
    `.voxtacta` file. Leave the file zipped.

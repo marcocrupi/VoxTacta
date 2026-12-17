@@ -23,6 +23,9 @@ export const fr: Strings = {
   suggestionHint: 'Complète le mot et ajoute une espace.',
   undoSuggestionHint: 'Annule la suggestion et rétablit le texte saisi.',
   backspaceHint: 'Efface uniquement le dernier caractère.',
+  keyboardLayout: 'Disposition du clavier',
+  alphabetical: 'Alphabétique',
+  layoutError: 'Impossible de vérifier la disposition enregistrée. Touchez à nouveau votre choix pour l’enregistrer.',
   personalized: 'Suggestions personnalisées',
   learningInfo:
     'Lorsque vous touchez Lire, VoxTacta compte les mots et les paires de mots sur cette tablette uniquement. Si vous désactivez cette option, l’apprentissage s’arrête et les compteurs sont conservés.',

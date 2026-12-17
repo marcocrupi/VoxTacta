@@ -22,6 +22,9 @@ export const en: Strings = {
   suggestionHint: 'Completes the word and adds a space.',
   undoSuggestionHint: 'Undoes the suggestion and restores what you typed.',
   backspaceHint: 'Deletes the last character only.',
+  keyboardLayout: 'Keyboard layout',
+  alphabetical: 'Alphabetical',
+  layoutError: 'Couldn’t verify the saved layout. Tap the layout again to save it.',
   personalized: 'Personalized suggestions',
   learningInfo:
     'When you tap Read aloud, VoxTacta counts words and word pairs on this tablet only. Turning this off stops learning and keeps the counts.',

@@ -36,6 +36,24 @@ final class VoxStorageNative: NSObject {
     for: .applicationSupportDirectory, in: .userDomainMask
   ).first.map { VoxStorageEngine(root: $0.appendingPathComponent("VoxPrediction", isDirectory: true)) }
 
+  private static let keyboard = FileManager.default.urls(
+    for: .applicationSupportDirectory, in: .userDomainMask
+  ).first.map { VoxStorageEngine(root: $0.appendingPathComponent("VoxKeyboard", isDirectory: true)) }
+
+  @objc(readLayout:)
+  static func readLayout(_ completion: @escaping (NSDictionary) -> Void) {
+    predictionQueue.async {
+      completion(payload(keyboard?.readLayout() ?? .unreadable("directory")))
+    }
+  }
+
+  @objc(writeLayout:completion:)
+  static func writeLayout(_ text: String, completion: @escaping (NSDictionary) -> Void) {
+    predictionQueue.async {
+      completion(["status": keyboard?.writeLayout(text) == .written ? "written" : "failed"])
+    }
+  }
+
   @objc(readAdaptive:)
   static func readAdaptive(_ completion: @escaping (NSDictionary) -> Void) {
     predictionQueue.async {

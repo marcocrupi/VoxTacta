@@ -31,8 +31,11 @@ prima di iniziare. Puoi sempre usare **Leggi**.
 
 Prova a scrivere **CIAO** e tocca **Leggi** per far pronunciare il messaggio completo.
 
-- Le lettere sono in ordine alfabetico. Sulla tastiera italiana, tocca
-  **À È +** per trovare le vocali accentate e le lettere J, K, W, X e Y.
+- All’inizio le lettere sono in ordine alfabetico. In **Impostazioni → Tipo di tastiera**
+  scegli **Alfabetica** o **QWERTY**. Il messaggio resta intatto e il tablet
+  ricorda la scelta anche quando cambi lingua.
+- In italiano, tocca **À È +** per trovare le vocali accentate. Con la tastiera
+  alfabetica trovi qui anche J, K, W, X e Y. Con la QWERTY sono già in vista.
   Dopo aver scelto una lettera, torni alla tastiera principale. Per tornare
   indietro senza scrivere, tocca **ABC**.
 - Usa **Spazio** tra le parole e **Cancella** per togliere l’ultimo carattere.
@@ -142,7 +145,8 @@ i dati dell’app può eliminare sia le griglie sia la copia di sicurezza.
 2. Tocca **Crea backup**. Scegli un luogo sicuro per il file `.voxtacta`.
    **Il file non è cifrato. Chi lo apre può leggere i testi e vedere le
    foto private.** Il file contiene anche le impostazioni salvate.
-   Restano esclusi il messaggio, le parole apprese e la relativa impostazione.
+   Restano esclusi il tipo di tastiera, il messaggio, le parole apprese e
+   la relativa impostazione.
 3. Per lavorare senza connessione, scegli la memoria del tablet. Il sistema
    può proporti anche un’unità esterna o un servizio come Google Drive.
    Gestisci l’accesso e controlla il caricamento nel servizio scelto.
@@ -154,7 +158,7 @@ i dati dell’app può eliminare sia le griglie sia la copia di sicurezza.
 Puoi trasferire un backup da iPad a un tablet Android e viceversa.
 Prima salva una copia separata di ciò che vuoi conservare sul tablet di
 destinazione. **Il ripristino sostituisce tutta la libreria, comprese le
-impostazioni.**
+impostazioni.** La tastiera mantiene la disposizione scelta su questo tablet.
 
 1. In **Impostazioni**, tocca **Ripristina backup** e scegli un file
    `.voxtacta` di provenienza sicura. Lascialo nel formato originale.

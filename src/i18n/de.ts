@@ -22,6 +22,9 @@ export const de: Strings = {
   suggestionHint: 'Vervollständigt das Wort und fügt ein Leerzeichen ein.',
   undoSuggestionHint: 'Macht den Vorschlag rückgängig und stellt deine Eingabe wieder her.',
   backspaceHint: 'Löscht nur das letzte Zeichen.',
+  keyboardLayout: 'Tastaturlayout',
+  alphabetical: 'Alphabetisch',
+  layoutError: 'Das gespeicherte Layout konnte nicht überprüft werden. Tippe erneut auf das Layout, um es zu speichern.',
   personalized: 'Persönliche Vorschläge',
   learningInfo:
     'Wenn du auf Vorlesen tippst, zählt VoxTacta Wörter und Wortpaare nur auf diesem Tablet. Wenn du die Funktion ausschaltest, endet das Lernen und die Zählerstände bleiben erhalten.',

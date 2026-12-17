@@ -28,7 +28,7 @@ publicidad y sin funciones de pago.
   a menudo. Puedes añadir una foto para reconocer cada tarjeta.
 - **Organiza tus tableros.** Elige menos filas y columnas para que las
   tarjetas sean más grandes. Al girar la tableta, cada tarjeta sigue en su sitio.
-- **Escribe con teclas grandes.** Las letras están en orden alfabético.
+- **Escribe con teclas grandes.** Elige el teclado alfabético o QWERTY.
   Puedes escuchar cada letra al escribir o solo el mensaje completo al terminar.
 - **Elige el idioma y la voz.** Selecciona español, italiano, inglés, francés
   o alemán y escucha las voces disponibles en la tableta para ese idioma.

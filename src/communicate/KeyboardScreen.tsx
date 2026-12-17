@@ -19,8 +19,13 @@ import {
   type ScrollViewInstance,
   type ImageRequireSource,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useI18n } from '../i18n';
-import { effectiveVoice, type Preferences } from '../preferences';
+import {
+  effectiveVoice,
+  type KeyboardLayout,
+  type Preferences,
+} from '../preferences';
 import {
   useSpeechController,
   useSpeechSnapshot,
@@ -31,18 +36,79 @@ import { useTheme } from '../ui/theme';
 import { layout, radius, spacing, typography } from '../ui/tokens';
 import {
   CommunicationFeedback,
+  feedbackHeight,
   type StorageError,
 } from './CommunicationFeedback';
 import type { Model } from '../library/adaptive';
 import type { Grid } from '../library/types';
 import { complete, createPredictor } from './prediction';
-import { keyboards } from './keyboards';
+import { keyboards, qwertyRows } from './keyboards';
 
 function canSeparateWords(text: string) {
   return text.length > 0 && !text.endsWith(' ');
 }
 
+const compactLine = 36;
+
+function alphabetColumns(width: number) {
+  return width > 0 && width < 370 ? 5 : 7;
+}
+
+// Budget for the main panel, even while showing accents. Never use the
+// measured compact controls to decide whether to switch back to a stack.
+function keyboardHeader(
+  width: number,
+  height: number,
+  fontScale: number,
+  alphabetLength: number | null,
+) {
+  const rows = (margin: number) =>
+    1 +
+    (alphabetLength === null
+      ? 3
+      : Math.ceil(alphabetLength / alphabetColumns(width - 2 * margin)));
+  const available = height - feedbackHeight(fontScale) - 2 * spacing.xxs;
+  const stack =
+    2 * (layout.buttonMinHeight + spacing.xs) +
+    Math.max(
+      layout.buttonMinHeight,
+      2 * typography.button.lineHeight * fontScale + 2 * spacing.xs + 4,
+    );
+  const regular = available - 2 * layout.screenMargin - stack;
+  if (
+    regular + spacing.xs >=
+    rows(layout.screenMargin) * (layout.minControlSize + spacing.xs)
+  )
+    return {
+      short: false,
+      showSuggestions: true,
+      margin: layout.screenMargin,
+      height: 0,
+    };
+
+  const room = available - 2 * spacing.xs;
+  // Keep a full line of text above the predictions. If even that would
+  // squeeze the keys below half a normal button, give the strip to the board.
+  const header = Math.floor(
+    Math.min(
+      2 * layout.buttonMinHeight + spacing.xxs,
+      room * 0.35,
+      room -
+        rows(spacing.xs) * (layout.buttonMinHeight / 2 + spacing.xxs) +
+        spacing.xxs,
+    ),
+  );
+  const showSuggestions = header >= 2 * compactLine + spacing.xxs;
+  return {
+    short: true,
+    showSuggestions,
+    margin: showSuggestions ? spacing.xs : spacing.xxs,
+    height: showSuggestions ? header : layout.buttonMinHeight,
+  };
+}
+
 type KeyboardProps = {
+  initialLayout: KeyboardLayout;
   isOpen: () => boolean;
   grids?: readonly Grid[];
   model?: Model;
@@ -58,6 +124,7 @@ type KeyboardProps = {
 };
 
 export function KeyboardScreen({
+  initialLayout,
   isOpen,
   grids,
   model,
@@ -83,7 +150,23 @@ export function KeyboardScreen({
     () => createPredictor(language, grids ?? []),
     [language, grids],
   );
-  const { fontScale } = useWindowDimensions();
+  const {
+    fontScale,
+    width: windowWidth,
+    height: windowHeight,
+  } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  // A slow startup read must never move keys under an active hand.
+  const [keyboardLayout] = useState(initialLayout);
+  const profile = keyboards[language];
+  const qwerty = keyboardLayout === 'qwerty' ? qwertyRows(language) : null;
+  const header = keyboardHeader(
+    windowWidth - insets.left - insets.right,
+    windowHeight - insets.top - insets.bottom,
+    fontScale,
+    qwerty ? null : profile.main.length,
+  );
+  const { short, showSuggestions } = header;
   const [strip, setStrip] = useState({ width: 0, height: 48 });
   // Reserve 150 points per slot where possible. Typing never changes it.
   const slots = strip.width
@@ -100,17 +183,34 @@ export function KeyboardScreen({
   const [revision, setRevision] = useState(0);
   const row = useMemo(
     () => ({
-      words: predict(message, model),
+      words: showSuggestions ? predict(message, model) : [],
       id: [language, revision, strip.width, strip.height, fontScale].join(':'),
     }),
-    [language, predict, model, message, revision, strip, fontScale],
+    [
+      language,
+      predict,
+      model,
+      message,
+      revision,
+      strip,
+      fontScale,
+      showSuggestions,
+    ],
   );
   const active = useRef<typeof row | null>(null);
   function invalidate() {
     active.current = null;
     setRevision(previous => previous + 1);
   }
-  const background = useRef(false);
+  // The parent closes synchronously, before React unmounts this visit.
+  // Its isOpen flag can become true again, but this visit cannot.
+  const [session, setSession] = useState(0);
+  const interactive = useRef<number | null>(0);
+  function whileOpen(action: () => void) {
+    return () => {
+      if (interactive.current === session && isOpen()) action();
+    };
+  }
   const recent = useRef<{ slot: number; time: number } | null>(null);
   const [undo, setUndo] = useState<string | null>(null);
   useLayoutEffect(() => {
@@ -124,19 +224,49 @@ export function KeyboardScreen({
   const [controlsHeight, setControlsHeight] = useState(0);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [extra, setExtra] = useState(false);
-  const profile = keyboards[language];
-  const more = extra && !!profile.extra;
-  const letters = more ? profile.extra : profile.main;
-  const columns = size.width > 0 && size.width < 370 ? 5 : 7;
-  const rows = Math.ceil(letters.length / columns);
-  const gap =
-    size.width < 600 || size.height < 400 ? spacing.xs : layout.gridGap;
-  const keyWidth = (size.width - (columns - 1) * gap) / columns;
-  const keyHeight = (size.height - rows * gap) / (rows + 1);
+  const extras = qwerty
+    ? Array.from(profile.extra)
+        .filter(letter => !qwerty.some(keys => keys.includes(letter)))
+        .join('')
+    : profile.extra;
+  const more = extra && !!extras;
+  const letters = more ? extras : profile.main;
+  const mainRows = more ? null : qwerty;
+  // When height is the limiting axis, keep seven columns even on a
+  // narrow board. Six alphabet rows would leave very little letter height.
+  const columns = mainRows
+    ? 10
+    : showSuggestions
+    ? alphabetColumns(size.width)
+    : 7;
+  const rows = mainRows?.length ?? Math.ceil(letters.length / columns);
+  const gap = short
+    ? spacing.xxs
+    : size.width < 600 || size.height < 400
+    ? spacing.xs
+    : layout.gridGap;
+  // Keep the 48-point target where possible before shrinking the keys.
+  const compact =
+    !!mainRows &&
+    size.width < columns * layout.buttonMinHeight + (columns - 1) * gap;
+  const letterGap = compact ? spacing.xxs : gap;
+  const keyWidth = (size.width - (columns - 1) * letterGap) / columns;
+  const rowGap = !showSuggestions
+    ? spacing.xxs / 2
+    : qwerty && size.height < (rows + 1) * layout.buttonMinHeight + rows * gap
+    ? spacing.xxs
+    : gap;
+  const keyHeight = (size.height - rows * rowGap) / (rows + 1);
   const fontSize = Math.max(
     typography.cardLabel.fontSize,
     Math.min(keyWidth, keyHeight) * 0.48,
   );
+  // Android can retain a text fit from an intermediate resize frame.
+  // Refresh only the glyphs at a new board size, preserving touch targets.
+  const keyText = {
+    fontSize,
+    fitKey: [size.width, size.height, rows].join(':'),
+  };
   const lineLimit = Math.max(12, (outputHeight - 6) / 1.5);
   const messageSize = Math.min(
     lineLimit,
@@ -145,15 +275,24 @@ export function KeyboardScreen({
   const showEnd = () => output.current?.scrollToEnd({ animated: false });
   useEffect(showEnd, [message]);
   useLayoutEffect(() => {
+    let current = 0;
+    interactive.current = current;
     const sub = AppState.addEventListener('change', state => {
-      background.current = state !== 'active';
-      if (background.current) {
+      if (state !== 'active') {
+        interactive.current = null;
         invalidate();
         speech.cancel();
+      } else if (interactive.current === null) {
+        // Renew the responders as well as their callbacks. A held press
+        // from before the interruption must not use a new onPress.
+        current += 1;
+        interactive.current = current;
+        setSession(current);
       }
     });
     return () => {
       sub.remove();
+      interactive.current = null;
       speech.leaveScreen();
     };
   }, [speech]);
@@ -169,7 +308,7 @@ export function KeyboardScreen({
     setUndo(null);
   }
   function accept(slot: number) {
-    if (!isOpen() || background.current || active.current !== row) return;
+    if (active.current !== row) return;
     const time = Date.now();
     // A quick second tap at the same point belongs to the old row.
     if (
@@ -204,36 +343,52 @@ export function KeyboardScreen({
     if (muted.current) speech.cancel();
     else speech.letter(profile.names[letter], options);
   }
+  const readButton = (
+    <Button
+      label={t('read')}
+      compact={short}
+      disabled={!message}
+      emphasis="primary"
+      onPress={whileOpen(() => {
+        forgetCompletion();
+        speech.read(message, options);
+        onRead();
+      })}
+    />
+  );
   const rowStyle = [styles.row, { gap }];
   return (
-    <Screen>
+    <Screen margin={header.margin}>
       <View
         style={[
           styles.top,
-          {
-            gap,
-            minHeight: Math.max(
-              layout.buttonMinHeight * 3 + spacing.xs * 2,
-              controlsHeight,
-            ),
-          },
+          { gap },
+          short
+            ? { height: header.height, minHeight: header.height }
+            : {
+                minHeight: Math.max(
+                  layout.buttonMinHeight * 3 + spacing.xs * 2,
+                  controlsHeight,
+                ),
+              },
         ]}
       >
         <View
-          style={styles.navigation}
+          key={session}
+          style={[styles.navigation, short && styles.shortNavigation]}
           onLayout={event => setControlsHeight(event.nativeEvent.layout.height)}
         >
-          <StartButton label={t('start')} disabled={busy} onPress={onStart} />
-          <Button
-            label={t('read')}
-            disabled={!message}
-            emphasis="primary"
-            onPress={() => {
-              forgetCompletion();
-              speech.read(message, options);
-              onRead();
-            }}
+          <StartButton
+            label={t('start')}
+            compact={short}
+            disabled={busy}
+            onPress={whileOpen(onStart)}
           />
+          {short ? (
+            <View style={styles.shortRead}>{readButton}</View>
+          ) : (
+            readButton
+          )}
           <Pressable
             accessibilityRole="button"
             accessibilityLanguage={locale}
@@ -241,15 +396,15 @@ export function KeyboardScreen({
             accessibilityState={{ disabled: !message }}
             disabled={!message}
             pressRetentionOffset={spacing.xxs}
-            onPress={() => {
-              if (!isOpen() || background.current) return;
+            onPress={whileOpen(() => {
               invalidate();
               forgetCompletion();
               speech.cancel();
               setMessage('');
-            }}
+            })}
             style={({ pressed }) => [
               styles.clear,
+              short && styles.shortClear,
               {
                 backgroundColor: app.notice,
                 opacity: !message ? 0.4 : pressed ? 0.75 : 1,
@@ -270,7 +425,10 @@ export function KeyboardScreen({
               styles.output,
               { backgroundColor: app.surface, borderColor: app.border },
             ]}
-            contentContainerStyle={styles.content}
+            contentContainerStyle={[
+              styles.content,
+              short && styles.shortContent,
+            ]}
             onContentSizeChange={showEnd}
             onLayout={event => {
               setOutputHeight(event.nativeEvent.layout.height);
@@ -296,32 +454,34 @@ export function KeyboardScreen({
               {message || t('keyboardPrompt')}
             </Text>
           </ScrollView>
-          <View
-            testID="keyboard-suggestions"
-            style={styles.suggestions}
-            onLayout={({
-              nativeEvent: {
-                layout: { width, height },
-              },
-            }) => setStrip({ width, height })}
-          >
-            {Array.from({ length: slots }, (_, slot) => {
-              const word = row.words[slot];
-              return (
-                <View key={slot} style={styles.slot}>
-                  {word && (
-                    <Suggestion
-                      key={row.id + ':' + word}
-                      word={word}
-                      width={slotWidth}
-                      height={strip.height}
-                      onPress={() => accept(slot)}
-                    />
-                  )}
-                </View>
-              );
-            })}
-          </View>
+          {showSuggestions && (
+            <View
+              testID="keyboard-suggestions"
+              style={[styles.suggestions, short && styles.shortSuggestions]}
+              onLayout={({
+                nativeEvent: {
+                  layout: { width, height },
+                },
+              }) => setStrip({ width, height })}
+            >
+              {Array.from({ length: slots }, (_, slot) => {
+                const word = row.words[slot];
+                return (
+                  <View key={slot} style={styles.slot}>
+                    {word && (
+                      <Suggestion
+                        key={row.id + ':' + word}
+                        word={word}
+                        width={slotWidth}
+                        height={strip.height}
+                        onPress={whileOpen(() => accept(slot))}
+                      />
+                    )}
+                  </View>
+                );
+              })}
+            </View>
+          )}
         </View>
       </View>
       <CommunicationFeedback
@@ -330,30 +490,43 @@ export function KeyboardScreen({
         voiceFallback={voiceFallback}
       />
       <View
-        style={[styles.board, { gap }]}
+        key={session}
+        style={[styles.board, { gap: rowGap }]}
         onLayout={({
           nativeEvent: {
             layout: { width, height },
           },
         }) => setSize({ width, height })}
       >
-        {Array.from({ length: rows }, (_, index) => (
-          <View style={rowStyle} key={index}>
-            {Array.from(
-              letters.slice(index * columns, (index + 1) * columns),
-              letter => (
+        {Array.from({ length: rows }, (_, index) => {
+          const keys =
+            mainRows?.[index] ??
+            letters.slice(index * columns, (index + 1) * columns);
+          // Half the missing key pitches on either side keeps all keys equal.
+          const inset = ((columns - keys.length) * (keyWidth + letterGap)) / 2;
+          return (
+            <View
+              style={
+                mainRows
+                  ? [styles.row, { gap: letterGap, paddingHorizontal: inset }]
+                  : rowStyle
+              }
+              key={index}
+            >
+              {Array.from(keys, letter => (
                 <Key
                   key={letter}
                   label={letter}
-                  fontSize={fontSize}
-                  onPress={() => insert(letter)}
+                  compact={short || compact}
+                  {...keyText}
+                  onPress={whileOpen(() => insert(letter))}
                 />
-              ),
-            )}
-          </View>
-        ))}
+              ))}
+            </View>
+          );
+        })}
         <View style={rowStyle}>
-          {!!profile.extra && (
+          {!!extras && (
             <Key
               label={more ? 'ABC' : t('moreLetters')}
               symbol={
@@ -361,40 +534,40 @@ export function KeyboardScreen({
                   ? 'ABC'
                   : language === 'it'
                   ? 'À È +'
-                  : profile.extra.slice(0, 2) + ' +'
+                  : extras.slice(0, 2) + ' +'
               }
               action
-              fontSize={fontSize}
+              {...keyText}
               width={1.5}
-              onPress={() => {
+              onPress={whileOpen(() => {
                 forgetCompletion();
                 setExtra(!more);
-              }}
+              })}
             />
           )}
           <Key
             label={t('space')}
             action
-            fontSize={fontSize}
-            width={profile.extra ? 2.5 : 4}
+            {...keyText}
+            width={extras ? 2.5 : 4}
             disabled={!canSeparateWords(message)}
-            onPress={() => {
+            onPress={whileOpen(() => {
               invalidate();
               forgetCompletion();
               speech.cancel();
               setMessage(previous =>
                 canSeparateWords(previous) ? previous + ' ' : previous,
               );
-            }}
+            })}
           />
           <Key
             label={t('backspace')}
             hint={undo === null ? t('backspaceHint') : t('undoSuggestionHint')}
             action
-            fontSize={fontSize}
+            {...keyText}
             width={1.6}
             disabled={!message}
-            onPress={() => {
+            onPress={whileOpen(() => {
               invalidate();
               forgetCompletion();
               speech.cancel();
@@ -403,13 +576,13 @@ export function KeyboardScreen({
                   ? undo
                   : previous.slice(0, -1),
               );
-            }}
+            })}
           />
           <Key
             label={t('keyboardAudio')}
             hint={t('audioHint')}
             action
-            fontSize={fontSize}
+            {...keyText}
             checked={audio}
             disabled={!canSave}
             image={
@@ -417,7 +590,7 @@ export function KeyboardScreen({
                 ? require('../ui/icons/speaker.png')
                 : require('../ui/icons/muted.png')
             }
-            onPress={toggle}
+            onPress={whileOpen(toggle)}
           />
         </View>
       </View>
@@ -510,7 +683,9 @@ type KeyProps = {
   label: string;
   hint?: string;
   fontSize: number;
+  fitKey: string;
   disabled?: boolean;
+  compact?: boolean;
   action?: boolean;
   image?: ImageRequireSource;
   checked?: boolean;
@@ -523,8 +698,10 @@ function Key({
   label,
   hint,
   fontSize,
+  fitKey,
   disabled = false,
   action,
+  compact,
   image,
   checked,
   symbol,
@@ -552,6 +729,7 @@ function Key({
       pressRetentionOffset={spacing.xxs}
       style={({ pressed }) => [
         styles.key,
+        compact && styles.compactKey,
         {
           flex: width,
           borderColor: pressed ? app.accent : action ? color : app.border,
@@ -573,7 +751,9 @@ function Key({
           />
         ) : (
           <Text
+            key={fitKey}
             adjustsFontSizeToFit
+            maxFontSizeMultiplier={compact ? 1.25 : undefined}
             numberOfLines={1}
             dynamicTypeRamp={typography.title.dynamicTypeRamp}
             style={[
@@ -595,6 +775,14 @@ function Key({
 const styles = StyleSheet.create({
   top: { height: '19%', flexDirection: 'row' },
   navigation: { gap: spacing.xs, alignSelf: 'center', maxWidth: '41%' },
+  shortNavigation: {
+    flexDirection: 'row',
+    gap: spacing.xxs,
+    width: '58%',
+    maxWidth: 300,
+  },
+  shortRead: { flex: 1 },
+  shortClear: { minWidth: layout.minControlSize },
   clear: {
     minHeight: layout.buttonMinHeight,
     borderRadius: radius.control,
@@ -610,6 +798,7 @@ const styles = StyleSheet.create({
     minHeight: layout.buttonMinHeight,
     maxHeight: 88,
   },
+  shortSuggestions: { minHeight: compactLine, height: '45%' },
   slot: { flex: 1 },
   word: { width: '100%', includeFontPadding: false },
   output: { flex: 1, borderRadius: radius.card, borderWidth: 2 },
@@ -618,6 +807,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: spacing.md,
   },
+  shortContent: { paddingHorizontal: spacing.xxs },
   message: { fontWeight: typography.title.fontWeight },
   board: { flex: 1 },
   row: { flex: 1, flexDirection: 'row' },
@@ -629,6 +819,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xxs,
     overflow: 'hidden',
   },
+  compactKey: { paddingHorizontal: 0, borderRadius: radius.control },
   icon: { width: '65%', height: '65%', maxWidth: 64, maxHeight: 64 },
   letter: { fontWeight: typography.title.fontWeight, textAlign: 'center' },
 });

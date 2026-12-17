@@ -32,6 +32,7 @@ export function validVoiceIdentifier(value: unknown): value is string {
   }
   return true;
 }
+export type KeyboardLayout = 'alphabetical' | 'qwerty';
 export type Preferences = {
   readonly language: Language;
   readonly voice: Voice;

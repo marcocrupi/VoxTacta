@@ -13,12 +13,16 @@ const press = (name: string) => fireEvent.press(button(name));
 const mute = () =>
   fireEvent.press(screen.getByRole('switch', { name: 'Audio lettere' }));
 const word = 'Suggerimento BISOGNO';
-async function open() {
+async function open(layout = 'alphabetical') {
   const files = new FakeLibraryFiles();
   const original = textFile(JSON.stringify(sampleDocument()));
   files.files.current = original;
   const speaker = new FakeSpeaker();
-  const view = await render(<App files={files} speaker={speaker} />);
+  const layoutFile = {
+    readLayout: async () => ({ status: 'text', text: layout }),
+    writeLayout: async () => ({ status: 'written' }),
+  };
+  const view = await render(<App {...{ files, speaker, layoutFile }} />);
   await press('Tastiera');
   await press('H');
   await press('O');
@@ -236,8 +240,8 @@ test('same-slot bounce is ignored, a later deliberate next word is accepted and 
   }
 });
 
-function queued(name: string) {
-  const click = button(name).props.onClick;
+function queued(name: string, role: 'switch' | 'button' = 'button') {
+  const click = screen.getByRole(role, { name }).props.onClick;
   return () =>
     click({
       nativeEvent: {},
@@ -406,3 +410,115 @@ test('a key with no room for the measured lines has no accessible action', async
   await press(word);
   expect(speaker.currentRequest?.text).toBe('BISOGNO');
 });
+
+describe.each(['alphabetical', 'qwerty'])('%s keyboard visit', layout => {
+  test.each(['L', 'Spazio', 'Cancella', 'Leggi', 'Audio lettere'])(
+    'Back revokes a held %s before unmount without changing the next visit',
+    async name => {
+      const handlers = jest.spyOn(BackHandler, 'addEventListener');
+      try {
+        const { speaker, files, original } = await open(layout);
+        const held = screen.getByRole(
+          name === 'Audio lettere' ? 'switch' : 'button',
+          { name },
+        );
+        await fireEvent(held, 'responderGrant', touch('onResponderGrant'));
+        const release = held.props.onResponderRelease;
+        const back = handlers.mock.calls.at(-1)![1];
+        await act(async () => {
+          expect(back({} as Parameters<typeof back>[0])).toBe(true);
+          release(touch('onResponderRelease'));
+        });
+        await press('Tastiera');
+        expect(screen.getByLabelText('HO B').props.children).toBe('HO B');
+        expect(files.files.current).toEqual(original);
+        expect(speaker.requests).toHaveLength(3);
+        await press(word);
+        await press('Cancella');
+        expect(screen.getByLabelText('HO B').props.children).toBe('HO B');
+        expect(speaker.requests.slice(3).map(r => r.text)).toEqual(['BISOGNO']);
+      } finally {
+        handlers.mockRestore();
+      }
+    },
+  );
+
+  test('queued accessible actions lose authority at Start', async () => {
+    const { speaker, files, original } = await open(layout);
+    const old = [
+      'Inizio',
+      'L',
+      'Leggi',
+      word,
+      'Altre lettere',
+      'Cancella tutto',
+    ].map(name => queued(name));
+    old.push(queued('Audio lettere', 'switch'));
+    await act(async () => old.forEach(click => click()));
+    await press('Tastiera');
+    expect(screen.getByLabelText('HO B').props.children).toBe('HO B');
+    expect(files.files.current).toEqual(original);
+    expect(speaker.requests).toHaveLength(3);
+    const type = queued('L');
+    await act(async () => {
+      old.forEach(click => click());
+      type();
+      type();
+    });
+    expect(screen.getByLabelText('HO BLL')).toBeVisible();
+    expect(speaker.requests.slice(3).map(r => r.text)).toEqual([
+      'elle',
+      'elle',
+    ]);
+  });
+
+  test('a refused exit still permits a valid release while muted', async () => {
+    const { files, speaker } = await open(layout);
+    const start = queued('Inizio');
+    files.hold();
+    try {
+      await mute();
+      const held = button('L');
+      await fireEvent(held, 'responderGrant', touch('onResponderGrant'));
+      const release = held.props.onResponderRelease;
+      await act(async () => {
+        start();
+        release(touch('onResponderRelease'));
+      });
+      expect(screen.getByLabelText('HO BL')).toBeVisible();
+      expect(speaker.requests).toHaveLength(3);
+    } finally {
+      await act(async () => files.resume());
+    }
+  });
+});
+
+test.each(['alphabetical', 'qwerty'])(
+  '%s refuses a held key and queued panel change across an app interruption',
+  async layout => {
+    const state = jest.mocked(AppState.addEventListener).mockClear();
+    try {
+      const { speaker } = await open(layout);
+      const change = state.mock.calls.find(
+        ([type]) => type === 'change',
+      )![1] as (value: string) => void;
+      const held = button('L');
+      await fireEvent(held, 'responderGrant', touch('onResponderGrant'));
+      const release = held.props.onResponderRelease;
+      const more = queued('Altre lettere');
+      await act(async () => {
+        change('background');
+        change('active');
+        release(touch('onResponderRelease'));
+        more();
+      });
+      expect(screen.getByText('HO B')).toBeVisible();
+      expect(button('L')).toBeEnabled();
+      expect(speaker.requests).toHaveLength(3);
+      await press('L');
+      expect(screen.getByText('HO BL')).toBeVisible();
+    } finally {
+      state.mockClear();
+    }
+  },
+);

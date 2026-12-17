@@ -20,6 +20,13 @@ type Props = Pick<SpeechSnapshot, 'failure' | 'voiceFallback'> & {
 
 const borderWidth = 2;
 
+export function feedbackHeight(fontScale: number) {
+  return Math.max(
+    layout.minControlSize,
+    Math.ceil(typography.caption.lineHeight * fontScale) + 2 * borderWidth,
+  );
+}
+
 function failureMessage(error: SpeechError) {
   switch (error) {
     case 'voiceUnavailable':
@@ -38,10 +45,7 @@ export function CommunicationFeedback({
   voiceFallback,
 }: Props) {
   const { fontScale } = useWindowDimensions();
-  const height = Math.max(
-    layout.minControlSize,
-    Math.ceil(typography.caption.lineHeight * fontScale) + 2 * borderWidth,
-  );
+  const height = feedbackHeight(fontScale);
   const speech = failure
     ? failureMessage(failure.error)
     : voiceFallback

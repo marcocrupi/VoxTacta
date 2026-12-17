@@ -39,6 +39,7 @@ import { Button, StartButton } from '../ui/Button';
 import { useSystemBack } from '../ui/useSystemBack';
 import { Screen } from '../ui/Screen';
 import { LibraryProblemScreen } from './LibraryProblemScreen';
+import { useKeyboardLayout, type LayoutFile } from './useKeyboardLayout';
 import { StartScreen } from './StartScreen';
 
 /** Where the user is. Grids are named by identity, never by name. */
@@ -50,11 +51,13 @@ type Route =
 const HOME: Route = { screen: 'home' };
 
 export function LibraryScreens({
+  layoutFile,
   initial,
   learning,
 }: {
   initial: Language;
   learning: AdaptiveStore;
+  layoutFile: LayoutFile | null;
 }) {
   const snapshot = useLibrarySnapshot();
   const settings =
@@ -72,24 +75,31 @@ export function LibraryScreens({
   return (
     <LanguageContext.Provider value={settings.language}>
       <AccessibilityLocale.Provider value={locales[settings.language]}>
-        <Sections learning={learning} settings={settings} />
+        <Sections
+          layoutFile={layoutFile}
+          learning={learning}
+          settings={settings}
+        />
       </AccessibilityLocale.Provider>
     </LanguageContext.Provider>
   );
 }
 
 function Sections({
+  layoutFile,
   settings,
   learning,
 }: {
   settings: Preferences;
   learning: AdaptiveStore;
+  layoutFile: LayoutFile | null;
 }) {
   const { t } = useI18n();
   const store = useLibraryStore();
   const [section, setSection] = useState<
     'start' | 'keyboard' | 'grids' | 'settings'
   >('start');
+  const keyboard = useKeyboardLayout(layoutFile);
   const [message, showMessage] = useState('');
   const current = useRef('');
   const keyboardOpen = useRef(false);
@@ -205,6 +215,7 @@ function Sections({
       );
     return (
       <SettingsScreen
+        keyboard={keyboard}
         learning={learning}
         settings={settings}
         onChange={change}
@@ -229,6 +240,7 @@ function Sections({
   if (section === 'keyboard') {
     return (
       <KeyboardScreen
+        initialLayout={keyboard.layout}
         isOpen={() => keyboardOpen.current}
         grids={
           snapshot.status === 'ready' ? snapshot.document.grids : undefined

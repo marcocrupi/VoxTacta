@@ -27,7 +27,7 @@ communication (AAC). It works offline, with no accounts, ads or paid features.
   Add a photo to make a card easier to recognize.
 - **Arrange your grids.** Choose fewer rows and columns for larger cards.
   Cards stay in place when you turn your tablet.
-- **Type with large keys.** The letters are in alphabetical order. Hear
+- **Type with large keys.** Choose alphabetical order or QWERTY. Hear
   each letter as you type or just the full message when you’re ready.
 - **Choose a language and voice.** Select English, Italian, Spanish, French
   or German and preview the voices available on your tablet for that language.

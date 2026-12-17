@@ -11,7 +11,12 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { languageNames, useI18n } from '../i18n';
-import { languages, locales, type Preferences } from '../preferences';
+import {
+  languages,
+  locales,
+  type KeyboardLayout,
+  type Preferences,
+} from '../preferences';
 import { useSpeechController } from '../speech/SpeechContext';
 import { VoiceChoices } from './VoiceChoices';
 import { AppText } from '../ui/AppText';
@@ -21,6 +26,11 @@ import { Screen } from '../ui/Screen';
 import { spacing } from '../ui/tokens';
 
 type Props = {
+  keyboard: {
+    layout: KeyboardLayout;
+    error: boolean;
+    select: (layout: KeyboardLayout) => void;
+  };
   learning: AdaptiveStore;
   settings: Preferences;
   onChange: (change: Partial<Preferences>) => void;
@@ -31,6 +41,7 @@ type Props = {
 const check = require('../ui/icons/check.png');
 
 export function SettingsScreen({
+  keyboard,
   settings,
   learning,
   onChange,
@@ -104,6 +115,30 @@ export function SettingsScreen({
               onChange={onChange}
             />
           </View>
+        </View>
+        <View style={styles.group}>
+          <AppText variant="title" accessibilityRole="header">
+            {t('keyboardLayout')}
+          </AppText>
+          <View style={styles.choices}>
+            {(['alphabetical', 'qwerty'] as const).map(value => {
+              const selected = keyboard.layout === value;
+              return (
+                <Button
+                  key={value}
+                  large
+                  label={value === 'qwerty' ? 'QWERTY' : t('alphabetical')}
+                  selected={selected}
+                  disabled={busy}
+                  icon={selected ? check : undefined}
+                  onPress={() => {
+                    keyboard.select(value);
+                  }}
+                />
+              );
+            })}
+          </View>
+          {keyboard.error && <Notice tone="error" text={t('layoutError')} />}
         </View>
         <AdaptiveSection learning={learning} busy={busy} />
         <BackupSection

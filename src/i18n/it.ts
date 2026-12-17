@@ -15,6 +15,9 @@ function plural(count: number, one: string, many: string): string {
 }
 
 export const it: Strings = {
+  keyboardLayout: 'Tipo di tastiera',
+  alphabetical: 'Alfabetica',
+  layoutError: 'Non riesco a verificare la scelta salvata. Tocca di nuovo il tipo di tastiera per salvarlo.',
   personalized: 'Suggerimenti personalizzati',
   learningInfo:
     'Quando tocchi Leggi, VoxTacta conta le parole e le coppie di parole solo su questo tablet. Se disattivi i suggerimenti, smette di imparare e conserva i conteggi.',

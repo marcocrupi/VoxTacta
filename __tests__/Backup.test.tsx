@@ -4,6 +4,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react-native';
+import type { LayoutFile } from '../src/app/useKeyboardLayout';
 import { App } from '../src/app/App';
 import {
   FakeLibraryFiles,
@@ -29,7 +30,7 @@ const manifest = JSON.stringify({
 });
 const press = async (name: string) =>
   fireEvent.press(screen.getByRole('button', { name }));
-async function setup(raw = manifest) {
+async function setup(raw = manifest, layoutFile?: LayoutFile) {
   const files = new FakeLibraryFiles();
   files.files.current = before;
   files.openBackup = jest.fn(async () => ({
@@ -39,7 +40,9 @@ async function setup(raw = manifest) {
     inventory: hash,
   }));
   files.installBackup = jest.fn(async () => true);
-  await render(<App files={files} speaker={new FakeSpeaker()} />);
+  await render(
+    <App files={files} speaker={new FakeSpeaker()} layoutFile={layoutFile} />,
+  );
   await screen.findByText('Impostazioni');
   await press('Impostazioni');
   return files;
@@ -102,4 +105,18 @@ test('a provider failure cannot open a preview', async () => {
   expect(screen.getByRole('alert')).toBeVisible();
   expect(screen.queryByText('Sostituisci tutto')).toBeNull();
   expect(files.files.current).toEqual(before);
+});
+
+test('restoring the library keeps the tablet layout and never writes it', async () => {
+  const layoutFile = {
+    readLayout: async () => ({ status: 'text', text: 'qwerty' }),
+    writeLayout: jest.fn(async () => ({ status: 'written' })),
+  };
+  const files = await setup(manifest, layoutFile);
+  await press('Ripristina backup');
+  await screen.findByText('Sostituisci tutto');
+  await press('Sostituisci tutto');
+  await waitFor(() => expect(files.files.current).toEqual(textFile(after)));
+  expect(screen.getByRole('button', { name: 'QWERTY' })).toBeSelected();
+  expect(layoutFile.writeLayout).not.toHaveBeenCalled();
 });

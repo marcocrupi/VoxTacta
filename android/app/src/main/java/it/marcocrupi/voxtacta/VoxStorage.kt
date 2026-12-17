@@ -50,6 +50,16 @@ internal class VoxStorage(private val context: ReactApplicationContext) : Native
     }
   }
 
+  private val keyboard by lazy {
+    LibraryDisk(File(checkNotNull(context.noBackupFilesDir), "VoxKeyboard"), AndroidFiles)
+  }
+
+  override fun readLayout(promise: Promise) =
+    run(promise, executor = predictionQueue) { keyboard.readLayout() }
+
+  override fun writeLayout(text: String, promise: Promise) =
+    run(promise, executor = predictionQueue) { keyboard.writeLayout(text) }
+
   private val prediction by lazy {
     LibraryDisk(File(checkNotNull(context.noBackupFilesDir), "VoxPrediction"), AndroidFiles)
   }

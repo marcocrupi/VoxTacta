@@ -8,9 +8,9 @@ Both use installed offline voices. Communication works offline without an accoun
 
 | From Start | What works today |
 | --- | --- |
-| Keyboard | Alphabetical keys, optional offline word suggestions, spoken key feedback and explicit message reading. Text survives navigation for the current session. |
+| Keyboard | Alphabetical or QWERTY keys, optional offline word suggestions, spoken key feedback and explicit message reading. Text survives navigation for the current session. |
 | My grids | A localized starter grid, multiple fixed-size grids, text and photo cards, direct editing, drag or tap to move and insert cards. |
-| Settings | Five interface and speech languages, voice selection and previews, optional local keyboard learning, manual backup and restore. |
+| Settings | Five interface and speech languages, voice selection and previews, keyboard layout, optional local keyboard learning, manual backup and restore. |
 
 The app stores grids, image copies and preferences on the device. It can
 recover a previous local document in specific failure cases. User-initiated
@@ -114,7 +114,7 @@ superseding the timing in PO 00D.1.
 | Capability                                                          | Decisions         | Authority               |
 | ------------------------------------------------------------------- | ----------------- | ----------------------- |
 | Multiple customizable grids with fixed cell positions               | D1, D2, D3        | AGENTS.md, PO 00D.1/DSF |
-| Start screen, alphabetical keyboard and message reading            | D3, D13           | PO keyboard update, M5  |
+| Start screen, keyboard layouts and message reading                  | D3, D13           | PO keyboard, M5, K1     |
 | Language settings, named voices and previews                         | D12, D13          | PO M5, voice selection  |
 | Explicit same-grid card moves and insertion                         | D1, D11           | PO M3A, reorder update  |
 | Letter, word and phrase cards with local images                     | D4, D15 (details) | AGENTS.md               |
@@ -209,7 +209,7 @@ follow-ups have no authority yet: only the PO can decide them.
   PO keyboard update.
 - **Contract:** multiple customizable grids are an MVP requirement.
 - **Entry (PO M5).** Start offers Keyboard, My grids (Home below) and
-  Settings, with no app title. The alphabetical keyboard supports explicit
+  Settings, with no app title. Both keyboard layouts support explicit
   message reading and optional automatic letter pronunciation. The message
   survives navigation in memory only. See [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 - **Library (PO M2A):**
@@ -404,6 +404,10 @@ follow-ups have no authority yet: only the PO can decide them.
   retain Italian. A saved change updates the interface, keyboard, accessibility
   language and speech together. User content, including the existing starter,
   is never translated. The iOS project declares all five languages.
+- **PO K1.** Settings offers Alphabetical (default for existing and new
+  installations) and QWERTY. The choice applies immediately, preserves the
+  session message and persists on the tablet across languages, restarts,
+  library restores and learning resets. See [key placement](DESIGN_SYSTEM.md#screens).
 - The letter switch defaults on and persists. Each inserted letter,
   including a repeat, replaces the previous utterance immediately. Space
   and deletion are silent. Editing cancels message reading. Muting stops

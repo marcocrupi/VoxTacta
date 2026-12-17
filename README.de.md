@@ -29,7 +29,7 @@ Funktionen.
   du oft verwendest. Du kannst ein Foto hinzufügen, um die Karte leichter zu erkennen.
 - **Gestalte deine Tafeln.** Wähle weniger Zeilen und Spalten für größere
   Karten. Wenn du das Tablet drehst, bleiben die Karten an ihrem Platz.
-- **Schreibe mit großen Tasten.** Die Buchstaben sind alphabetisch geordnet.
+- **Schreibe mit großen Tasten.** Wähle die alphabetische Tastatur oder QWERTY.
   Du kannst dir beim Tippen jeden Buchstaben vorlesen lassen oder erst am
   Ende die ganze Nachricht.
 - **Wähle Sprache und Stimme.** Du kannst zwischen Deutsch, Italienisch,

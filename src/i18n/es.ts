@@ -23,6 +23,9 @@ export const es: Strings = {
   suggestionHint: 'Completa la palabra y añade un espacio.',
   undoSuggestionHint: 'Deshace la sugerencia y recupera lo que escribiste.',
   backspaceHint: 'Borra solo el último carácter.',
+  keyboardLayout: 'Distribución del teclado',
+  alphabetical: 'Alfabética',
+  layoutError: 'No se pudo verificar la distribución guardada. Toca de nuevo la opción para guardarla.',
   personalized: 'Sugerencias personalizadas',
   learningInfo:
     'Al pulsar Leer, VoxTacta cuenta las palabras y los pares de palabras solo en esta tablet. Al desactivar esta opción, deja de aprender y conserva los recuentos.',

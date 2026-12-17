@@ -27,6 +27,8 @@ type ButtonProps = {
    */
   selected?: boolean;
   large?: boolean;
+  /** Fit a single line beside the composer in a constrained keyboard. */
+  compact?: boolean;
   /** Not available now: exposed as disabled and ignores presses. */
   disabled?: boolean;
   /** `destructive`: an action that deletes, in the notice color. */
@@ -51,6 +53,7 @@ export function Button({
   accessibilityLanguage,
   selected,
   large = false,
+  compact = false,
   disabled = false,
   tone = 'accent',
   emphasis = 'secondary',
@@ -100,6 +103,7 @@ export function Button({
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
+        compact && styles.compact,
         large && styles.large,
         inlineIcon && styles.withIcon,
         tile && styles.tile,
@@ -119,6 +123,9 @@ export function Button({
         />
       ) : null}
       <Text
+        adjustsFontSizeToFit={compact}
+        numberOfLines={compact ? 1 : undefined}
+        maxFontSizeMultiplier={compact ? 1.25 : undefined}
         dynamicTypeRamp={typography.button.dynamicTypeRamp}
         style={[
           textStyles.button,
@@ -138,7 +145,8 @@ export function StartButton({
   label,
   onPress,
   disabled = false,
-}: Pick<ButtonProps, 'label' | 'onPress' | 'disabled'>) {
+  compact = false,
+}: Pick<ButtonProps, 'label' | 'onPress' | 'disabled' | 'compact'>) {
   const { app } = useTheme().colors;
   const locale = useAccessibilityLocale();
   const color = disabled ? app.textSecondary : app.accent;
@@ -153,6 +161,7 @@ export function StartButton({
       style={({ pressed }) => [
         styles.button,
         styles.start,
+        compact && styles.compact,
         {
           borderColor: color,
           backgroundColor: pressed ? app.accentPressed : app.background,
@@ -181,6 +190,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   start: { minWidth: 80, paddingVertical: spacing.xxs },
+  compact: {
+    minWidth: layout.minControlSize,
+    paddingHorizontal: spacing.xxs,
+    paddingVertical: spacing.xxs,
+  },
   label: {
     textAlign: 'center',
   },

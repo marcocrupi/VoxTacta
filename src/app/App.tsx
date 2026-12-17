@@ -18,15 +18,18 @@ import { AdaptiveStore, type AdaptiveFile } from '../library/adaptiveStore';
 import {
   createNativeLibraryFiles,
   nativeAdaptiveFile,
+  nativeLayoutFile,
 } from '../library/nativeLibraryFiles';
 import { createNativeSpeaker } from '../speech/nativeSpeaker';
 import type { Speaker } from '../speech/Speaker';
 import { SpeechProvider } from '../speech/SpeechContext';
 import { SpeechController } from '../speech/speechController';
 import { useTheme } from '../ui/theme';
+import type { LayoutFile } from './useKeyboardLayout';
 import { LibraryScreens } from './LibraryScreens';
 
 type AppProps = {
+  layoutFile?: LayoutFile | null;
   adaptive?: AdaptiveFile | null;
   deviceLanguage?: string;
   /** Fixed for the lifetime of the app. */
@@ -39,6 +42,7 @@ export function App({
   speaker,
   files,
   deviceLanguage,
+  layoutFile = null,
   adaptive = null,
 }: AppProps) {
   const language = initialLanguage(deviceLanguage);
@@ -60,7 +64,11 @@ export function App({
       <StatusBar barStyle={theme.statusBarStyle} />
       <SpeechProvider controller={controller}>
         <LibraryProvider store={store}>
-          <LibraryScreens learning={learning} initial={language} />
+          <LibraryScreens
+            layoutFile={layoutFile}
+            learning={learning}
+            initial={language}
+          />
         </LibraryProvider>
       </SpeechProvider>
     </SafeAreaProvider>
@@ -77,6 +85,7 @@ export default function VoxTactaApp({
   const [files] = useState(() => createNativeLibraryFiles());
   return (
     <App
+      layoutFile={nativeLayoutFile}
       adaptive={nativeAdaptiveFile}
       speaker={speaker}
       files={files}

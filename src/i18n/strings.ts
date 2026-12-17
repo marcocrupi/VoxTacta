@@ -9,6 +9,9 @@
 
 export type Strings = {
   // Start screen and keyboard
+  keyboardLayout: string;
+  alphabetical: string;
+  layoutError: string;
   personalized: string;
   learningInfo: string;
   learningOn: string;

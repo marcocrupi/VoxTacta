@@ -27,8 +27,8 @@ alternativa (CAA). Funziona offline, senza account, pubblicità o funzioni a pag
   Se vuoi, aggiungi una foto per riconoscere la carta.
 - **Organizza le griglie.** Scegli meno righe e colonne per avere carte
   più grandi. Le carte restano al loro posto anche se ruoti il tablet.
-- **Scrivi con tasti grandi.** Le lettere sono in ordine alfabetico. Puoi
-  ascoltarle mentre scrivi o far leggere solo il messaggio completo.
+- **Scrivi con tasti grandi.** Scegli tra tastiera alfabetica e QWERTY. Puoi
+  ascoltare ogni lettera mentre scrivi o far leggere solo il messaggio completo.
 - **Scegli lingua e voce.** Seleziona italiano, inglese, spagnolo, francese
   o tedesco e ascolta le voci disponibili sul tablet per quella lingua.
 

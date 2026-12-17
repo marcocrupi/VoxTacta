@@ -107,6 +107,14 @@ a recommendation for ESLint.
   to the screens and submits patches. Settings waits for loading to finish
   and directs the user to My grids if the library is unavailable or a draft
   is waiting to resume.
+- **Keyboard layout (K1).** The app reads one tablet preference through
+  the VoxStorage adapter. A keyboard keeps the layout it opened with so
+  a late startup read cannot rearrange keys while typing. The next opening
+  uses the latest choice. Selection takes effect in memory immediately.
+  Device file operations share the serial queue used for prediction files
+  with separate roots. Only the latest request can update selection or
+  report a write outcome. An unconfirmed write leaves the session choice
+  active and Settings offers retry by tapping the choice again.
 - **Keyboard message.** The app root holds this string across section
   changes for the current process only. It never enters the library
   or the editor draft. **Read aloud** passes a transient copy to the

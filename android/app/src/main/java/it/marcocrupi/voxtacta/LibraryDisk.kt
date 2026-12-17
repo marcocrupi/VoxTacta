@@ -151,18 +151,21 @@ internal class LibraryDisk(private val root: File, private val ops: FileOps) {
 
   // Called on a separate disk rooted under noBackupFilesDir. Never read a
   // temporary, even after interruption. Remove it before any replacement.
-  private fun adaptiveFile(): File {
+  private fun localFile(filename: String): File {
     ensureRoot()
     for (name in list(root)) if (name.startsWith(".tmp-")) check(File(root, name).delete())
-    return File(root, "statistics.json")
+    return File(root, filename)
   }
 
-  fun readAdaptive() = readOne(adaptiveFile(), 512L * 1024)
+  fun readLayout() = readOne(localFile("layout.txt"), 32)
+  fun writeLayout(text: String) = writeLocal("layout.txt", text, 32)
+  fun readAdaptive() = readOne(localFile("statistics.json"), 512L * 1024)
+  fun writeAdaptive(text: String) = writeLocal("statistics.json", text, 512 * 1024)
 
-  fun writeAdaptive(text: String): Payload {
+  private fun writeLocal(filename: String, text: String, limit: Int): Payload {
     val bytes = text.encodeToByteArray(throwOnInvalidSequence = true)
-    check(bytes.size <= 512 * 1024)
-    val file = adaptiveFile()
+    check(bytes.size <= limit)
+    val file = localFile(filename)
     temporary(root, bytes) { temp ->
       ops.replace(temp, file)
       ops.sync(root)

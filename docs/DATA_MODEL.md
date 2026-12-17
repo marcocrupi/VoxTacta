@@ -21,6 +21,16 @@ v2, followed by named voices in v3. See [storage evidence](TESTING.md#storage-ev
 for the scope of the historical simulator results and [qualification
 requirements](INVARIANTS.md#required-verification) for physical checks.
 
+## Device keyboard layout (K1)
+
+`VoxKeyboard/layout.txt` stores exactly `alphabetical` or `qwerty` in UTF-8.
+VoxStorage bounds it to 32 bytes and replaces it atomically under Android
+noBackupFilesDir or iOS Application Support in a backup-excluded directory.
+Missing means Alphabetical. Invalid or unreadable data uses the same fallback
+with a warning in Settings. Reading never rewrites the file. Only a
+`written` result confirms a save. The file is independent of learned data,
+library versions, recovery and .voxtacta backups.
+
 ## Library document v3
 
 The current schema keeps grids and images unchanged. It requires

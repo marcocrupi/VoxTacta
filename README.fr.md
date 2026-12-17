@@ -29,8 +29,8 @@ sans publicité et sans fonctionnalités payantes.
   phrases que vous utilisez souvent. Ajoutez une photo pour reconnaître une carte.
 - **Organisez vos grilles.** Choisissez moins de lignes et de colonnes pour
   agrandir les cartes. Elles restent à leur place quand vous tournez la tablette.
-- **Écrivez avec de grandes touches.** Les lettres sont classées par ordre
-  alphabétique. Vous pouvez écouter chaque lettre en écrivant ou seulement
+- **Écrivez avec de grandes touches.** Choisissez le clavier
+  alphabétique ou QWERTY. Vous pouvez écouter chaque lettre en écrivant ou seulement
   le message complet à la fin.
 - **Choisissez la langue et la voix.** Sélectionnez le français, l’italien,
   l’anglais, l’espagnol ou l’allemand, puis écoutez les voix disponibles

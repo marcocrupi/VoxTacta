@@ -69,6 +69,22 @@ final class VoxStorageEngineTests: XCTestCase {
   }
 
 
+  func testLayoutReopensOutsideLibraryAndLearningAfterInterruptedWrite() throws {
+    let folder = base.appendingPathComponent("VoxKeyboard", isDirectory: true)
+    let local = VoxStorageEngine(root: folder)
+    XCTAssertEqual(local.readLayout(), .missing)
+    XCTAssertEqual(local.writeLayout("qwerty"), .written)
+    XCTAssertEqual(try folder.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup, true)
+    local.faultHook = { _, step in step == .rename ? ENOSPC : nil }
+    guard case .failed = local.writeLayout("alphabetical") else { return XCTFail() }
+    let fresh = VoxStorageEngine(root: folder)
+    XCTAssertEqual(fresh.readLayout(), .text("qwerty"))
+    XCTAssertEqual(try fileManager.contentsOfDirectory(atPath: folder.path), ["layout.txt"])
+    XCTAssertFalse(fileManager.fileExists(atPath: root.path))
+    XCTAssertEqual(fresh.writeLayout("alphabetical"), .written)
+    XCTAssertEqual(local.readLayout(), .text("alphabetical"))
+  }
+
   func testAdaptiveFileIsSeparateExcludedAndSurvivesFailedReplacement() throws {
     XCTAssertEqual(engine.write(.current, text: "original"), .written)
     let folder = base.appendingPathComponent("VoxPrediction", isDirectory: true)

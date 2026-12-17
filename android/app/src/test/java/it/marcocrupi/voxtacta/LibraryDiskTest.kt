@@ -34,6 +34,23 @@ class LibraryDiskTest {
   private fun current() = disk.read()["current"] as Map<*, *>
 
 
+  @Test fun layoutReopensOutsideLibraryAndLearningAfterInterruptedWrite() {
+    val dir = File(folder.root, "VoxKeyboard")
+    val local = LibraryDisk(dir, ops)
+    assertEquals("missing", local.readLayout()["status"])
+    assertEquals("written", local.writeLayout("qwerty")["status"])
+    val broken = LibraryDisk(dir, object : FileOps by ops {
+      override fun replace(source: File, target: File) { throw IOException() }
+    })
+    assertThrows(IOException::class.java) { broken.writeLayout("alphabetical") }
+    val fresh = LibraryDisk(dir, ops)
+    assertEquals("qwerty", fresh.readLayout()["text"])
+    assertEquals(listOf("layout.txt"), dir.list()!!.toList())
+    assertFalse(root.exists())
+    assertEquals("written", fresh.writeLayout("alphabetical")["status"])
+    assertEquals("alphabetical", local.readLayout()["text"])
+  }
+
   @Test fun isolatedAdaptiveFileAndInterruptedReplacement() {
     disk.write("current", "original")
     val dir = File(folder.root, "VoxPrediction")
