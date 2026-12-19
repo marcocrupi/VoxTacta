@@ -18,6 +18,27 @@ export const de: Strings = {
     'Große, gut verteilte Tasten, die auch mit ungenauen Bewegungen leicht zu treffen sind.',
   gridsDescription:
     'Angehörige oder Pflegekräfte richten Tafeln mit Wörtern und Bildern ein: Tippe auf eine Karte, um ein Bedürfnis sofort auszudrücken, ohne zu schreiben.',
+  aboutTitle: 'Über VoxTacta',
+  welcomeTitle: 'Die Geschichte von VoxTacta',
+  welcomeLead: 'Ein Händedruck für Ja, zwei für Nein.',
+  welcomeStroke:
+    'So haben mein Vater und ich begonnen, miteinander zu kommunizieren, nachdem ihm ein schwerer Schlaganfall die Fähigkeit zu sprechen genommen hatte.',
+  welcomeWish:
+    'Aber mein Vater hatte mir noch so viel zu sagen, und ich wollte ihm noch so gern zuhören.',
+  welcomeOrigin: 'Aus diesem Wunsch ist VoxTacta entstanden.',
+  welcomeShare:
+    'Ich habe beschlossen, diese App mit allen zu teilen, in der Hoffnung, dass sie anderen Menschen und Familien helfen kann, die wie meine mit den Schwierigkeiten einer Verständigung zurechtkommen müssen, die früher selbstverständlich war.',
+  welcomeFree:
+    'Ich bin zutiefst überzeugt, dass es ein Recht aller ist, mit den Menschen kommunizieren zu können, die wir lieben. Deshalb ist VoxTacta kostenlos, ohne Werbung, ohne Abo – und wird es immer bleiben.',
+  welcomeReview:
+    'Wenn dir diese App geholfen hat, auch nur ein wenig, und du gern eine Bewertung im Store hinterlassen möchtest, hilfst du, sie anderen Familien bekannt zu machen, die sie brauchen könnten.',
+  welcomeDedication:
+    'Für meinen Vater und für alle Menschen, die noch so viel zu sagen haben.',
+  welcomeClosing: 'Herzlich,',
+  welcomeSignature: 'Marco Crupi',
+  welcomeRole: 'Erfinder und Entwickler von VoxTacta',
+  welcomeContinue: 'Weiter',
+  welcomeClose: 'Schließen',
   keyboardPrompt: 'Tippe auf die Buchstaben',
   space: 'Leerzeichen',
   clearMessage: 'Gesamten Text löschen',

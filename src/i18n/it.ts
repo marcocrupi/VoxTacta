@@ -85,6 +85,27 @@ export const it: Strings = {
     'Tasti grandi e ben distanziati, facili da toccare anche con movimenti poco precisi.',
   gridsDescription:
     'Un familiare o un operatore prepara griglie di parole e immagini: basta toccare una carta per esprimere subito un bisogno, senza scrivere.',
+  aboutTitle: 'Informazioni',
+  welcomeTitle: 'La storia di VoxTacta',
+  welcomeLead: 'Una stretta di mano per dire sì, due per dire no.',
+  welcomeStroke:
+    'È così che io e mio padre abbiamo iniziato a comunicare dopo che un grave ictus gli ha tolto la possibilità di parlare.',
+  welcomeWish:
+    'Ma mio padre aveva ancora tante cose da dirmi, e io avevo ancora tanta voglia di ascoltarlo.',
+  welcomeOrigin: 'Da questo desiderio è nata VoxTacta.',
+  welcomeShare:
+    'Ho deciso di condividere quest’app con tutti, nella speranza che possa aiutare altre persone e altre famiglie che, come la mia, si trovano ad affrontare le difficoltà di una comunicazione che un tempo davano per scontata.',
+  welcomeFree:
+    'Credo profondamente che poter comunicare con le persone che amiamo sia un diritto di tutti. Per questo VoxTacta è gratuita, senza pubblicità, senza abbonamenti e lo sarà sempre.',
+  welcomeReview:
+    'Se quest’app è riuscita ad aiutarti, anche solo un po’, e ti fa piacere lasciare una recensione sullo store, contribuirai a farla conoscere ad altre famiglie che potrebbero averne bisogno.',
+  welcomeDedication:
+    'A mio padre e a tutte le persone che hanno ancora tanto da dire.',
+  welcomeClosing: 'Con affetto,',
+  welcomeSignature: 'Marco Crupi',
+  welcomeRole: 'Ideatore e sviluppatore di VoxTacta',
+  welcomeContinue: 'Continua',
+  welcomeClose: 'Chiudi',
   keyboardPrompt: 'Tocca le lettere',
   space: 'Spazio',
   clearMessage: 'Cancella tutto',

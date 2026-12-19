@@ -97,6 +97,9 @@ export interface Spec extends TurboModule {
   // Device-only, separate directory. Only "written" confirms a save.
   readLayout(): Promise<DocumentReadPayload>;
   writeLayout(text: string): Promise<OutcomePayload>;
+  // Beside the layout: "1" once the welcome message has been dismissed.
+  readWelcome(): Promise<DocumentReadPayload>;
+  writeWelcome(text: string): Promise<OutcomePayload>;
   readAdaptive(): Promise<DocumentReadPayload>;
   writeAdaptive(text: string): Promise<OutcomePayload>;
   lastExport(): Promise<OutcomePayload>;

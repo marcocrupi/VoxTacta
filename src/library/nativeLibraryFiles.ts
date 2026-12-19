@@ -368,3 +368,4 @@ export function createNativeLibraryFiles(
 /** Same bridge, separate file and queue. Never part of LibraryFiles. */
 export const nativeLayoutFile = NativeVoxStorage;
 export const nativeAdaptiveFile = NativeVoxStorage;
+export const nativeWelcomeFile = NativeVoxStorage;

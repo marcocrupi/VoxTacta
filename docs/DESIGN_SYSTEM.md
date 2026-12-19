@@ -345,6 +345,15 @@ the grid workflows means My grids.
   two cards side by side in wide landscape and stack them in portrait,
   narrow windows or large text. Compact cards omit the symbol but keep
   the description.
+- **Welcome** ("The story of VoxTacta") is a large page sheet over Start
+  until it is dismissed on the device: the author's letter in one
+  left-aligned reading column of at most 560 pt. The title is the header;
+  the opening line is set larger in the accent color; body paragraphs use a
+  1.5 line height; a short accent rule introduces the dedication and the
+  signature. The one action, **Continue**, sits in a fixed footer below the
+  scrolling letter. Settings ends with **About**, whose button opens the
+  same sheet with **Close**; that never saves anything. The store review is
+  asked for in text only.
 - **Settings** shows each language in its own language, followed by voice
   choices. Automatic and each named voice have separate selection and
   Listen/Stop controls. Keep the preview target stable and stack the pair

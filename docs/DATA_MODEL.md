@@ -31,6 +31,15 @@ with a warning in Settings. Reading never rewrites the file. Only a
 `written` result confirms a save. The file is independent of learned data,
 library versions, recovery and .voxtacta backups.
 
+## Welcome message dismissal
+
+`VoxKeyboard/welcome.txt` sits beside the layout with the same bounds,
+atomic replacement and backup exclusion. Dismissing the welcome message on
+Start writes `1`. Only a confirmed missing file shows the message; any
+stored text hides it, and an unreadable file or a failed read never shows
+it. A save that is not confirmed brings the message back at the next launch.
+It is device-only: not part of the library, learned data or backups.
+
 ## Library document v3
 
 The current schema keeps grids and images unchanged. It requires

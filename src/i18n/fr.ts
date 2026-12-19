@@ -19,6 +19,27 @@ export const fr: Strings = {
     'De grandes touches bien espacées, faciles à atteindre même avec des gestes peu précis.',
   gridsDescription:
     'Un proche ou un soignant prépare des grilles de mots et d’images : il suffit de toucher une carte pour exprimer un besoin tout de suite, sans écrire.',
+  aboutTitle: 'À propos',
+  welcomeTitle: 'L’histoire de VoxTacta',
+  welcomeLead: 'Une pression de la main pour dire oui, deux pour dire non.',
+  welcomeStroke:
+    'C’est ainsi que mon père et moi avons commencé à communiquer, après qu’un grave AVC lui a enlevé la possibilité de parler.',
+  welcomeWish:
+    'Mais mon père avait encore tant de choses à me dire, et j’avais encore tellement envie de l’écouter.',
+  welcomeOrigin: 'C’est de ce désir qu’est née VoxTacta.',
+  welcomeShare:
+    'J’ai décidé de partager cette application avec tout le monde, dans l’espoir qu’elle puisse aider d’autres personnes et d’autres familles qui, comme la mienne, font face aux difficultés d’une communication qu’elles tenaient autrefois pour acquise.',
+  welcomeFree:
+    'Je crois profondément que pouvoir communiquer avec les personnes que nous aimons est un droit pour tous. C’est pourquoi VoxTacta est gratuite, sans publicité, sans abonnement, et le restera toujours.',
+  welcomeReview:
+    'Si cette application vous a aidé, même un peu, et que vous souhaitez laisser un avis sur la boutique, vous contribuerez à la faire connaître à d’autres familles qui pourraient en avoir besoin.',
+  welcomeDedication:
+    'À mon père, et à toutes les personnes qui ont encore tant à dire.',
+  welcomeClosing: 'Avec affection,',
+  welcomeSignature: 'Marco Crupi',
+  welcomeRole: 'Créateur et développeur de VoxTacta',
+  welcomeContinue: 'Continuer',
+  welcomeClose: 'Fermer',
   keyboardPrompt: 'Touchez les lettres',
   space: 'Espace',
   clearMessage: 'Effacer tout le texte',

@@ -28,6 +28,7 @@ import {
   type Preferences,
 } from '../preferences';
 import { SettingsScreen } from '../settings/SettingsScreen';
+import { WelcomeSheet } from '../settings/WelcomeSheet';
 import { useSpeechController } from '../speech/SpeechContext';
 import { AccessibilityLocale } from '../ui/accessibilityLocale';
 import { Notice } from '../ui/Notice';
@@ -41,6 +42,7 @@ import { Screen } from '../ui/Screen';
 import { LibraryProblemScreen } from './LibraryProblemScreen';
 import { useKeyboardLayout, type LayoutFile } from './useKeyboardLayout';
 import { StartScreen } from './StartScreen';
+import { useWelcome, type WelcomeFile } from './useWelcome';
 
 /** Where the user is. Grids are named by identity, never by name. */
 type Route =
@@ -52,12 +54,14 @@ const HOME: Route = { screen: 'home' };
 
 export function LibraryScreens({
   layoutFile,
+  welcomeFile,
   initial,
   learning,
 }: {
   initial: Language;
   learning: AdaptiveStore;
   layoutFile: LayoutFile | null;
+  welcomeFile: WelcomeFile | null;
 }) {
   const snapshot = useLibrarySnapshot();
   const settings =
@@ -77,6 +81,7 @@ export function LibraryScreens({
       <AccessibilityLocale.Provider value={locales[settings.language]}>
         <Sections
           layoutFile={layoutFile}
+          welcomeFile={welcomeFile}
           learning={learning}
           settings={settings}
         />
@@ -87,12 +92,14 @@ export function LibraryScreens({
 
 function Sections({
   layoutFile,
+  welcomeFile,
   settings,
   learning,
 }: {
   settings: Preferences;
   learning: AdaptiveStore;
   layoutFile: LayoutFile | null;
+  welcomeFile: WelcomeFile | null;
 }) {
   const { t } = useI18n();
   const store = useLibraryStore();
@@ -100,6 +107,7 @@ function Sections({
     'start' | 'keyboard' | 'grids' | 'settings'
   >('start');
   const keyboard = useKeyboardLayout(layoutFile);
+  const welcome = useWelcome(welcomeFile);
   const [message, showMessage] = useState('');
   const current = useRef('');
   const keyboardOpen = useRef(false);
@@ -227,14 +235,17 @@ function Sections({
   }
   if (section === 'start') {
     return (
-      <StartScreen
-        onKeyboard={() => {
-          keyboardOpen.current = true;
-          setSection('keyboard');
-        }}
-        onGrids={() => setSection('grids')}
-        onSettings={() => setSection('settings')}
-      />
+      <>
+        <StartScreen
+          onKeyboard={() => {
+            keyboardOpen.current = true;
+            setSection('keyboard');
+          }}
+          onGrids={() => setSection('grids')}
+          onSettings={() => setSection('settings')}
+        />
+        {welcome.due && <WelcomeSheet first onClose={welcome.dismiss} />}
+      </>
     );
   }
   if (section === 'keyboard') {

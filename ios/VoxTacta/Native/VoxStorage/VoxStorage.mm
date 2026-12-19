@@ -39,6 +39,16 @@
   [VoxStorageNative writeLayout:text completion:^(NSDictionary *result) { resolve(result); }];
 }
 
+- (void)readWelcome:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
+{
+  [VoxStorageNative readWelcome:^(NSDictionary *result) { resolve(result); }];
+}
+
+- (void)writeWelcome:(NSString *)text resolve:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
+{
+  [VoxStorageNative writeWelcome:text completion:^(NSDictionary *result) { resolve(result); }];
+}
+
 - (void)readAdaptive:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
 {
   [VoxStorageNative readAdaptive:^(NSDictionary *result) { resolve(result); }];

@@ -51,6 +51,24 @@ class LibraryDiskTest {
     assertEquals("alphabetical", local.readLayout()["text"])
   }
 
+  @Test fun welcomeBesideLayoutAndInterruptedReplacement() {
+    val dir = File(folder.root, "VoxKeyboard")
+    val local = LibraryDisk(dir, ops)
+    assertEquals("written", local.writeLayout("qwerty")["status"])
+    assertEquals("missing", local.readWelcome()["status"])
+    assertEquals("written", local.writeWelcome("1")["status"])
+    assertThrows(IllegalStateException::class.java) { local.writeWelcome("x".repeat(33)) }
+    val broken = LibraryDisk(dir, object : FileOps by ops {
+      override fun replace(source: File, target: File) { throw IOException() }
+    })
+    assertThrows(IOException::class.java) { broken.writeWelcome("2") }
+    val fresh = LibraryDisk(dir, ops)
+    assertEquals("1", fresh.readWelcome()["text"])
+    assertEquals("qwerty", fresh.readLayout()["text"])
+    assertEquals(listOf("layout.txt", "welcome.txt"), dir.list()!!.sorted())
+    assertFalse(root.exists())
+  }
+
   @Test fun isolatedAdaptiveFileAndInterruptedReplacement() {
     disk.write("current", "original")
     val dir = File(folder.root, "VoxPrediction")

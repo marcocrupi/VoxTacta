@@ -60,6 +60,12 @@ internal class VoxStorage(private val context: ReactApplicationContext) : Native
   override fun writeLayout(text: String, promise: Promise) =
     run(promise, executor = predictionQueue) { keyboard.writeLayout(text) }
 
+  override fun readWelcome(promise: Promise) =
+    run(promise, executor = predictionQueue) { keyboard.readWelcome() }
+
+  override fun writeWelcome(text: String, promise: Promise) =
+    run(promise, executor = predictionQueue) { keyboard.writeWelcome(text) }
+
   private val prediction by lazy {
     LibraryDisk(File(checkNotNull(context.noBackupFilesDir), "VoxPrediction"), AndroidFiles)
   }

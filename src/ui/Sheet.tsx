@@ -34,7 +34,7 @@ type SheetProps = {
 };
 
 // The sheet follows the device: iPad apps support every orientation.
-const ORIENTATIONS = [
+export const ORIENTATIONS = [
   'portrait',
   'portrait-upside-down',
   'landscape',

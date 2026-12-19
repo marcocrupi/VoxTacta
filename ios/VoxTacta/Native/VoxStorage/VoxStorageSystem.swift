@@ -54,6 +54,20 @@ final class VoxStorageNative: NSObject {
     }
   }
 
+  @objc(readWelcome:)
+  static func readWelcome(_ completion: @escaping (NSDictionary) -> Void) {
+    predictionQueue.async {
+      completion(payload(keyboard?.readWelcome() ?? .unreadable("directory")))
+    }
+  }
+
+  @objc(writeWelcome:completion:)
+  static func writeWelcome(_ text: String, completion: @escaping (NSDictionary) -> Void) {
+    predictionQueue.async {
+      completion(["status": keyboard?.writeWelcome(text) == .written ? "written" : "failed"])
+    }
+  }
+
   @objc(readAdaptive:)
   static func readAdaptive(_ completion: @escaping (NSDictionary) -> Void) {
     predictionQueue.async {

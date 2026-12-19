@@ -10,7 +10,11 @@ Both use installed offline voices. Communication works offline without an accoun
 | --- | --- |
 | Keyboard | Alphabetical or QWERTY keys, optional offline word suggestions, spoken key feedback and explicit message reading. Text survives navigation for the current session. |
 | My grids | A localized starter grid, multiple fixed-size grids, text and photo cards, direct editing, drag or tap to move and insert cards. |
-| Settings | Five interface and speech languages, voice selection and previews, keyboard layout, optional local keyboard learning, manual backup and restore. |
+| Settings | Five interface and speech languages, voice selection and previews, keyboard layout, optional local keyboard learning, manual backup and restore, and the welcome message under About. |
+
+A welcome message from the author is shown over Start until it is dismissed
+on the device (PO request, December 2026). It asks for a store review in text
+only: there is no store link or review prompt.
 
 The app stores grids, image copies and preferences on the device. It can
 recover a previous local document in specific failure cases. User-initiated

@@ -1,7 +1,8 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import type { AdaptiveStore } from '../library/adaptiveStore';
 import { AdaptiveSection } from './AdaptiveSection';
 import { BackupSection } from './BackupSection';
+import { WelcomeSheet } from './WelcomeSheet';
 import { useLibrarySnapshot } from '../library/LibraryContext';
 import {
   ScrollView,
@@ -58,6 +59,7 @@ export function SettingsScreen({
   const speech = useSpeechController();
   const { width, height, fontScale } = useWindowDimensions();
   const wide = width >= 860 && width > height && fontScale <= 1.5;
+  const [about, setAbout] = useState(false);
   return (
     <Screen>
       <ScrollView
@@ -147,6 +149,18 @@ export function SettingsScreen({
             followBackup.current = true;
           }}
         />
+        <View style={styles.group}>
+          <AppText variant="title" accessibilityRole="header">
+            {t('aboutTitle')}
+          </AppText>
+          <View style={styles.choices}>
+            <Button
+              large
+              label={t('welcomeTitle')}
+              onPress={() => setAbout(true)}
+            />
+          </View>
+        </View>
         {busy &&
           library.status === 'ready' &&
           library.activity !== 'backup' && (
@@ -154,6 +168,7 @@ export function SettingsScreen({
           )}
         {error && <Notice tone="error" text={error} />}
       </ScrollView>
+      {about && <WelcomeSheet first={false} onClose={() => setAbout(false)} />}
     </Screen>
   );
 }

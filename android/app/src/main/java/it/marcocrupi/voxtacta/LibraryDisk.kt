@@ -159,6 +159,8 @@ internal class LibraryDisk(private val root: File, private val ops: FileOps) {
 
   fun readLayout() = readOne(localFile("layout.txt"), 32)
   fun writeLayout(text: String) = writeLocal("layout.txt", text, 32)
+  fun readWelcome() = readOne(localFile("welcome.txt"), 32)
+  fun writeWelcome(text: String) = writeLocal("welcome.txt", text, 32)
   fun readAdaptive() = readOne(localFile("statistics.json"), 512L * 1024)
   fun writeAdaptive(text: String) = writeLocal("statistics.json", text, 512 * 1024)
 

@@ -69,6 +69,22 @@ export type Strings = {
   keyboardDescription: string;
   /** Start: what My grids is for, shown on its card and as its hint. */
   gridsDescription: string;
+  // Welcome message (Start at first launch, Settings > About)
+  aboutTitle: string;
+  welcomeTitle: string;
+  welcomeLead: string;
+  welcomeStroke: string;
+  welcomeWish: string;
+  welcomeOrigin: string;
+  welcomeShare: string;
+  welcomeFree: string;
+  welcomeReview: string;
+  welcomeDedication: string;
+  welcomeClosing: string;
+  welcomeSignature: string;
+  welcomeRole: string;
+  welcomeContinue: string;
+  welcomeClose: string;
   keyboardPrompt: string;
   space: string;
   clearMessage: string;

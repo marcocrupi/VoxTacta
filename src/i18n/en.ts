@@ -18,6 +18,27 @@ export const en: Strings = {
     'Large, well-spaced keys that are easy to hit, even with imprecise movements.',
   gridsDescription:
     'A relative or caregiver sets up grids of words and pictures: just tap a card to express a need right away, without typing.',
+  aboutTitle: 'About',
+  welcomeTitle: 'The story of VoxTacta',
+  welcomeLead: 'One squeeze of the hand for yes, two for no.',
+  welcomeStroke:
+    'That is how my father and I began to communicate after a severe stroke took away his ability to speak.',
+  welcomeWish:
+    'But my father still had so much to tell me, and I still wanted so much to listen to him.',
+  welcomeOrigin: 'VoxTacta was born from that wish.',
+  welcomeShare:
+    'I decided to share this app with everyone, in the hope that it can help other people and other families who, like mine, are facing the difficulties of a kind of communication they once took for granted.',
+  welcomeFree:
+    'I deeply believe that being able to communicate with the people we love is everyone’s right. That is why VoxTacta is free, with no ads and no subscriptions, and it always will be.',
+  welcomeReview:
+    'If this app has helped you, even just a little, and you would like to leave a review in the store, you will help other families who may need it to discover it.',
+  welcomeDedication:
+    'To my father, and to everyone who still has so much to say.',
+  welcomeClosing: 'With love,',
+  welcomeSignature: 'Marco Crupi',
+  welcomeRole: 'Creator and developer of VoxTacta',
+  welcomeContinue: 'Continue',
+  welcomeClose: 'Close',
   keyboardPrompt: 'Tap the letters',
   space: 'Space',
   clearMessage: 'Clear all text',

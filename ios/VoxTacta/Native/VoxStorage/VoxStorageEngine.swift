@@ -303,6 +303,17 @@ final class VoxStorageEngine {
     return writeFile("layout.txt", text: text, operation: "write-layout")
   }
 
+  func readWelcome() -> VoxStorageRead {
+    do { try prepareLocalDirectory() } catch { return .unreadable("prepare") }
+    return readFile("welcome.txt", limit: 32)
+  }
+
+  func writeWelcome(_ text: String) -> VoxStorageWrite {
+    guard text.utf8.count <= 32 else { return .failed("size") }
+    do { try prepareLocalDirectory() } catch { return .failed("prepare") }
+    return writeFile("welcome.txt", text: text, operation: "write-welcome")
+  }
+
   func readAdaptive() -> VoxStorageRead {
     do { try prepareLocalDirectory() } catch { return .unreadable("prepare") }
     return readFile("statistics.json", limit: Self.adaptiveLimit)
