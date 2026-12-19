@@ -10,6 +10,16 @@ import { useTheme } from '../ui/theme';
 import { layout, radius, spacing, typography } from '../ui/tokens';
 import { Block } from './SettingsSection';
 
+/**
+ * What learning does and when, where its data stays and what it could
+ * reveal, then that turning it off keeps the data (PO P4.2.1).
+ */
+const explanation = [
+  'learningPurpose',
+  'learningPrivacy',
+  'learningKeep',
+] as const;
+
 export function AdaptiveSection({
   learning,
   busy,
@@ -84,9 +94,11 @@ export function AdaptiveSection({
           </View>
         </View>
       </Pressable>
-      <AppText variant="body" tone="secondary">
-        {t('learningInfo')}
-      </AppText>
+      {explanation.map(key => (
+        <AppText key={key} variant="body" tone="secondary">
+          {t(key)}
+        </AppText>
+      ))}
       <Button
         label={t('resetWords')}
         disabled={busy}
@@ -139,6 +151,8 @@ const styles = StyleSheet.create({
   toggle: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    // With wrapping, lines start at the top of the minimum height: center them.
+    alignContent: 'center',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.md,

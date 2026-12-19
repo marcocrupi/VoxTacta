@@ -51,13 +51,17 @@ export const de: Strings = {
   alphabetical: 'Alphabetisch',
   layoutError: 'Das gespeicherte Layout konnte nicht überprüft werden. Tippe erneut auf das Layout, um es zu speichern.',
   personalized: 'Persönliche Vorschläge',
-  learningInfo:
-    'Wenn du auf Vorlesen tippst, zählt VoxTacta Wörter und Wortpaare nur auf diesem Tablet. Wenn du die Funktion ausschaltest, endet das Lernen und die Zählerstände bleiben erhalten.',
+  learningPurpose:
+    'VoxTacta lernt aus den Wörtern und Ausdrücken, die du verwendest, und hilft dir so, schneller zu schreiben. Das Lernen findet nur statt, wenn du auf „Vorlesen“ drückst.',
+  learningPrivacy:
+    'Die Daten bleiben ausschließlich auf deinem Gerät. Sie werden weder an externe Server gesendet noch in Sicherungen von VoxTacta aufgenommen. Aus den gespeicherten Statistiken könnten sich sogar ganze Sätze rekonstruieren lassen.',
+  learningKeep:
+    'Du kannst das Lernen jederzeit ausschalten. Die bereits gelernten Daten bleiben auf dem Gerät, bis du dich entscheidest, sie zu löschen.',
   learningOn: 'Ein',
   learningOff: 'Aus',
   resetWords: 'Gelernte Wörter löschen',
   resetExplain:
-    'Alle gelernten Wörter und Wortpaare werden in allen Sprachen gelöscht. Deine Tafeln bleiben erhalten.',
+    'Alle gelernten Wörter, Wortpaare und Folgen aus drei Wörtern werden in allen Sprachen gelöscht. Deine Tafeln bleiben erhalten.',
   resetAll: 'In allen Sprachen löschen',
   wordsCleared: 'Gelernte Wörter gelöscht.',
   retrySuggestions: 'Vorschläge erneut versuchen',

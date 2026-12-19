@@ -57,11 +57,15 @@ fotos que eliges. No envía estadísticas de uso ni sincroniza los datos
 con la nube. La copia de seguridad del iPad puede incluir estos datos.
 En Android, desinstalar la aplicación puede borrar tus tableros y su copia local.
 
-Las **Sugerencias personalizadas** están desactivadas al principio. Si las
-activas, al tocar **Leer** el teclado cuenta las palabras y los pares de
-palabras solo en la tableta. Los recuentos y este ajuste quedan fuera de
-las copias de seguridad. En Ajustes puedes borrar las palabras aprendidas
-en todos los idiomas.
+Las **Sugerencias personalizadas** están activadas al principio. Mientras
+lo están, el teclado aprende únicamente cuando tocas **Leer**. Entonces
+cuenta las palabras, los pares y las secuencias de tres palabras solo en
+la tableta. Los recuentos y este ajuste quedan fuera de las copias de
+seguridad. Los recuentos no son una lista de tus mensajes, pero podrían
+bastar para reconstruir palabra por palabra mensajes largos o partes de
+ellos. Al desactivar la opción en Ajustes, el teclado deja de aprender y
+conserva los recuentos. **Borrar palabras aprendidas** los elimina en todos
+los idiomas.
 
 En **Ajustes → Copia de seguridad y restauración**, toca **Crear copia**
 para guardar un archivo `.voxtacta` en la tableta, en una unidad externa

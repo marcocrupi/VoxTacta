@@ -56,10 +56,14 @@ your tablet. It sends no analytics and does not sync data to the cloud.
 Your iPad backup may include this data. On Android, uninstalling the app
 can erase your grids and their local backup.
 
-**Personalized suggestions** is off by default. If you turn it on, the
-keyboard counts words and word pairs locally when you tap **Read aloud**.
-These counts and the switch stay out of backups. You can clear the learned
-words for all languages in Settings.
+**Personalized suggestions** is on by default. While it is on, the
+keyboard learns only when you tap **Read aloud**. It then counts words,
+word pairs and three-word sequences on your tablet alone. These counts and
+the switch stay out of backups. The counts are not a list of your
+messages, but they could be enough to reconstruct longer messages, or parts
+of them, word for word. Turning the switch off in Settings stops learning
+and keeps the counts. **Clear learned words** removes them in all
+languages.
 
 In **Settings → Backup and restore**, use **Create backup** to save one
 `.voxtacta` file on your device, an external drive or a service offered by

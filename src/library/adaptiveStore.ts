@@ -9,7 +9,10 @@ type State = {
   data: AdaptiveData;
   status: 'loading' | 'unavailable' | 'ready' | 'saving' | 'failed' | 'cleared';
 };
-const empty: AdaptiveData = { version: 1, enabled: false, models: {} };
+// Learning is on by default (PO). Only a confirmed missing file means a
+// new installation; loading, unreadable or invalid data never learns.
+const empty: AdaptiveData = { version: 2, enabled: false, models: {} };
+const fresh: AdaptiveData = { ...empty, enabled: true };
 
 export class AdaptiveStore {
   private state: State = { data: empty, status: 'loading' };
@@ -35,7 +38,7 @@ export class AdaptiveStore {
     let data;
     try {
       const result = await this.file?.readAdaptive();
-      if (result?.status === 'missing') data = empty;
+      if (result?.status === 'missing') data = fresh;
       if (result?.status === 'text' && typeof result.text === 'string')
         data = decode(result.text);
     } catch {}

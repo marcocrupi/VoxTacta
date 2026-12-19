@@ -35,6 +35,33 @@ test('the speech errors tell what happened and what to do, in Italian', () => {
   expect(t('speechErrorGeneric')).toMatch(/Riprova/);
 });
 
+test('the learning explanation is the approved Italian copy, in three paragraphs', () => {
+  // PO P4.2.1, verbatim.
+  expect([it.learningPurpose, it.learningPrivacy, it.learningKeep]).toEqual([
+    'VoxTacta impara dalle parole e dalle espressioni che utilizzi per aiutarti a scrivere più velocemente. L’apprendimento avviene solo quando premi «Leggi».',
+    'I dati restano esclusivamente sul tuo dispositivo. Non vengono inviati a server esterni né inclusi nei backup di VoxTacta. Le statistiche memorizzate potrebbero consentire di ricostruire anche intere frasi.',
+    'Puoi disattivare l’apprendimento in qualsiasi momento. I dati già appresi resteranno sul dispositivo finché non deciderai di cancellarli.',
+  ]);
+});
+
+/** Each language's quotation marks around the name of a control. */
+const quotes: Record<keyof typeof catalogs, readonly [string, string]> = {
+  it: ['«', '»'],
+  en: ['“', '”'],
+  es: ['«', '»'],
+  // No-break spaces keep the guillemets with the name when the text wraps.
+  fr: ['«\u00a0', '\u00a0»'],
+  de: ['„', '“'],
+};
+
+test.each(Object.entries(catalogs))(
+  '%s: the learning explanation names the Read button by its label',
+  (language, catalog) => {
+    const [open, close] = quotes[language as keyof typeof catalogs];
+    expect(catalog.learningPurpose).toContain(`${open}${catalog.read}${close}`);
+  },
+);
+
 test('messages with values format them, in the singular for one', () => {
   expect(t('gridSize')(2, 3)).toBe('2 righe, 3 colonne');
   expect(t('gridSize')(1, 1)).toBe('1 riga, 1 colonna');

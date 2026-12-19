@@ -13,7 +13,12 @@ export type Strings = {
   alphabetical: string;
   layoutError: string;
   personalized: string;
-  learningInfo: string;
+  // Privacy explanation of local learning, one paragraph each (PO P4.2.1).
+  /** Names the Read button by its label. */
+  learningPurpose: string;
+  learningPrivacy: string;
+  /** Turning learning off is not clearing what it learned. */
+  learningKeep: string;
   learningOn: string;
   learningOff: string;
   resetWords: string;

@@ -52,13 +52,17 @@ export const fr: Strings = {
   alphabetical: 'Alphabétique',
   layoutError: 'Impossible de vérifier la disposition enregistrée. Touchez à nouveau votre choix pour l’enregistrer.',
   personalized: 'Suggestions personnalisées',
-  learningInfo:
-    'Lorsque vous touchez Lire, VoxTacta compte les mots et les paires de mots sur cette tablette uniquement. Si vous désactivez cette option, l’apprentissage s’arrête et les compteurs sont conservés.',
+  learningPurpose:
+    'VoxTacta apprend à partir des mots et des expressions que vous utilisez, afin de vous aider à écrire plus rapidement. L’apprentissage n’a lieu que lorsque vous appuyez sur «\u00a0Lire\u00a0».',
+  learningPrivacy:
+    'Les données restent exclusivement sur votre appareil. Elles ne sont ni envoyées à des serveurs externes ni incluses dans les sauvegardes de VoxTacta. Les statistiques enregistrées pourraient même permettre de reconstituer des phrases entières.',
+  learningKeep:
+    'Vous pouvez désactiver l’apprentissage à tout moment. Les données déjà apprises resteront sur l’appareil jusqu’à ce que vous décidiez de les effacer.',
   learningOn: 'Activées',
   learningOff: 'Désactivées',
   resetWords: 'Effacer les mots appris',
   resetExplain:
-    'Les mots et paires de mots appris dans toutes les langues seront effacés. Vos grilles resteront intactes.',
+    'Les mots, paires de mots et suites de trois mots appris dans toutes les langues seront effacés. Vos grilles resteront intactes.',
   resetAll: 'Effacer dans toutes les langues',
   wordsCleared: 'Mots appris effacés.',
   retrySuggestions: 'Réessayer les suggestions',

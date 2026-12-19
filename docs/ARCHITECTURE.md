@@ -119,9 +119,11 @@ a recommendation for ESLint.
   changes for the current process only. It never enters the library
   or the editor draft. **Read aloud** passes a transient copy to the
   speech controller.
-- **Word suggestions (P1–P3).** The keyboard derives up to three options from
+- **Word suggestions (P1–P4).** The keyboard derives up to three options from
   the last two words, the current prefix, the active language's bundled
-  [rankings](../scripts/prediction/README.md), ready grid labels and optional local counts. The
+  [rankings](../scripts/prediction/README.md), ready grid labels and optional local counts.
+  At most one learned option is promoted: a repeated two-word context first,
+  then a repeated pair, then a frequent word. The
   predictor never writes to the store. Only the current keyboard retains
   the previous text for immediate undo. An accepted word uses the same
   interruptible feedback path as a letter. The available width sets the
@@ -380,7 +382,7 @@ Provider input uses bounded reads without querying file timestamps.
   in a temporary directory.
 - **P3 exceptions.** `readAdaptive()` and `writeAdaptive(text)` use a
   dedicated process-wide FIFO on both platforms. Only this queue accesses
-  the [adaptive file](DATA_MODEL.md#adaptive-statistics-p3). Each change
+  the [adaptive file](DATA_MODEL.md#adaptive-statistics-p3-and-p4). Each change
   submits its entire new snapshot directly in order. A revision guard
   discards stale completions, including a late first load. No completion
   schedules another write. Reset publishes an empty model immediately and

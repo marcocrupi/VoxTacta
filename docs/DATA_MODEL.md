@@ -546,7 +546,7 @@ Implemented in M4A:
 - A failed deletion is retried at the next launch. Collection never changes a
   document.
 
-## Adaptive statistics (P3)
+## Adaptive statistics (P3 and P4)
 
 This independent, disposable file has no effect on v3, recovery, migration,
 portable backups or library replacement. Its location is
@@ -559,23 +559,38 @@ temporaries before reads and writes. Flush a new temporary, rename over
 the target, then flush the directory. The native limit is 512 KiB per
 file, with at most one additional temporary in normal operation.
 
-The canonical UTF-8 JSON object has `version: 1`, boolean `enabled` and
+The canonical UTF-8 JSON object has `version: 2`, boolean `enabled` and
 `models` keyed by supported language. Each model holds a decay step
-(0–31) and two ranked arrays of [key, count] entries. A key is one word
-or two adjacent words separated by one space. Require valid distinct keys,
-ordered counts from 1 through 16 and both members of each pair with at
-least its count. The [learning policy](../scripts/prediction/README.md#local-learning-p3)
-defines normalization, ordering, limits and decay. There are no timestamps,
-message boundaries, account identifiers or logs of submitted text.
+(0–31) and three ranked arrays of [key, count] entries: `words`, `pairs`
+and `triples`. A key is one word, or two or three adjacent words separated
+by single spaces. Require valid distinct keys, ordered counts from 1
+through 16, both members of each pair and both pairs of each triple with
+at least its count. The [learning policy](../scripts/prediction/README.md#local-learning-p3)
+and [two-word contexts](../scripts/prediction/README.md#two-word-contexts-p4)
+define normalization, ordering, limits and decay. There are no timestamps,
+message boundaries, account identifiers or logs of submitted text. With
+every key at its longest, the largest canonical file is about 500,000 bytes.
 
-Missing means off and empty. Invalid, incompatible or unreadable means
-unavailable with learning off. Offer retry or an explicit reset without
+A canonical P3 file (`version: 1`, without `triples`) loads with empty
+triples and its switch, words and pairs intact. Loading never rewrites
+it; the next save writes version 2. An app that only knows version 1
+treats version 2 as unavailable and keeps learning off.
+
+Missing means on and empty, the default since P4. Invalid, incompatible or
+unreadable means unavailable with learning off. Offer retry or an explicit reset without
 changing the library. A failed replacement leaves current session choices
 in memory and warns in Settings. Until a write succeeds the previous file
 may survive restart. Reset replaces all statistics with an empty map,
-preserving the switch when known. This is logical deletion, without a
-forensic erasure guarantee. Words, names and short phrases can be inferred
-from aggregates. Treat them as private, including on shared tablets.
+preserving the switch when known and writing it off otherwise. This is
+logical deletion, without a forensic erasure guarantee. Turning learning
+off stops collection but keeps the counts until a reset.
+
+The counts are aggregates, not a chronological record of messages, but
+they can be sensitive. Words, names and phrases can be inferred from them.
+A message of up to three words can appear as one triple, and overlapping
+triples, even from a single Read, can allow a longer message to be
+reconstructed word for word. Treat them as private, including on shared
+tablets.
 
 ## Portable backup format 1
 

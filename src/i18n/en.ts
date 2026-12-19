@@ -51,13 +51,17 @@ export const en: Strings = {
   alphabetical: 'Alphabetical',
   layoutError: 'Couldn’t verify the saved layout. Tap the layout again to save it.',
   personalized: 'Personalized suggestions',
-  learningInfo:
-    'When you tap Read aloud, VoxTacta counts words and word pairs on this tablet only. Turning this off stops learning and keeps the counts.',
+  learningPurpose:
+    'VoxTacta learns from the words and phrases you use so it can help you write faster. Learning happens only when you press “Read aloud”.',
+  learningPrivacy:
+    'The data stays exclusively on your device. It is not sent to external servers or included in VoxTacta backups. The stored statistics could even make it possible to reconstruct whole sentences.',
+  learningKeep:
+    'You can turn learning off at any time. The data already learned will stay on the device until you decide to clear it.',
   learningOn: 'On',
   learningOff: 'Off',
   resetWords: 'Clear learned words',
   resetExplain:
-    'This removes learned words and word pairs in every language. Your grids stay the same.',
+    'This removes learned words, word pairs and three-word sequences in every language. Your grids stay the same.',
   resetAll: 'Clear in all languages',
   wordsCleared: 'Learned words cleared.',
   retrySuggestions: 'Retry suggestions',

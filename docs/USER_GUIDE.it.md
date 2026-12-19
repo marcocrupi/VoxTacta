@@ -55,18 +55,23 @@ conservato al riavvio dell’app.
 
 ### Fai imparare nuove parole alla tastiera
 
-In **Impostazioni** puoi attivare **Suggerimenti personalizzati**. All’inizio
-sono disattivati. Parti da un messaggio vuoto. Quando tocchi **Leggi**, il
-tablet conta le parole e le coppie di parole nella lingua scelta. Rileggere
-lo stesso messaggio non aumenta i conteggi. Per suggerire un nome nuovo
-servono almeno due messaggi distinti.
+La tastiera impara dai tuoi messaggi. I **Suggerimenti personalizzati**
+sono attivi all’inizio; puoi disattivarli in **Impostazioni**. Parti da un
+messaggio vuoto. Quando tocchi **Leggi**, il tablet conta le parole, le
+coppie di parole e le sequenze di tre parole nella lingua scelta.
+Rileggere lo stesso messaggio non aumenta i conteggi. Per suggerire un
+nome nuovo servono almeno due messaggi distinti. Dopo due messaggi con le
+stesse tre parole, le prime due suggeriscono la terza.
 
-Chi usa questo tablet potrebbe vedere quelle parole. Disattiva l’opzione
-per interrompere l’apprendimento e nascondere i suggerimenti personali.
-I conteggi restano sul tablet. Per eliminarli tocca **Cancella parole apprese**
-e conferma con **Cancella in tutte le lingue**. L’interruttore resta nella
-posizione scelta. Il backup e il ripristino lasciano invariati i suggerimenti
-personali su questo tablet.
+Chi usa questo tablet potrebbe vedere quelle parole e frasi. I conteggi
+non sono un elenco dei tuoi messaggi, ma possono bastare a ricostruirli
+parola per parola, anche quelli lunghi. Disattiva l’opzione per
+interrompere l’apprendimento e nascondere i suggerimenti personali. I
+conteggi restano sul tablet. Per eliminarli
+tocca **Cancella parole apprese** e conferma con **Cancella in tutte le
+lingue**. L’interruttore resta nella posizione scelta. Il backup non
+include l’interruttore né le parole apprese, e il ripristino li lascia
+invariati su questo tablet.
 
 ## Crea una griglia
 

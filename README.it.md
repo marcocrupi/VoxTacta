@@ -57,10 +57,14 @@ che scegli. Non invia statistiche e non sincronizza i dati nel cloud.
 Il backup dell’iPad può includere questi dati. Su Android, disinstallare l’app
 può eliminare le griglie e la copia di sicurezza locale.
 
-I **Suggerimenti personalizzati** sono disattivati all’inizio. Se li attivi,
-quando tocchi **Leggi** la tastiera conta parole e coppie di parole solo
-sul tablet. I conteggi e questa impostazione restano esclusi dai backup.
-Nelle Impostazioni puoi cancellare le parole apprese in tutte le lingue.
+I **Suggerimenti personalizzati** sono attivi all’inizio. Quando sono
+attivi, la tastiera impara solo quando tocchi **Leggi**: conta parole,
+coppie di parole e sequenze di tre parole, soltanto sul tablet. I
+conteggi e questa impostazione restano esclusi dai backup. I conteggi non
+sono un elenco dei tuoi messaggi, ma potrebbero bastare a ricostruire
+parola per parola messaggi anche lunghi, o parti di essi. Disattivare
+l’opzione nelle Impostazioni interrompe l’apprendimento e conserva i
+conteggi. **Cancella parole apprese** li elimina in tutte le lingue.
 
 In **Impostazioni → Backup e ripristino**, tocca **Crea backup** per salvare
 un file `.voxtacta` sul tablet, su un’unità esterna o in un servizio proposto

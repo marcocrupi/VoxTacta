@@ -55,6 +55,8 @@ async function setup(language: Language = 'it', device: Language = 'it') {
     saved: () => saved,
   };
 }
+// Nothing written yet means nothing learned.
+const learned = (text: string) => (text ? JSON.parse(text).models : {});
 async function compose() {
   for (const key of 'ZEFULI') await press(key);
 }
@@ -63,8 +65,10 @@ async function openWithLearning(language: Language, device: Language) {
   const fixture = await setup(language, device);
   const ready = catalogs[language];
   await press(ready.settings);
-  await fireEvent.press(
-    screen.getByRole('switch', { name: ready.personalized }),
+  // Learning is on by default (PO): no consent write is needed.
+  expect(screen.getByRole('switch', { name: ready.personalized })).toHaveProp(
+    'accessibilityState',
+    expect.objectContaining({ checked: true }),
   );
   await press(ready.start);
   await press(ready.keyboard);
@@ -98,7 +102,7 @@ test.each([
       text: 'LUNA',
       language: locales[device],
     });
-    expect(JSON.parse(saved()).models).toEqual({});
+    expect(learned(saved())).toEqual({});
     await press(fallback.start);
     await press(fallback.settings);
     files.nextReadFails = true;
@@ -112,22 +116,24 @@ test.each([
       text: 'LUNA',
       language: locales[language],
     });
-    expect(JSON.parse(saved()).models).toEqual({});
+    expect(learned(saved())).toEqual({});
     await press('R');
     await press(ready.read);
     expect(speaker.currentRequest?.text).toBe('LUNAR');
-    expect(JSON.parse(saved()).models).toEqual({});
-    expect(adaptive.writeAdaptive).toHaveBeenCalledTimes(1); // Consent only.
+    expect(learned(saved())).toEqual({});
+    expect(adaptive.writeAdaptive).not.toHaveBeenCalled();
 
     for (let i = 0; i < 5; i++) await press(ready.backspace);
     for (const key of 'MINT') await press(key);
     await press(ready.read);
     await press(ready.read);
-    expect(adaptive.writeAdaptive).toHaveBeenCalledTimes(2);
+    expect(adaptive.writeAdaptive).toHaveBeenCalledTimes(1);
     expect(JSON.parse(saved())).toEqual({
-      version: 1,
+      version: 2,
       enabled: true,
-      models: { [language]: { step: 1, words: [['mint', 1]], pairs: [] } },
+      models: {
+        [language]: { step: 1, words: [['mint', 1]], pairs: [], triples: [] },
+      },
     });
   },
 );
@@ -147,7 +153,7 @@ test('clearing in recovery lets the same word count again in a new ready draft',
   await press('L');
   await press('Read aloud');
   expect(JSON.parse(saved()).models).toEqual({
-    en: { step: 2, words: [['l', 2]], pairs: [] },
+    en: { step: 2, words: [['l', 2]], pairs: [], triples: [] },
   });
 });
 
@@ -164,7 +170,7 @@ test('an untouched draft retains its language and counted words through recovery
   await press('Start');
   await press('Keyboard');
   await press('Read aloud');
-  expect(adaptive.writeAdaptive).toHaveBeenCalledTimes(2);
+  expect(adaptive.writeAdaptive).toHaveBeenCalledTimes(1);
   await press('Space');
   await press('O');
   await press('N');
@@ -177,6 +183,7 @@ test('an untouched draft retains its language and counted words through recovery
         ['on', 1],
       ],
       pairs: [['go on', 1]],
+      triples: [],
     },
   });
 });
@@ -187,9 +194,8 @@ test('only explicit independent Reads teach, navigation and playback do not', as
   await press('Impostazioni');
   expect(toggle()).toHaveProp(
     'accessibilityState',
-    expect.objectContaining({ checked: false }),
+    expect.objectContaining({ checked: true }),
   );
-  await fireEvent.press(toggle());
   await press('Inizio');
   await press('Tastiera');
   await compose();
@@ -203,7 +209,7 @@ test('only explicit independent Reads teach, navigation and playback do not', as
   await press('Cancella');
   await press('Leggi');
   expect(speaker.requests.filter(r => r.text === 'ZEFULI')).toHaveLength(4);
-  expect(adaptive.writeAdaptive).toHaveBeenCalledTimes(2);
+  expect(adaptive.writeAdaptive).toHaveBeenCalledTimes(1);
   await clear();
   await press('Z');
   expect(suggestion()).toBeNull();
@@ -230,7 +236,7 @@ test('only explicit independent Reads teach, navigation and playback do not', as
   await press('Cancella');
   await compose();
   await press('Leggi');
-  expect(adaptive.writeAdaptive).toHaveBeenCalledTimes(4);
+  expect(adaptive.writeAdaptive).toHaveBeenCalledTimes(3);
   expect(saved()).toContain('zefuli');
   await press('Inizio');
   await press('Impostazioni');
@@ -273,3 +279,76 @@ test('unreadable learning data stays off and a reset failure is explicit without
   await press('Le mie griglie');
   expect(screen.getByText('Nuova griglia')).toBeVisible();
 });
+
+test.each(['alphabetical', 'qwerty'])(
+  '%s: two-word contexts learned by Read survive a restart and stop when disabled',
+  async layout => {
+    const files = new FakeLibraryFiles();
+    const original = textFile(JSON.stringify(sampleDocument()));
+    files.files.current = original;
+    const speaker = new FakeSpeaker();
+    let saved = '';
+    const adaptive = {
+      readAdaptive: async () =>
+        saved ? { status: 'text', text: saved } : { status: 'missing' },
+      writeAdaptive: jest.fn(async (text: string) => {
+        saved = text;
+        return { status: 'written' };
+      }),
+    };
+    const layoutFile = {
+      readLayout: async () => ({ status: 'text', text: layout }),
+      writeLayout: async () => ({ status: 'written' }),
+    };
+    const mount = () =>
+      render(<App {...{ files, speaker, adaptive, layoutFile }} />);
+    const view = await mount();
+    const type = async (text: string) => {
+      for (const key of text) await press(key === ' ' ? 'Spazio' : key);
+    };
+    const offered = (word: string) =>
+      screen.queryByRole('button', { name: 'Suggerimento ' + word });
+    await press('Tastiera');
+    for (let i = 0; i < 2; i++) {
+      for (const phrase of [
+        'VOGLIO CAMBIARE POSIZIONE',
+        'POSSIAMO CAMBIARE CANALE',
+      ]) {
+        await type(phrase);
+        await press('Leggi');
+        await press('Leggi');
+        await press('Cancella tutto');
+      }
+    }
+    expect(JSON.parse(saved).models.it.triples).toEqual([
+      ['possiamo cambiare canale', 2],
+      ['voglio cambiare posizione', 2],
+    ]);
+    await type('POSSIAMO CAMBIARE ');
+    expect(offered('CANALE')).toBeVisible();
+    expect(offered('POSIZIONE')).toBeNull();
+    await press('Cancella tutto');
+    await type('VOGLIO CAMBIARE ');
+    expect(offered('POSIZIONE')).toBeVisible();
+    expect(offered('CANALE')).toBeNull();
+
+    await view.unmount();
+    await mount();
+    await press('Tastiera');
+    await type('VOGLIO CAMBIARE PO');
+    await press('Suggerimento POSIZIONE');
+    expect(screen.getByText('VOGLIO CAMBIARE POSIZIONE')).toBeVisible();
+    expect(speaker.currentRequest?.text).toBe('POSIZIONE');
+    await press('Cancella');
+    expect(screen.getByText('VOGLIO CAMBIARE PO')).toBeVisible();
+    await press('Inizio');
+    await press('Impostazioni');
+    await fireEvent.press(toggle());
+    await press('Inizio');
+    await press('Tastiera');
+    await press('Cancella tutto');
+    await type('VOGLIO CAMBIARE ');
+    expect(offered('POSIZIONE')).toBeNull();
+    expect(files.files.current).toEqual(original);
+  },
+);

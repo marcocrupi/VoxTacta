@@ -50,17 +50,21 @@ when the app restarts.
 
 ### Let the keyboard learn
 
-In **Settings**, turn on **Personalized suggestions** if you want the
-keyboard to learn. It starts off. Start with an empty message. When you
-tap **Read aloud**, the tablet counts words and word pairs in the selected
-language. Playing the same message again does not increase the counts.
-A new name needs at least two separate messages.
+The keyboard learns from your messages. **Personalized suggestions** is on
+when you start using VoxTacta; you can turn it off in **Settings**. Start
+with an empty message. When you tap **Read aloud**, the tablet counts
+words, word pairs and three-word sequences in the selected language.
+Playing the same message again does not increase the counts. A new name
+needs at least two separate messages. After two messages with the same
+three words, the first two words suggest the third.
 
-Anyone using this tablet may see those words. Turn the switch off to stop
-learning and hide personal suggestions. The counts stay on the tablet.
-To remove them, tap **Clear learned words** and confirm **Clear in all
-languages**. The switch keeps its current setting. Backups and restores
-leave the switch and learned words out.
+Anyone using this tablet may see those words and phrases. The counts are
+not a list of your messages, but they can be enough to rebuild messages
+word for word, even long ones. Turn the switch off to stop learning and
+hide personal suggestions. The counts stay on the tablet. To remove them,
+tap **Clear learned words** and confirm **Clear in all languages**. The
+switch keeps its current setting. Backups and restores leave the switch
+and learned words out.
 
 ## Create a grid
 

@@ -11,6 +11,7 @@ test('repeated word and pair evidence promotes one candidate while retaining gen
       ['zefuli', 2],
     ],
     pairs: [['di zefuli', 2]],
+    triples: [],
   } as const;
   const general = predict('DI ');
   expect(general).toHaveLength(3);
@@ -93,7 +94,7 @@ test('eviction is deterministic, bounded and stable on restart', () => {
   expect(model.words).toHaveLength(384);
   expect(model.words).toEqual(fill([...words].reverse()).words);
   expect(model.words[0]).toEqual(['fisso', 4]);
-  const doc = { version: 1, enabled: true, models: { it: model } };
+  const doc = { version: 2, enabled: true, models: { it: model } };
   expect(decode(JSON.stringify(doc))).toEqual(doc);
 });
 test.each([
@@ -145,7 +146,7 @@ test('pairs are bounded, evicted deterministically and cannot outlive a word', (
   }
   expect(m?.pairs).toHaveLength(512);
   expect(m?.pairs.map(([pair]) => pair)).toEqual(pairs.sort().slice(0, 512));
-  const data = { version: 1, enabled: true, models: { it: m } };
+  const data = { version: 2, enabled: true, models: { it: m } };
   expect(decode(JSON.stringify(data))).toEqual(data);
   const aged = train('SALUTO', 128, m);
   expect(aged.words).toHaveLength(1);
@@ -163,13 +164,13 @@ test('rejects duplicate features, unknown languages and out-of-model pair counts
   ]) {
     expect(
       decode(
-        JSON.stringify({ version: 1, enabled: true, models: { it: broken } }),
+        JSON.stringify({ version: 2, enabled: true, models: { it: broken } }),
       ),
     ).toBeUndefined();
   }
   expect(
     decode(
-      JSON.stringify({ version: 1, enabled: true, models: { xx: model } }),
+      JSON.stringify({ version: 2, enabled: true, models: { xx: model } }),
     ),
   ).toBeUndefined();
 });

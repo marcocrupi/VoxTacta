@@ -417,7 +417,7 @@ the legacy pitch flag. Reopen to check persistence.
 ### Personalized suggestions
 
 On clean standalone iPad and Android tablet builds with synthetic data,
-check that the switch starts off. Enable it, compose an unfamiliar name
+check that the switch starts on. Compose an unfamiliar name
 after a word and use Read twice. Clear the message. Check the name is
 absent after that word. Repeat in a fresh composition, restart and verify
 the suggestion, explicit selection and immediate undo. Check isolation
@@ -427,11 +427,26 @@ exclusion and Android no-backup location separately from the ZIP contents.
 Cancel a reset, then confirm one. Check all languages after restart and
 verify the original library bytes. Test offline without Metro. Record
 network conditions, measured behavior and any limits on runtime evidence.
+Read the privacy explanation under the switch in every language, in both
+orientations, light and dark appearance and larger text, and check that
+it never overlaps the switch or the reset action.
+
+For P4, Read VOGLIO CAMBIARE POSIZIONE and POSSIAMO CAMBIARE CANALE in
+two fresh compositions each. Check that each context offers its own word
+first, also after typing its first letter, in both layouts, and that
+DOBBIAMO CAMBIARE keeps the P3 result. Restart and check again. Start one
+installation from a version 1 file and check that its words survive and
+the next Read writes version 2 with three-word entries. Check that a
+disabled switch hides them and a reset removes them.
 
 Jest exercises promotion, competition, decay, eviction, stale settlements,
-invalid data and mounted communication. Run the native suites for failed
-replacement, orphan cleanup and size bounds. A file exclusion setting
-cannot establish the outcome of an actual provider or device restore.
+invalid data, version 1 migration, the largest possible file and mounted
+communication in both layouts. A frozen synthetic
+[benchmark](../scripts/prediction/README.md#benchmark) compares P3 and P4
+keystroke savings and hits for one to three suggestions. Run the native
+suites for failed replacement, orphan cleanup and size bounds. A file
+exclusion setting cannot establish the outcome of an actual provider or
+device restore.
 
 ### Keyboard layout (K1)
 

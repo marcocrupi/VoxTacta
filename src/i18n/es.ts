@@ -52,13 +52,17 @@ export const es: Strings = {
   alphabetical: 'Alfabética',
   layoutError: 'No se pudo verificar la distribución guardada. Toca de nuevo la opción para guardarla.',
   personalized: 'Sugerencias personalizadas',
-  learningInfo:
-    'Al pulsar Leer, VoxTacta cuenta las palabras y los pares de palabras solo en esta tablet. Al desactivar esta opción, deja de aprender y conserva los recuentos.',
+  learningPurpose:
+    'VoxTacta aprende de las palabras y expresiones que usas para ayudarte a escribir más rápido. El aprendizaje solo tiene lugar cuando pulsas «Leer».',
+  learningPrivacy:
+    'Los datos permanecen exclusivamente en tu dispositivo. No se envían a servidores externos ni se incluyen en las copias de seguridad de VoxTacta. Las estadísticas guardadas podrían permitir reconstruir incluso frases completas.',
+  learningKeep:
+    'Puedes desactivar el aprendizaje en cualquier momento. Los datos ya aprendidos permanecerán en el dispositivo hasta que decidas borrarlos.',
   learningOn: 'Activadas',
   learningOff: 'Desactivadas',
   resetWords: 'Borrar palabras aprendidas',
   resetExplain:
-    'Se eliminarán las palabras y los pares aprendidos en todos los idiomas. Los tableros no cambiarán.',
+    'Se eliminarán las palabras, los pares y las secuencias de tres palabras aprendidos en todos los idiomas. Los tableros no cambiarán.',
   resetAll: 'Borrar en todos los idiomas',
   wordsCleared: 'Palabras aprendidas borradas.',
   retrySuggestions: 'Reintentar sugerencias',

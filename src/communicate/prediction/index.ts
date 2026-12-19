@@ -220,30 +220,41 @@ export function createPredictor(
       add(starts);
     }
     if (model && (last || prefix)) {
-      // One slot at most. A repeated pair beats a frequent prefix.
-      // Keep the leading general/grid option until evidence strengthens.
-      let pairPrefix = last + ' ';
-      if (
-        language === 'de' &&
-        last.includes('ss') &&
-        !model.pairs.some(([pair]) => pair.startsWith(pairPrefix))
-      ) {
-        const alias = model.pairs.find(([pair]) => {
-          const literal = pair.slice(0, pair.indexOf(' '));
-          return literal.replace(/ß/g, 'ss') === last;
+      // Learned histories keep a typed ß. Uppercasing expands it, so try
+      // the expanded spelling only without any literal history.
+      function learned(entries: Model['words'], context: string) {
+        const literal = context + ' ';
+        if (
+          language !== 'de' ||
+          !context.includes('ss') ||
+          entries.some(([entry]) => entry.startsWith(literal))
+        )
+          return literal;
+        const alias = entries.find(([entry]) => {
+          const head = entry.slice(0, entry.lastIndexOf(' '));
+          return head.replace(/ß/g, 'ss') === context;
         });
-        if (alias) pairPrefix = alias[0].slice(0, alias[0].indexOf(' ') + 1);
+        return alias
+          ? alias[0].slice(0, alias[0].lastIndexOf(' ') + 1)
+          : literal;
       }
-      function promote(entries: Model['words'], context: boolean) {
+      // One slot at most. The most specific repeated context chooses the
+      // word: two words, then one word, then a frequent prefix. Keep the
+      // leading general/grid option until evidence strengthens.
+      function promote(
+        entries: Model['words'],
+        context: string,
+        first: number,
+      ) {
         for (const [entry, count] of entries) {
           if (count < 2) break;
-          if (context && !entry.startsWith(pairPrefix)) continue;
-          const word = context ? entry.slice(pairPrefix.length) : entry;
+          if (!entry.startsWith(context)) continue;
+          const word = entry.slice(context.length);
           if (!matches(word, prefix, key)) continue;
           const label = display(word, prefix);
           if (label === prefix.toUpperCase()) continue;
           const index = results.indexOf(label);
-          const slot = count >= (context ? 3 : 4) ? 0 : 1;
+          const slot = count >= first ? 0 : 1;
           if (index >= 0 && index <= slot) return true;
           if (index >= 0) results.splice(index, 1);
           results.splice(slot, 0, label);
@@ -252,8 +263,14 @@ export function createPredictor(
         }
         return false;
       }
-      if ((!last || !promote(model.pairs, true)) && prefix)
-        promote(model.words, false);
+      if (
+        !(
+          history && promote(model.triples, learned(model.triples, history), 2)
+        ) &&
+        !(last && promote(model.pairs, learned(model.pairs, last), 3)) &&
+        prefix
+      )
+        promote(model.words, '', 4);
     }
     return results;
   };

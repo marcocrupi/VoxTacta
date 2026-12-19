@@ -62,11 +62,15 @@ d’utilisation et ne synchronise pas vos données dans le cloud. La sauvegarde
 de l’iPad peut inclure ces données. Sur Android, la désinstallation peut
 effacer vos grilles et leur copie locale.
 
-Les **Suggestions personnalisées** sont désactivées par défaut. Si vous les
-activez, le clavier compte les mots et les paires de mots sur la tablette
-quand vous touchez **Lire**. Ces compteurs et ce réglage sont exclus des
-sauvegardes. Vous pouvez effacer les mots appris dans toutes les langues
-depuis les réglages.
+Les **Suggestions personnalisées** sont activées par défaut. Lorsqu’elles
+sont activées, le clavier n’apprend que lorsque vous touchez **Lire**. Il
+compte alors les mots, les paires et les suites de trois mots sur la
+tablette uniquement. Ces compteurs et ce réglage sont exclus des
+sauvegardes. Les compteurs ne constituent pas une liste de vos messages,
+mais ils pourraient suffire à reconstituer mot pour mot des messages, même
+longs, ou des parties de ceux-ci. Désactiver l’option dans les réglages
+arrête l’apprentissage et conserve les compteurs. **Effacer les mots
+appris** les supprime dans toutes les langues.
 
 Dans **Réglages → Sauvegarde et restauration**, touchez **Créer une sauvegarde**
 pour enregistrer un fichier `.voxtacta` sur la tablette, sur un disque externe

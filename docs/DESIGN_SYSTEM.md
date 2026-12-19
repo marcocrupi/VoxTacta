@@ -375,9 +375,13 @@ the grid workflows means My grids.
 - **Settings › Keyboard** shows the layout heading and the two layouts side by side
   (stacked at large text or below 500 pt), then **Personalized
   suggestions**: a full-width switch with visible on/off text and a track
-  whose knob follows the state, exposing its checked state; the explanation
-  of local learning; and the separate destructive action, available while
-  off. Confirm all-language deletion in a sheet with a cancel action.
+  whose knob follows the state, exposing its checked state; the privacy
+  explanation of local learning as three plain secondary paragraphs
+  (purpose and the **Read aloud** trigger, on-device data, backup
+  exclusion and possible reconstruction, then that learning can be turned
+  off and keeps its data until cleared), each read on its own in the
+  interface language; and the separate destructive action,
+  available while off. Confirm all-language deletion in a sheet with a cancel action.
 - **Settings › Backup and restore** shows the last export and the library contents as
   labelled rows (each read as one element), the privacy warning, then two
   large actions of equal width that wrap. Keep the result visible after

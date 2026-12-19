@@ -77,11 +77,12 @@ done
 
 ## Local learning (P3)
 
-The opt-in model is per installation and selected language. Use the same
-case, NFC, apostrophe and prefix handling as the shipped tables. An explicit
-Read is the intent signal even if speech is muted or fails. Start with an
-empty field while enabled and the library ready. Emptying the field or a
-restart ends the composition. Do not mix languages within one composition.
+The model is per installation and selected language. It is on by default
+(PO P4); the Settings switch turns it off. Use the same case, NFC,
+apostrophe and prefix handling as the shipped tables. An explicit Read is
+the intent signal even if speech is muted or fails. Start with an empty
+field while enabled and the library ready. Emptying the field or a restart
+ends the composition. Do not mix languages within one composition.
 Changing language and editing an existing draft suspends learning until
 the field is cleared. Language choice cannot detect foreign text typed
 manually on the same board.
@@ -111,6 +112,94 @@ manually on the same board.
   clock and gives even saturated unused entries a finite lifetime. Remove
   zeros. Keep the top 384 words and 512 pairs, dropping pairs with missing
   members. Ties use ascending UTF-16 key order for repeatable eviction.
-  These limits bound the work per key and the [file](../../docs/DATA_MODEL.md#adaptive-statistics-p3).
+  These limits bound the work per key and the [file](../../docs/DATA_MODEL.md#adaptive-statistics-p3-and-p4).
   Rare vocabulary can be displaced. An observed name or a pair can reveal
   private information even without a message log.
+
+## Two-word contexts (P4)
+
+The same switch, consent and composition rules also count three-word
+sequences: two words and the word that followed them. This separates
+continuations of the same last word, such as VOGLIO CAMBIARE POSIZIONE,
+POSSIAMO CAMBIARE CANALE and DEVO CAMBIARE MAGLIETTA.
+
+- Count each distinct sequence once per composition, only across three
+  consecutive accepted tokens. A rejected token, another language or a new
+  composition starts again. Separate messages are never joined. Sequences
+  have their own limit of 256 per composition. A Read beyond it still
+  counts words and pairs as in P3, without sequences.
+- A sequence needs two independent compositions. It then leads the
+  suggestions after those two words, both for the next word and while
+  completing it. It is the single personal promotion, so the pair and word
+  rules are skipped. Otherwise P3 ranking is unchanged, including after an
+  unseen first word. German tries the literal history, then its ß spelling.
+- Words lead at four observations and pairs at three. A two-word context
+  is more specific, so two observations suffice, and one slip never
+  qualifies. A second position would hide it when only one slot fits.
+  On synthetic phrases in all five languages with three contexts per last
+  word, this put the learned word first in every case. Leading at three
+  did so in two thirds, and P3 in one third. Held-out general phrases
+  showed no change in next-word hits or saved keystrokes for one to three
+  slots. Two independent slips of the same sequence are learned like
+  intent. Minimal evidence can lose its promotion at the next halving.
+- Counts share the P3 cap of 16 and the halving every 32 compositions.
+  Keep the top 160 sequences per language with ascending UTF-16 key order
+  for ties. A sequence never outlives either of its pairs. These bounds
+  keep the largest possible file under the native limit.
+- Two separate measurements on Node with Jest, not Hermes, compared P4
+  with P3. With full tables, one suggestion look-up took about 10–25%
+  longer and one Read about 35–42% longer. With realistic profiles a
+  look-up took about 1–12% longer. Every per-call median stayed below
+  1 ms on the measuring machine. Results vary with profile, language and
+  machine. Hermes and physical tablets were not measured, so latency
+  on a tablet is unverified.
+- The file holds aggregate counts without order, time or message
+  boundaries, so it is not a chronological record of conversations. It
+  can still hold sensitive content. A message of up to three words can be
+  a single sequence. Overlapping sequences, even from a single Read, can
+  be chained to rebuild a longer message word for word. In an independent
+  synthetic test, most messages of four or more words could be rebuilt
+  this way, against few from P3 counts alone. Real exposure depends on
+  vocabulary, repetition and decay, so that result is not a general
+  probability. Turning learning off keeps the counts until a reset. Treat
+  the file as private.
+
+## Benchmark
+
+[`benchmark.json`](../../src/communicate/testing/benchmark.json) compares
+P3 and P4 on original synthetic sentences without personal data. It
+replaced an earlier 59-phrase set that is no longer available, so its
+results are not comparable with earlier measurements. Version 1 was frozen
+on 2026-12-19 before anything was measured on it.
+
+- Each language has a training history and separate evaluation sentences:
+  30 Italian, 8 English, 8 Spanish, 7 French and 7 German. Each training
+  message is one composition, read once in order. Fewer than 32 per
+  language keep halving out of the comparison. Evaluation sentences use a
+  learned two-word context as learned (`context`) or differently
+  (`changed`), follow an unseen two-word context (`unseen`), or have no
+  learned context (`general`). None appears in training or in
+  `phrases.json`.
+- [`benchmark.ts`](../../src/communicate/testing/benchmark.ts) enters each
+  evaluation word after the previous words. A letter costs one key.
+  Choosing a visible suggestion costs one key and adds the space; otherwise
+  the space costs one. Apostrophes and hyphens are not typed. Savings
+  compare this with typing every letter and space. Hits are the share of
+  words offered before typing, after at least one word, or after one or two
+  letters of a longer word. All figures cover one, two and three visible
+  suggestions, without grids and with the starter grid. P3 is the same
+  profile without its two-word contexts, which ranks exactly like the P3
+  engine.
+- Run `npx jest src/communicate/__tests__/benchmark.test.ts`. It checks the
+  separation, unchanged results for unseen and general sentences, a gain
+  for learned contexts and no overall loss. Its snapshot records the full
+  table. Update the snapshot with `-u` only for an intended prediction
+  change and explain the difference. Never edit the data to change
+  results. A revised set is a new version with new baselines.
+- Version 1 without grids: P4 saved 45.4% of keystrokes with one
+  suggestion, against 39.7% for P3. With two and three suggestions it
+  saved 56.0% and 58.5%, against 55.5% and 58.0%. The next word appeared
+  first for 30% of words, against 17%. Unseen and general sentences were
+  identical. In 6 words of `changed` sentences, the word P3 showed second
+  was missing and cost one more key with two or three suggestions,
+  because the single promotion went to the learned context.

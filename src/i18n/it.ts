@@ -19,13 +19,17 @@ export const it: Strings = {
   alphabetical: 'Alfabetica',
   layoutError: 'Non riesco a verificare la scelta salvata. Tocca di nuovo il tipo di tastiera per salvarlo.',
   personalized: 'Suggerimenti personalizzati',
-  learningInfo:
-    'Quando tocchi Leggi, VoxTacta conta le parole e le coppie di parole solo su questo tablet. Se disattivi i suggerimenti, smette di imparare e conserva i conteggi.',
+  learningPurpose:
+    'VoxTacta impara dalle parole e dalle espressioni che utilizzi per aiutarti a scrivere più velocemente. L’apprendimento avviene solo quando premi «Leggi».',
+  learningPrivacy:
+    'I dati restano esclusivamente sul tuo dispositivo. Non vengono inviati a server esterni né inclusi nei backup di VoxTacta. Le statistiche memorizzate potrebbero consentire di ricostruire anche intere frasi.',
+  learningKeep:
+    'Puoi disattivare l’apprendimento in qualsiasi momento. I dati già appresi resteranno sul dispositivo finché non deciderai di cancellarli.',
   learningOn: 'Attivi',
   learningOff: 'Disattivati',
   resetWords: 'Cancella parole apprese',
   resetExplain:
-    'Le parole e le coppie apprese in tutte le lingue verranno eliminate. Le griglie resteranno intatte.',
+    'Le parole, le coppie e le sequenze di tre parole apprese in tutte le lingue verranno eliminate. Le griglie resteranno intatte.',
   resetAll: 'Cancella in tutte le lingue',
   wordsCleared: 'Parole apprese cancellate.',
   retrySuggestions: 'Riprova suggerimenti',

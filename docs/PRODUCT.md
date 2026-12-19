@@ -10,7 +10,7 @@ Both use installed offline voices. Communication works offline without an accoun
 | --- | --- |
 | Keyboard | Alphabetical or QWERTY keys, optional offline word suggestions, spoken key feedback and explicit message reading. Text survives navigation for the current session. |
 | My grids | A localized starter grid, multiple fixed-size grids, text and photo cards, direct editing, drag or tap to move and insert cards. |
-| Settings | Five interface and speech languages, voice selection and previews, keyboard layout, optional local keyboard learning, manual backup and restore, and the welcome message under About. |
+| Settings | Five interface and speech languages, voice selection and previews, keyboard layout, local keyboard learning (on by default, explained under its switch), manual backup and restore, and the welcome message under About. |
 
 A welcome message from the author is shown over Start until it is dismissed
 on the device (PO request, December 2026). It asks for a store review in text
@@ -423,7 +423,7 @@ follow-ups have no authority yet: only the PO can decide them.
   Choosing a word replaces only the current prefix, appends one space and
   uses the letter switch for spoken feedback. An immediate Delete undoes
   that choice. Suggestions may use existing card labels.
-- **PO P3.** Personalized suggestions are off by default. When enabled,
+- **PO P3.** Personalized suggestions are optional. When enabled,
   explicit Read can teach the keyboard words and adjacent pairs, separately
   for each selected language. Replay does not teach the same composition
   twice. New words need independent observations. A suggestion still
@@ -431,6 +431,36 @@ follow-ups have no authority yet: only the PO can decide them.
   personal ranking while retaining counts. A confirmed reset clears counts
   in every language, including when disabled. Messages stay in the current session.
   The app keeps no chronological history. See [policy](../scripts/prediction/README.md#local-learning-p3).
+- **PO P4.** The same switch and Read rules also teach three-word
+  sequences, so the two previous words can separate continuations of the
+  same last word. A sequence from two independent compositions leads the
+  suggestions after those words, including partial completion, in every
+  language and keyboard layout. Without that evidence P3 ranking applies.
+  One personal promotion at most; general and grid choices keep their
+  order. Statistics stay bounded, decay and are excluded from backups;
+  learned P3 data and the switch carry over. The statistics are aggregate
+  counts of words, pairs and three-word sequences, not a chronological
+  record of messages, yet they can be sensitive: a message of up to three
+  words can be one entry, and overlapping sequences, even from a single
+  Read, can allow longer messages to be reconstructed. Turning the switch
+  off keeps the counts until a reset. See [P4 policy](../scripts/prediction/README.md#two-word-contexts-p4).
+- **PO P4 default.** Personalized suggestions are on by default, replacing
+  the P3 default. A new installation, or one without saved learning data,
+  learns until the switch in Settings is turned off. That choice persists.
+  Unreadable or invalid learning data keeps learning off.
+- **PO P4.2, 2026-12-19; final copy P4.2.1.** The PO accepts the privacy
+  implications of P4 and keeps learning on by default, with no onboarding
+  screen, consent dialog or startup interruption. Saved choices, including
+  an explicit off, persist. Under the switch, Settings explains in three
+  paragraphs that VoxTacta learns from the words and expressions used, to
+  help the person write faster, and only when they press **Read aloud**;
+  that the data stays only on the device, is neither sent to external
+  servers nor included in VoxTacta backups, and that the stored statistics
+  could allow even whole sentences to be reconstructed; and that learning
+  can be turned off at any time while the data already learned stays on
+  the device until the person decides to clear it. The Italian text is the
+  PO-approved copy. The other languages translate it and name the button
+  by its label in that language.
 
 ### D14: Presentation
 
