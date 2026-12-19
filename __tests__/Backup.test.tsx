@@ -1,9 +1,11 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
   waitFor,
 } from '@testing-library/react-native';
+import { ScrollView } from 'react-native';
 import type { LayoutFile } from '../src/app/useKeyboardLayout';
 import { App } from '../src/app/App';
 import {
@@ -52,7 +54,7 @@ test('warn about private exports and never advance history for a cancelled picke
   expect(screen.getByText(/non è cifrato/)).toBeVisible();
   await press('Crea backup');
   expect(
-    screen.getByText(/Ultima esportazione.*non disponibile/),
+    screen.getByRole('text', { name: /Ultima esportazione.*non disponibile/ }),
   ).toBeVisible();
   expect(files.files.current).toEqual(before);
 });
@@ -89,11 +91,13 @@ test('only confirmed export refreshes the recorded time and does not change libr
   files.lastExport = async () => when;
   files.exportBackup = jest.fn(async () => 'exported' as const);
   await press('Crea backup');
-  await screen.findByText(/Ultima esportazione.*2026/);
+  await screen.findByRole('text', { name: /Ultima esportazione.*2026/ });
   expect(screen.getByText(/Backup esportato/)).toBeVisible();
   files.exportBackup = async () => 'failed';
   await press('Crea backup');
-  expect(screen.getByText(/Ultima esportazione.*2026/)).toBeVisible();
+  expect(
+    screen.getByRole('text', { name: /Ultima esportazione.*2026/ }),
+  ).toBeVisible();
   expect(screen.queryByText(/Backup esportato/)).toBeNull();
   expect(files.files.current).toEqual(before);
 });
@@ -119,4 +123,23 @@ test('restoring the library keeps the tablet layout and never writes it', async 
   await waitFor(() => expect(files.files.current).toEqual(textFile(after)));
   expect(screen.getByRole('button', { name: 'QWERTY' })).toBeSelected();
   expect(layoutFile.writeLayout).not.toHaveBeenCalled();
+});
+
+test('opening a list after a backup stops keeping the result in view', async () => {
+  const files = await setup();
+  files.exportBackup = jest.fn(async () => 'exported' as const);
+  const toEnd = jest.spyOn(ScrollView.prototype, 'scrollToEnd');
+  const grow = async () => {
+    toEnd.mockClear();
+    await fireEvent(screen.getByTestId('settings-scroll'), 'contentSizeChange');
+    await act(() => new Promise(requestAnimationFrame));
+  };
+  await press('Crea backup');
+  await screen.findByText(/Backup esportato/);
+  await grow();
+  expect(toEnd).toHaveBeenCalledTimes(1);
+  await fireEvent.press(screen.getByRole('button', { name: /^Voce, / }));
+  await grow();
+  expect(toEnd).not.toHaveBeenCalled();
+  toEnd.mockRestore();
 });

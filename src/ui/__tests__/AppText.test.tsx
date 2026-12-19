@@ -14,7 +14,7 @@ afterEach(() => {
   mockedColorScheme.mockReturnValue('light');
 });
 
-test.each(['title', 'body', 'caption'] as const)(
+test.each(['title', 'heading', 'body', 'caption'] as const)(
   'the %s variant uses its typography token and follows its Dynamic Type ramp',
   async variant => {
     await render(<AppText variant={variant}>Testo</AppText>);

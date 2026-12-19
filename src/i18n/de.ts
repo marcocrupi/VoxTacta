@@ -65,6 +65,7 @@ export const de: Strings = {
     'Die Daten für Vorschläge konnten nicht überprüft werden. Versuche es erneut oder lösche die gelernten Wörter.',
   backupTitle: 'Sichern und wiederherstellen',
   lastExport: 'Letzter Export',
+  libraryContents: 'Inhalt',
   noExport: 'nicht verfügbar',
   backupPrivacy:
     'Die Sicherung ist unverschlüsselt und kann private Texte und Fotos enthalten. Wähle einen sicheren Speicherort.',
@@ -83,6 +84,7 @@ export const de: Strings = {
     'Die aktuellen Tafeln, Karten, Bilder und Einstellungen werden ersetzt. Fortfahren?',
   backupCounts: (g, c, i) => `Tafeln ${g} · Karten ${c} · Bilder ${i}`,
   settings: 'Einstellungen',
+  languageAndVoice: 'Sprache und Stimme',
   language: 'Sprache',
   voice: 'Stimme',
   listen: 'Anhören',

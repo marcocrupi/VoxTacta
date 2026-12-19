@@ -7,7 +7,8 @@ import { Button } from '../ui/Button';
 import { Notice } from '../ui/Notice';
 import { Sheet } from '../ui/Sheet';
 import { useTheme } from '../ui/theme';
-import { layout, radius, spacing } from '../ui/tokens';
+import { layout, radius, spacing, typography } from '../ui/tokens';
+import { Block } from './SettingsSection';
 
 export function AdaptiveSection({
   learning,
@@ -25,14 +26,15 @@ export function AdaptiveSection({
   } = useSyncExternalStore(learning.subscribe, learning.snapshot);
   const disabled = busy || status === 'loading' || status === 'unavailable';
   const cancel = () => setConfirm(false);
+  // The knob follows the state; a disabled switch drops the accent.
+  const on = enabled && !disabled;
+  const fill = !enabled
+    ? app.background
+    : disabled
+    ? app.textSecondary
+    : app.accent;
   return (
-    <View style={styles.section}>
-      <AppText variant="title" accessibilityRole="header">
-        {t('keyboard')}
-      </AppText>
-      <AppText variant="body" tone="secondary">
-        {t('learningInfo')}
-      </AppText>
+    <Block>
       <Pressable
         accessibilityRole="switch"
         accessibilityLanguage={locale}
@@ -44,24 +46,47 @@ export function AdaptiveSection({
           styles.toggle,
           {
             borderColor: disabled ? app.border : app.accent,
-            backgroundColor: pressed ? app.surface : app.background,
+            backgroundColor: pressed ? app.accentPressed : app.surface,
           },
         ]}
       >
-        <AppText variant="body">{t('personalized')}</AppText>
-        <AppText
-          variant="body"
-          style={[
-            styles.state,
-            {
-              color: enabled ? app.onAccent : app.textPrimary,
-              backgroundColor: enabled ? app.accent : app.surface,
-            },
-          ]}
-        >
-          {t(enabled ? 'learningOn' : 'learningOff')}
+        <AppText variant="body" style={styles.label}>
+          {t('personalized')}
         </AppText>
+        <View style={styles.state}>
+          <AppText
+            variant="body"
+            style={[
+              styles.stateText,
+              { color: on ? app.accent : app.textSecondary },
+            ]}
+          >
+            {t(enabled ? 'learningOn' : 'learningOff')}
+          </AppText>
+          <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={[
+              styles.track,
+              {
+                backgroundColor: fill,
+                borderColor: enabled ? fill : app.border,
+              },
+              enabled && styles.trackOn,
+            ]}
+          >
+            <View
+              style={[
+                styles.knob,
+                { backgroundColor: enabled ? app.onAccent : app.border },
+              ]}
+            />
+          </View>
+        </View>
       </Pressable>
+      <AppText variant="body" tone="secondary">
+        {t('learningInfo')}
+      </AppText>
       <Button
         label={t('resetWords')}
         disabled={busy}
@@ -107,26 +132,33 @@ export function AdaptiveSection({
           <AppText variant="body">{t('resetExplain')}</AppText>
         </Sheet>
       )}
-    </View>
+    </Block>
   );
 }
 const styles = StyleSheet.create({
-  state: {
-    fontWeight: '600',
-    borderRadius: radius.control,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-  },
-  section: { gap: spacing.md },
   toggle: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.md,
-    padding: spacing.md,
+    minHeight: layout.buttonMinHeight + spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
     borderRadius: radius.control,
     borderWidth: 2,
-    minHeight: layout.buttonMinHeight,
   },
+  label: { flexShrink: 1, fontWeight: typography.button.fontWeight },
+  state: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  stateText: { fontWeight: typography.button.fontWeight },
+  track: {
+    width: 56,
+    height: 32,
+    padding: 2,
+    borderRadius: 16,
+    borderWidth: 2,
+    justifyContent: 'center',
+  },
+  trackOn: { alignItems: 'flex-end' },
+  knob: { width: 24, height: 24, borderRadius: 12 },
 });

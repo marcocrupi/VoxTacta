@@ -33,6 +33,7 @@ export const it: Strings = {
     'Non è stato possibile verificare i dati dei suggerimenti. Riprova o cancella le parole apprese.',
   backupTitle: 'Backup e ripristino',
   lastExport: 'Ultima esportazione',
+  libraryContents: 'Contenuto',
   noExport: 'non disponibile',
   backupPrivacy:
     'Il backup non è cifrato e può contenere testi e foto private. Scegli un luogo sicuro.',
@@ -51,6 +52,7 @@ export const it: Strings = {
     'Le griglie, le carte, le immagini e le impostazioni attuali saranno sostituite. Vuoi continuare?',
   backupCounts: (g, c, i) => `Griglie ${g} · Carte ${c} · Immagini ${i}`,
   settings: 'Impostazioni',
+  languageAndVoice: 'Lingua e voce',
   language: 'Lingua',
   voice: 'Voce',
   listen: 'Ascolta',

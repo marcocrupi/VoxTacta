@@ -146,6 +146,13 @@ export const typography = {
     fontWeight: '700',
     dynamicTypeRamp: 'title1',
   },
+  /** Section heading inside a screen, such as the groups of Settings. */
+  heading: {
+    fontSize: 20,
+    lineHeight: 25,
+    fontWeight: '600',
+    dynamicTypeRamp: 'title3',
+  },
   body: {
     fontSize: 17,
     lineHeight: 22,

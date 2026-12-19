@@ -24,6 +24,7 @@ export type Strings = {
   learningError: string;
   backupTitle: string;
   lastExport: string;
+  libraryContents: string;
   noExport: string;
   backupPrivacy: string;
   createBackup: string;
@@ -38,6 +39,7 @@ export type Strings = {
   replaceWarning: string;
   backupCounts: (grids: number, cards: number, images: number) => string;
   settings: string;
+  languageAndVoice: string;
   language: string;
   voice: string;
   listen: string;

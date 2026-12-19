@@ -59,6 +59,7 @@ test('Back leaves one level, stops output and keeps the keyboard draft', async (
     expect(screen.getByText('New grid')).toBeVisible();
     await back();
     await press('Settings');
+    await press('Language, English');
     files.hold();
     await press('Italiano');
     expect(files.waitingCalls).toBe(1);

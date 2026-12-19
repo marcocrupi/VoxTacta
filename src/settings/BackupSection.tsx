@@ -13,6 +13,7 @@ import { Button } from '../ui/Button';
 import { Notice } from '../ui/Notice';
 import { Sheet } from '../ui/Sheet';
 import { spacing } from '../ui/tokens';
+import { Block, InfoRow } from './SettingsSection';
 
 export function BackupSection({
   busy,
@@ -77,14 +78,12 @@ export function BackupSection({
   const current = summary(counts(snapshot.document));
   const cancel = () => run('cancel');
   return (
-    <View style={styles.group}>
-      <AppText variant="title" accessibilityRole="header">
-        {t('backupTitle')}
-      </AppText>
-      <AppText variant="body">
-        {t('lastExport')} · {last ? date(last) : t('noExport')}
-      </AppText>
-      <AppText variant="body">{current}</AppText>
+    <Block>
+      <InfoRow
+        label={t('lastExport')}
+        value={last ? date(last) : t('noExport')}
+      />
+      <InfoRow label={t('libraryContents')} value={current} />
       <AppText variant="body" tone="secondary">
         {t('backupPrivacy')}
       </AppText>
@@ -97,18 +96,22 @@ export function BackupSection({
       )}
       {result === 'failed' && <Notice tone="error" text={t('backupFailed')} />}
       <View style={styles.actions}>
-        <Button
-          large
-          label={t('createBackup')}
-          onPress={() => run('export')}
-          disabled={busy || working}
-        />
-        <Button
-          large
-          label={t('restoreBackup')}
-          onPress={() => run('open')}
-          disabled={busy || working}
-        />
+        <View style={styles.action}>
+          <Button
+            large
+            label={t('createBackup')}
+            onPress={() => run('export')}
+            disabled={busy || working}
+          />
+        </View>
+        <View style={styles.action}>
+          <Button
+            large
+            label={t('restoreBackup')}
+            onPress={() => run('open')}
+            disabled={busy || working}
+          />
+        </View>
       </View>
       {preview && (
         <Sheet
@@ -138,10 +141,11 @@ export function BackupSection({
           {working && <Notice tone="status" text={t('backupBusy')} />}
         </Sheet>
       )}
-    </View>
+    </Block>
   );
 }
 const styles = StyleSheet.create({
-  group: { gap: spacing.md },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  // Equal halves side by side; each takes the full width when they wrap.
+  action: { flexGrow: 1, flexBasis: 240 },
 });

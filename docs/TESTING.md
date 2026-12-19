@@ -480,7 +480,9 @@ for the simulated cases. Actual layout needs a simulator or device.
 On a physical iPad in airplane mode, verify the actual audible result of
 automatic and named voices in each locale on cards, letters and messages.
 Check normal pitch for both previews and communication. Verify that Settings
-has no gender shortcuts or pitch control.
+has no gender shortcuts or pitch control. Check that Language and Voice
+start collapsed, announce their value and expanded state, and that voice
+warnings remain readable while Voice is collapsed.
 Test a single voice, unspecified gender, missing locale and restoration of
 a removed voice. Check Listen and Stop, switching previews, failed previews,
 foreground refresh and exit without replay. Preview alone must never save.

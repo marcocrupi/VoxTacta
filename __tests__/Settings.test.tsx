@@ -20,6 +20,14 @@ import { parseDocumentText } from '../src/library/validation';
 
 const button = (name: string) => screen.getByRole('button', { name });
 const press = async (name: string) => fireEvent.press(button(name));
+const panel = (title: string) =>
+  screen.getByRole('button', { name: new RegExp(`^${title}, `) });
+/** Opens Settings with the language and voice lists expanded. */
+async function openSettings() {
+  await press('Impostazioni');
+  await fireEvent.press(panel('Lingua'));
+  await fireEvent.press(panel('Voce'));
+}
 const legacy = JSON.stringify(
   { schemaVersion: 1, grids: sampleDocument().grids, images: [] },
   null,
@@ -53,7 +61,7 @@ test('three destinations, no app title, atomic settings save with original backu
   await screen.findByText('Le mie griglie');
   expect(screen.queryByText('VoxTacta')).toBeNull();
   expect(screen.getAllByRole('button')).toHaveLength(3);
-  await press('Impostazioni');
+  await openSettings();
   expect(files.files.current).toEqual(textFile(legacy));
   await press('Español');
   await screen.findByText('Ajustes');
@@ -218,7 +226,7 @@ test('failed save keeps the chosen language unchanged. Fallback does not overwri
   const files = existing();
   const speaker = new FakeSpeaker();
   await render(<App files={files} speaker={speaker} />);
-  await press('Impostazioni');
+  await openSettings();
   files.planWrite('current', { result: 'failed' });
   await press('Deutsch');
   expect(button('Italiano')).toBeSelected();
@@ -353,7 +361,7 @@ test.each(['keyboard', 'grid'])(
   async surface => {
     const speaker = new FakeSpeaker();
     await render(<App files={existing()} speaker={speaker} />);
-    await press('Impostazioni');
+    await openSettings();
     await press('Leo');
     await press('Inizio');
     const keyboard = surface === 'keyboard';
@@ -403,7 +411,7 @@ test('preview is explicit and independent of selecting a named voice, which surv
   const speaker = new FakeSpeaker();
   speaker.voices = [namedVoice];
   const view = await render(<App files={files} speaker={speaker} />);
-  await press('Impostazioni');
+  await openSettings();
   expect(screen.queryByRole('button', { name: 'Maschile' })).toBeNull();
   expect(screen.getByRole('button', { name: 'Elio' })).not.toBeSelected();
   expect(speaker.requests).toEqual([]);
@@ -425,7 +433,7 @@ test('preview is explicit and independent of selecting a named voice, which surv
   await view.unmount();
   files.restart();
   await render(<App files={files} speaker={speaker} />);
-  await press('Impostazioni');
+  await openSettings();
   expect(button('Elio')).toBeSelected();
   await press('Inizio');
   await press('Tastiera');
@@ -455,7 +463,7 @@ test('preview stops on change or exit. A late start does not restart it or save 
   const speaker = new FakeSpeaker();
   speaker.voices = [namedVoice];
   await render(<App files={files} speaker={speaker} />);
-  await press('Impostazioni');
+  await openSettings();
   await press('Ascolta Elio');
   speaker.start();
   await press('Elio');
@@ -472,7 +480,7 @@ test('preview stops on change or exit. A late start does not restart it or save 
 test('voice choices offer only automatic and named voices with a preview for each', async () => {
   const speaker = new FakeSpeaker();
   await render(<App files={existing()} speaker={speaker} />);
-  await press('Impostazioni');
+  await openSettings();
   expect(button('Automatica')).toBeSelected();
   expect(button('Eva')).toBeEnabled();
   expect(button('Leo')).toBeEnabled();
@@ -485,7 +493,7 @@ test('a single voice has no pitch switch or pitch instructions', async () => {
   const speaker = new FakeSpeaker();
   speaker.voices = [namedVoice];
   await render(<App files={existing()} speaker={speaker} />);
-  await press('Impostazioni');
+  await openSettings();
   expect(button('Ascolta Elio')).toBeEnabled();
   expect(screen.queryByText('Tono più grave')).toBeNull();
   expect(screen.queryByText('Abbassa il tono della stessa voce.')).toBeNull();
@@ -510,7 +518,7 @@ test.each([
     const speaker = Object.assign(new FakeSpeaker(), { prepare: jest.fn() });
     const status = jest.spyOn(speaker, 'voiceStatus');
     await render(<App files={files} speaker={speaker} />);
-    await press('Impostazioni');
+    await openSettings();
     expect(button(label)).toBeSelected();
     expect(screen.queryByText(/Maschile|Femminile|Voce salvata/)).toBeNull();
     const options = { language: 'it-IT', voice: effective };
@@ -556,7 +564,7 @@ test('an explicit voice change clears the old pitch setting and preserves recove
   files.files.current = original;
   const speaker = new FakeSpeaker();
   await render(<App files={files} speaker={speaker} />);
-  await press('Impostazioni');
+  await openSettings();
   await press('Leo');
   expect(button('Leo')).toBeSelected();
   expect(files.files.recovery).toEqual(original);
@@ -582,7 +590,7 @@ test('a late voice list cannot replace the current language, and unknown invento
       { ...namedVoice, identifier: 'local.en.1', name: 'Alex' },
     ]);
   await render(<App files={existing()} speaker={speaker} />);
-  await press('Impostazioni');
+  await openSettings();
   await press('English');
   expect(screen.getByText(catalogs.en.voiceListError)).toBeVisible();
   expect(screen.queryByText(catalogs.en.speechErrorNoVoice)).toBeNull();
@@ -616,7 +624,7 @@ test('same-name voices stay distinct, a failed preview or save never selects ano
     { ...namedVoice, identifier: 'local.it.3', quality: 'enhanced' },
   ];
   await render(<App files={files} speaker={speaker} />);
-  await press('Impostazioni');
+  await openSettings();
   await press('Ascolta Elio (2)');
   expect(speaker.currentRequest?.voice).toBe('id:local.it.2');
   speaker.fail('voiceUnavailable');
@@ -636,7 +644,7 @@ test('missing named voice falls back without forgetting the selection and return
   const speaker = new FakeSpeaker();
   speaker.voices = [namedVoice];
   await render(<App files={files} speaker={speaker} />);
-  await press('Impostazioni');
+  await openSettings();
   await press('Elio');
   await press('Inizio');
   const saved = files.files.current;
@@ -644,16 +652,92 @@ test('missing named voice falls back without forgetting the selection and return
     { ...namedVoice, name: 'Eva', gender: 'female', identifier: 'local.it.2' },
   ];
   speaker.status = 'fallback';
-  await press('Impostazioni');
+  await openSettings();
   expect(button('Voce salvata')).toBeSelected();
   expect(button('Ascolta Voce salvata')).toBeDisabled();
   expect(screen.getByText(catalogs.it.voiceFallback)).toBeVisible();
   await press('Inizio');
   speaker.voices = [namedVoice];
   speaker.status = 'available';
-  await press('Impostazioni');
+  await openSettings();
   expect(button('Elio')).toBeSelected();
   expect(screen.queryByText(catalogs.it.voiceFallback)).toBeNull();
   expect(files.files.current).toEqual(saved);
   expect(speaker.requests).toEqual([]);
+});
+
+test('language and voice start collapsed and name their current values', async () => {
+  const speaker = new FakeSpeaker();
+  speaker.voices = [namedVoice];
+  await render(<App files={existing()} speaker={speaker} />);
+  await press('Impostazioni');
+  expect(button('Lingua, Italiano')).toBeCollapsed();
+  expect(button('Voce, Automatica')).toBeCollapsed();
+  expect(screen.queryByRole('button', { name: 'Deutsch' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Ascolta Elio' })).toBeNull();
+  expect(button('Alfabetica')).toBeSelected();
+  expect(button('La storia di VoxTacta')).toBeEnabled();
+  await fireEvent.press(panel('Voce'));
+  await press('Elio');
+  expect(button('Voce, Elio')).toBeExpanded();
+  expect(button('Elio')).toBeSelected();
+  expect(speaker.requests).toEqual([]);
+});
+
+test('the language panel stays open across a language change and follows it', async () => {
+  await render(<App files={existing()} speaker={new FakeSpeaker()} />);
+  await press('Impostazioni');
+  await fireEvent.press(panel('Lingua'));
+  expect(button('Lingua, Italiano')).toBeExpanded();
+  await press('Deutsch');
+  expect(
+    await screen.findByRole('button', { name: 'Sprache, Deutsch' }),
+  ).toBeExpanded();
+  expect(button('Deutsch')).toBeSelected();
+  expect(button('Stimme, Automatisch')).toBeCollapsed();
+  await fireEvent.press(panel('Sprache'));
+  expect(screen.queryByRole('button', { name: 'Italiano' })).toBeNull();
+});
+
+test('closing the voice panel ends a preview without replay', async () => {
+  const speaker = new FakeSpeaker();
+  speaker.voices = [namedVoice];
+  await render(<App files={existing()} speaker={speaker} />);
+  await press('Impostazioni');
+  await fireEvent.press(panel('Voce'));
+  await press('Ascolta Elio');
+  speaker.start();
+  await act(() => speaker.deliver());
+  expect(speaker.currentRequest).not.toBeNull();
+  await fireEvent.press(panel('Voce'));
+  expect(speaker.currentRequest).toBeNull();
+  expect(speaker.cancels).toHaveLength(1);
+  expect(screen.queryByRole('button', { name: /^Ascolta / })).toBeNull();
+  await fireEvent.press(panel('Voce'));
+  expect(button('Ascolta Elio')).toBeEnabled();
+  expect(speaker.requests).toHaveLength(1);
+});
+
+test('voice warnings and the list retry stay visible while the panel is closed', async () => {
+  const files = existing();
+  const speaker = new FakeSpeaker();
+  speaker.voices = [namedVoice];
+  await render(<App files={files} speaker={speaker} />);
+  await press('Impostazioni');
+  await fireEvent.press(panel('Voce'));
+  await press('Elio');
+  await press('Inizio');
+  speaker.voices = [];
+  speaker.status = 'fallback';
+  await press('Impostazioni');
+  expect(button('Voce, Voce salvata')).toBeCollapsed();
+  expect(screen.getByText(catalogs.it.voiceFallback)).toBeVisible();
+  await press('Inizio');
+  speaker.status = 'missing';
+  jest.spyOn(speaker, 'listVoices').mockResolvedValueOnce(null);
+  await press('Impostazioni');
+  expect(button('Voce, Voce salvata')).toBeCollapsed();
+  expect(screen.getByText(catalogs.it.speechErrorNoVoice)).toBeVisible();
+  expect(screen.getByText(catalogs.it.voiceListError)).toBeVisible();
+  expect(button('Riprova')).toBeEnabled();
 });

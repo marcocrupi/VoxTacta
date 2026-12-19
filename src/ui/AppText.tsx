@@ -17,6 +17,7 @@ function metrics({ fontSize, lineHeight, fontWeight }: TypographyToken) {
  */
 export const textStyles = StyleSheet.create({
   title: metrics(typography.title),
+  heading: metrics(typography.heading),
   body: metrics(typography.body),
   caption: metrics(typography.caption),
   button: metrics(typography.button),
@@ -24,7 +25,7 @@ export const textStyles = StyleSheet.create({
 });
 
 type AppTextProps = TextProps & {
-  variant: 'title' | 'body' | 'caption';
+  variant: 'title' | 'heading' | 'body' | 'caption';
   tone?: 'primary' | 'secondary';
 };
 

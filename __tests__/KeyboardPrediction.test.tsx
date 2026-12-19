@@ -167,6 +167,7 @@ test('changing language reuses only the session text and discards prior suggesti
   await press('Inizio');
   expect(speaker.currentRequest).toBeNull();
   await press('Impostazioni');
+  await press('Lingua, Italiano');
   await press('English');
   await press('Start');
   await press('Keyboard');

@@ -289,6 +289,7 @@ test('saved choice survives a language change and fresh app process independentl
   expect(button('Alfabetica')).toBeSelected();
   await press('QWERTY');
   expect(files.files.current).toEqual(original);
+  await press('Lingua, Italiano');
   await press('Español');
   expect(button('QWERTY')).toBeSelected();
   expect(layoutFile.writeLayout.mock.calls).toEqual([['qwerty']]);

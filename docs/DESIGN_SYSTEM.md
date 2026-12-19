@@ -142,6 +142,7 @@ ramp (`dynamicTypeRamp`); no text disables font scaling.
 | Token       | Size / line height | Weight | Dynamic Type ramp |
 | ----------- | ------------------ | ------ | ----------------- |
 | `title`     | 28 / 34            | 700    | `title1`          |
+| `heading`   | 20 / 25            | 600    | `title3`          |
 | `body`      | 17 / 22            | 400    | `body`            |
 | `caption`   | 15 / 20            | 400    | `subheadline`     |
 | `button`    | 17 / 22            | 600    | `headline`        |
@@ -262,6 +263,7 @@ card was exposed by iOS as an unnamed element next to it.
 | `Sheet`             | A form sheet over the screen for a draft, in every orientation, with a title (header), an optional subtitle, scrolling content and its actions at the end. Not dismissed by a swipe: only its own buttons close it.                                                                                                                                                                                                                                                                                                                 |
 | `TextField`         | A labelled text input, single line or multiline, uncontrolled to avoid writing stale text over newer input. An error outlines it in the notice color, shows the message under it, sets it as the input's hint and announces it. No maximum length: a text over its limit is refused, never cut.                                                                                                                                                                                                                                     |
 | `Stepper`           | A number between bounds with "−" and "+" buttons named for what they change, disabled at the bounds; the value is read with its meaning.                                                                                                                                                                                                                                                                                                                                                                                            |
+| `Disclosure`        | A collapsible group: one button named "<title>, <current value>" that exposes its expanded state and shows the value beside the title (wrapping below it when space is short), followed by its content only while expanded. A decorative chevron points down or up. Nothing animates. Header at least 64 pt high.                                                                                                                                                                                                                       |
 | `Notice`            | A short bordered message: an error (notice outline, `alert` role, announced) or a status (border outline, not announced).                                                                                                                                                                                                                                                                                                                                                                                                           |
 
 `ui` takes plain values and imports no VoxTacta feature module
@@ -354,27 +356,36 @@ the grid workflows means My grids.
   scrolling letter. Settings ends with **About**, whose button opens the
   same sheet with **Close**; that never saves anything. The store review is
   asked for in text only.
-- **Settings** shows each language in its own language, followed by voice
-  choices. Automatic and each named voice have separate selection and
-  Listen/Stop controls. Keep the preview target stable and stack the pair
-  at large text or narrow widths. Selection uses a checkmark, fill and
-  semantic selected state.
-  Groups sit side by side in wide landscape and stack otherwise. A saved
-  voice missing from the list has a disabled row. If the list cannot be
-  loaded, offer **Try again**. A failed lookup alone does not establish
-  that the iPad has no voice.
-- **Keyboard layout** follows the voice controls. Show two large buttons.
-  A checkmark, fill and semantic selection identify the active layout.
-- **Personalized suggestions** follows the layout controls. Explain local
-  learning, show a full-width switch with visible on/off text and expose its
-  checked state. Keep the separate destructive action available while off.
-  Confirm all-language deletion in a sheet with a cancel action.
-- **Backup and restore** follows the keyboard group in Settings.
-  Show local export history, counts and the privacy warning before two large,
-  wrapping actions. Keep the result visible after the picker returns.
+- **Settings** is one centered column, at most 760 pt wide in every
+  orientation, of grouped cards (`surface`, `border` outline, card radius)
+  under `heading` section titles: Language and voice, Keyboard, Backup and
+  restore, About. Rows inside a card are separated by hairlines.
+- **Settings › Language and voice** holds two `Disclosure` rows, Language and Voice,
+  both collapsed on each visit and opened independently; each names its
+  current value. Opening or closing one stops keeping backup feedback in
+  view. Language lists each language in its own language. Voice lists
+  Automatic and each named voice with separate selection and Listen/Stop
+  controls of equal height; keep the preview target stable and stack the
+  pair at large text or narrow widths. Closing Voice ends a sample. Options
+  are at least 72 pt high; selection uses a checkmark, tinted fill, accent
+  outline and semantic selected state. A saved voice missing from the list
+  has a disabled row and names the summary. Voice warnings, a failed list
+  and its **Try again** stay visible while Voice is collapsed. A failed
+  lookup alone does not establish that the iPad has no voice.
+- **Settings › Keyboard** shows the layout heading and the two layouts side by side
+  (stacked at large text or below 500 pt), then **Personalized
+  suggestions**: a full-width switch with visible on/off text and a track
+  whose knob follows the state, exposing its checked state; the explanation
+  of local learning; and the separate destructive action, available while
+  off. Confirm all-language deletion in a sheet with a cancel action.
+- **Settings › Backup and restore** shows the last export and the library contents as
+  labelled rows (each read as one element), the privacy warning, then two
+  large actions of equal width that wrap. Keep the result visible after
+  the picker returns.
   Use a scrolling sheet for current and backup counts, creation time and
   the full replacement warning. Separate Cancel from the destructive action.
   Keep both disabled during submission. Android Back cancels the preview.
+- **Settings › About** is a row with a chevron that opens the story sheet.
 
 - **Keyboard** places **Read aloud** below **Start** beside the scrolling
   message. In both layouts, budget for the safe area, a two-line Read label

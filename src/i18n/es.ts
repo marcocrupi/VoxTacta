@@ -66,6 +66,7 @@ export const es: Strings = {
     'No se han podido verificar los datos de las sugerencias. Inténtalo de nuevo o borra las palabras aprendidas.',
   backupTitle: 'Copia de seguridad y restauración',
   lastExport: 'Última exportación',
+  libraryContents: 'Contenido',
   noExport: 'no disponible',
   backupPrivacy:
     'La copia no está cifrada y puede contener textos y fotos privadas. Elige un lugar seguro.',
@@ -84,6 +85,7 @@ export const es: Strings = {
     'Se reemplazarán los tableros, las tarjetas, las imágenes y los ajustes actuales. ¿Quieres continuar?',
   backupCounts: (g, c, i) => `Tableros ${g} · Tarjetas ${c} · Imágenes ${i}`,
   settings: 'Ajustes',
+  languageAndVoice: 'Idioma y voz',
   language: 'Idioma',
   voice: 'Voz',
   listen: 'Escuchar',

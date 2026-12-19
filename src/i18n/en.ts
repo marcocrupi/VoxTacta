@@ -65,6 +65,7 @@ export const en: Strings = {
     'Could not verify suggestion data. Try again or clear learned words.',
   backupTitle: 'Backup and restore',
   lastExport: 'Last export',
+  libraryContents: 'Contents',
   noExport: 'unavailable',
   backupPrivacy:
     'The backup is unencrypted and may contain private text and photos. Choose a safe location.',
@@ -82,6 +83,7 @@ export const en: Strings = {
     'This will replace your current grids, cards, images and settings. Continue?',
   backupCounts: (g, c, i) => `Grids ${g} · Cards ${c} · Images ${i}`,
   settings: 'Settings',
+  languageAndVoice: 'Language and voice',
   language: 'Language',
   voice: 'Voice',
   listen: 'Listen',

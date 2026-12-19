@@ -66,6 +66,7 @@ export const fr: Strings = {
     'Impossible de vérifier les données des suggestions. Réessayez ou effacez les mots appris.',
   backupTitle: 'Sauvegarde et restauration',
   lastExport: 'Dernière exportation',
+  libraryContents: 'Contenu',
   noExport: 'indisponible',
   backupPrivacy:
     'La sauvegarde n’est pas chiffrée et peut contenir des textes et des photos privés. Choisissez un emplacement sûr.',
@@ -84,6 +85,7 @@ export const fr: Strings = {
     'Les grilles, les cartes, les images et les réglages actuels seront remplacés. Continuer ?',
   backupCounts: (g, c, i) => `Grilles ${g} · Cartes ${c} · Images ${i}`,
   settings: 'Réglages',
+  languageAndVoice: 'Langue et voix',
   language: 'Langue',
   voice: 'Voix',
   listen: 'Écouter',
