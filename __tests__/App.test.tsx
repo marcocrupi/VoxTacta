@@ -169,6 +169,20 @@ describe('start screen and keyboard', () => {
     expect(speaker.requests).toEqual([]);
   });
 
+  test('Start describes the keyboard and the grids, and keeps Settings apart', async () => {
+    await render(<App files={storedFiles()} speaker={new FakeSpeaker()} />);
+    const keyboard =
+      'Tasti grandi e ben distanziati, facili da toccare anche con movimenti poco precisi.';
+    const grids =
+      'Un familiare o un operatore prepara griglie di parole e immagini: basta toccare una carta per esprimere subito un bisogno, senza scrivere.';
+    expect(screen.getByText(keyboard)).toBeVisible();
+    expect(screen.getByText(grids)).toBeVisible();
+    expect(button('Tastiera')).toHaveProp('accessibilityHint', keyboard);
+    expect(button('Le mie griglie')).toHaveProp('accessibilityHint', grids);
+    expect(button('Impostazioni')).not.toHaveProp('accessibilityHint');
+    expect(screen.getAllByRole('button')).toHaveLength(3);
+  });
+
   test.each(['Le mie griglie', 'Impostazioni'])(
     '%s has an icon-only return to Start even when storage is unavailable',
     async destination => {

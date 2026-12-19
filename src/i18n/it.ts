@@ -81,6 +81,10 @@ export const it: Strings = {
     'Apri Le mie griglie per verificare i dati salvati prima di cambiare le impostazioni.',
   start: 'Inizio',
   keyboard: 'Tastiera',
+  keyboardDescription:
+    'Tasti grandi e ben distanziati, facili da toccare anche con movimenti poco precisi.',
+  gridsDescription:
+    'Un familiare o un operatore prepara griglie di parole e immagini: basta toccare una carta per esprimere subito un bisogno, senza scrivere.',
   keyboardPrompt: 'Tocca le lettere',
   space: 'Spazio',
   clearMessage: 'Cancella tutto',

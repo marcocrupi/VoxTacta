@@ -65,6 +65,10 @@ export type Strings = {
   settingsUnavailable: string;
   start: string;
   keyboard: string;
+  /** Start: what the keyboard offers, shown on its card and as its hint. */
+  keyboardDescription: string;
+  /** Start: what My grids is for, shown on its card and as its hint. */
+  gridsDescription: string;
   keyboardPrompt: string;
   space: string;
   clearMessage: string;

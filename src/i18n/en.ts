@@ -14,6 +14,10 @@ export const en: Strings = {
   gridSize: (rows, columns) => rowsValue(rows) + ', ' + columnsValue(columns),
   start: 'Start',
   keyboard: 'Keyboard',
+  keyboardDescription:
+    'Large, well-spaced keys that are easy to hit, even with imprecise movements.',
+  gridsDescription:
+    'A relative or caregiver sets up grids of words and pictures: just tap a card to express a need right away, without typing.',
   keyboardPrompt: 'Tap the letters',
   space: 'Space',
   clearMessage: 'Clear all text',

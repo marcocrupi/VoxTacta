@@ -15,6 +15,10 @@ export const fr: Strings = {
   gridSize: (rows, columns) => rowsValue(rows) + ', ' + columnsValue(columns),
   start: 'Accueil',
   keyboard: 'Clavier',
+  keyboardDescription:
+    'De grandes touches bien espacées, faciles à atteindre même avec des gestes peu précis.',
+  gridsDescription:
+    'Un proche ou un soignant prépare des grilles de mots et d’images : il suffit de toucher une carte pour exprimer un besoin tout de suite, sans écrire.',
   keyboardPrompt: 'Touchez les lettres',
   space: 'Espace',
   clearMessage: 'Effacer tout le texte',

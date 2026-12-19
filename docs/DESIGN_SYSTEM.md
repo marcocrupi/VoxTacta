@@ -108,6 +108,8 @@ falls below its target.
 | `app.accent` on `app.surface` (button label)         | 6.23:1  | 7.07:1  |
 | `app.notice` on `app.background` (error text)        | 6.01:1  | 10.39:1 |
 | `app.notice` on `app.surface` (error text, outline)  | 6.54:1  | 8.90:1  |
+| `app.textPrimary` on `app.accentPressed` (Start)     | 12.52:1 | 10.74:1 |
+| `app.textSecondary` on `app.accentPressed` (Start)   | 6.32:1  | 6.05:1  |
 | `app.notice` on `app.accentPressed` (pressed label)  | 5.41:1  | 7.30:1  |
 | `app.border` on `app.background` (boundary)          | 3.40:1  | 4.76:1  |
 | `app.border` on `app.surface` (boundary)             | 3.69:1  | 4.08:1  |
@@ -335,9 +337,14 @@ The following descriptions use English and Italian examples from the
 [interface catalogs](../src/i18n/). Start is the entry screen. Home in
 the grid workflows means My grids.
 
-- **Start** has three large cards in order (Keyboard, My grids, Settings)
-  with no title. Stack them in portrait, narrow windows or large text.
-  Compact cards omit the decorative icons.
+- **Start** has no title. Two large cards, Keyboard then My grids, show a
+  decorative symbol on a tinted plate, the name and a short description of
+  what it is for; the description is also the card's
+  accessibility hint. Settings follows as a quieter full-width bar with a
+  neutral outline, the gear and the name, and no description. Place the
+  two cards side by side in wide landscape and stack them in portrait,
+  narrow windows or large text. Compact cards omit the symbol but keep
+  the description.
 - **Settings** shows each language in its own language, followed by voice
   choices. Automatic and each named voice have separate selection and
   Listen/Stop controls. Keep the preview target stable and stack the pair

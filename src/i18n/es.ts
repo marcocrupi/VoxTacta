@@ -15,6 +15,10 @@ export const es: Strings = {
   gridSize: (rows, columns) => rowsValue(rows) + ', ' + columnsValue(columns),
   start: 'Inicio',
   keyboard: 'Teclado',
+  keyboardDescription:
+    'Teclas grandes y bien separadas, fáciles de tocar incluso con movimientos poco precisos.',
+  gridsDescription:
+    'Un familiar o un cuidador prepara tableros con palabras e imágenes: basta tocar una tarjeta para expresar una necesidad al instante, sin escribir.',
   keyboardPrompt: 'Toca las letras',
   space: 'Espacio',
   clearMessage: 'Borrar todo el texto',

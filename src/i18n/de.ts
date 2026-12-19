@@ -14,6 +14,10 @@ export const de: Strings = {
   gridSize: (rows, columns) => rowsValue(rows) + ', ' + columnsValue(columns),
   start: 'Start',
   keyboard: 'Tastatur',
+  keyboardDescription:
+    'Große, gut verteilte Tasten, die auch mit ungenauen Bewegungen leicht zu treffen sind.',
+  gridsDescription:
+    'Angehörige oder Pflegekräfte richten Tafeln mit Wörtern und Bildern ein: Tippe auf eine Karte, um ein Bedürfnis sofort auszudrücken, ohne zu schreiben.',
   keyboardPrompt: 'Tippe auf die Buchstaben',
   space: 'Leerzeichen',
   clearMessage: 'Gesamten Text löschen',

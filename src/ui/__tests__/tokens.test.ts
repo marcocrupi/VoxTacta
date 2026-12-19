@@ -80,6 +80,14 @@ const textPairs: ReadonlyArray<[string, (theme: Theme) => [string, string]]> = [
     'pressed destructive button label',
     t => [t.colors.app.notice, t.colors.app.accentPressed],
   ],
+  [
+    'title of a pressed Start card',
+    t => [t.colors.app.textPrimary, t.colors.app.accentPressed],
+  ],
+  [
+    'description of a pressed Start card',
+    t => [t.colors.app.textSecondary, t.colors.app.accentPressed],
+  ],
 ];
 
 // Boundaries that locate a control or a card against what surrounds it.
